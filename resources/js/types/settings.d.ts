@@ -101,6 +101,15 @@ interface SSLCommerzFields extends PaymentFields {
    store_password: string;
 }
 
+interface EpsFields extends PaymentFields {
+   username: string;
+   password: string;
+   hashkey: string;
+   merchant_id: string;
+   store_id: string;
+   device_type_id: number;
+}
+
 interface StripeFields extends PaymentFields {
    webhook_secret: string;
    live_public_key: string;

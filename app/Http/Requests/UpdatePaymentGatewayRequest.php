@@ -43,6 +43,7 @@ class UpdatePaymentGatewayRequest extends FormRequest
          'mollie' => $this->mollieRules(),
          'razorpay' => $this->razorpayRules(),
          'sslcommerz' => $this->sslcommerzRules(),
+         'eps' => $this->epsRules(),
          'paystack' => $this->paystackRules(),
          default => [],
       };
@@ -140,6 +141,18 @@ class UpdatePaymentGatewayRequest extends FormRequest
    /**
     * Get validation rules for Paystack
     */
+   private function epsRules(): array
+   {
+      return [
+         'username' => 'required|string|max:255',
+         'password' => 'required|string|max:255',
+         'hashkey' => 'required|string|max:255',
+         'merchant_id' => 'required|string|max:255',
+         'store_id' => 'required|string|max:255',
+         'device_type_id' => 'required|integer|min:1',
+      ];
+   }
+
    private function paystackRules(): array
    {
       $rules = [

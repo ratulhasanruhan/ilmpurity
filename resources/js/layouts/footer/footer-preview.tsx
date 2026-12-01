@@ -164,6 +164,8 @@ const FooterPreview = () => {
                </div>
             </div>
 
+            <img src="/assets/payment/eps-footer-light.png" alt="Pay with EPS" className="h-auto w-full max-w-3xl" />
+
             {paymentMethodsItem && (
                <div className="space-y-2">
                   <h3 className="text-lg font-semibold">{paymentMethodsItem.title}</h3>

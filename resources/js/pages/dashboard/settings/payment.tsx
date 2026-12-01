@@ -4,6 +4,7 @@ import DashboardLayout from '@/layouts/dashboard/layout';
 import { getQueryParams } from '@/lib/route';
 import { router, usePage } from '@inertiajs/react';
 import { ReactNode } from 'react';
+import Eps from './partials/eps';
 import Mollie from './partials/mollie';
 import Paypal from './partials/paypal';
 import Paystack from './partials/paystack';
@@ -41,6 +42,10 @@ const Payment = ({ payments }: Props) => {
 
          case 'sslcommerz':
             Component = SSLCommerz;
+            break;
+
+         case 'eps':
+            Component = Eps;
             break;
 
          case 'razorpay':

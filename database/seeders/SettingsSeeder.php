@@ -109,6 +109,22 @@ class SettingsSeeder extends Seeder
             ],
             [
                 'type' => 'payment',
+                'sub_type' => 'eps',
+                'title' => 'EPS Settings',
+                'fields' => [
+                    'active' => false,
+                    'test_mode' => false,
+                    'currency' => 'BDT',
+                    'username' => '',
+                    'password' => '',
+                    'hashkey' => '',
+                    'merchant_id' => '',
+                    'store_id' => '',
+                    'device_type_id' => 1,
+                ],
+            ],
+            [
+                'type' => 'payment',
                 'sub_type' => 'razorpay',
                 'title' => 'Razorpay Settings',
                 'fields' => [

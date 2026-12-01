@@ -20,4 +20,15 @@ return [
         'cancel_url' => '/payments/sslcommerz/cancel',
         'ipn_url' => '/payments/sslcommerz/ipn',
     ],
+    'eps' => [
+        'apiDomain' => 'https://pgapi.eps.com.bd',
+        'apiCredentials' => [
+            'username' => '',
+            'password' => '',
+            'hashkey' => '',
+            'merchant_id' => '',
+            'store_id' => '',
+            'device_type_id' => 1,
+        ],
+    ],
 ];

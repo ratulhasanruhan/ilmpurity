@@ -69,6 +69,17 @@ const Index = () => {
                </div>
             </div>
 
+            <img
+               src="/assets/payment/eps-footer-light.png"
+               alt="Pay with EPS"
+               className="h-auto w-full max-w-3xl dark:hidden"
+            />
+            <img
+               src="/assets/payment/eps-footer-dark.png"
+               alt="Pay with EPS"
+               className="hidden h-auto w-full max-w-3xl dark:block"
+            />
+
             {paymentMethodsItem && (
                <div className="space-y-3">
                   <h3 className="text-base font-medium">{paymentMethodsItem.title}</h3>

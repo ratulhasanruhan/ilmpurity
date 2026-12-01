@@ -42,6 +42,13 @@ $payment_methods = [
         'route' => '/payments/sslcommerz/payment',
         'logo' => asset('assets/payment/sslcommerz.png'),
     ],
+    [
+        'name' => 'EPS',
+        'sub_type' => 'eps',
+        'method' => 'POST',
+        'route' => '/payments/eps/payment',
+        'logo' => asset('assets/payment/eps.png'),
+    ],
 ];
 
 foreach ($payments as $method) {

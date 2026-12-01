@@ -53,7 +53,7 @@
                      id="otpPhone"
                      name="phone"
                      class="border-border hidden w-full rounded-sm border px-3 py-2 text-sm"
-                     placeholder="Enter phone number to get OTP"
+                     placeholder="Enter your mobile number"
                   >
                   @error('phone')
                      <div class="text-sm text-red-600 dark:text-red-400">{{ $message }}</div>
@@ -113,6 +113,12 @@
                >
                   {{ __('Checkout') }}
                </button>
+
+               <img
+                  src="{{ asset('assets/payment/eps-checkout.png') }}"
+                  alt="Pay with EPS"
+                  class="mt-4 w-full"
+               />
             </form>
          </div>
       </div>

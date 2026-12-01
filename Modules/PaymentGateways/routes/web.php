@@ -7,8 +7,10 @@ use Modules\PaymentGateways\Http\Controllers\MollieController;
 use Modules\PaymentGateways\Http\Controllers\PaymentController;
 use Modules\PaymentGateways\Http\Controllers\PaypalController;
 use Modules\PaymentGateways\Http\Controllers\PaystackController;
+use Modules\PaymentGateways\Http\Controllers\EpsController;
 use Modules\PaymentGateways\Http\Controllers\SslCommerzController;
 use Modules\PaymentGateways\Http\Controllers\StripeController;
+use Modules\PaymentGateways\Http\Middleware\EpsConfigMiddleware;
 use Modules\PaymentGateways\Http\Middleware\SSLConfigMiddleware;
 
 Route::middleware(['auth', 'verified'])->prefix('payments')->group(function () {
@@ -30,6 +32,20 @@ Route::middleware(['auth', 'verified'])->prefix('payments')->group(function () {
 
     Route::post('razorpay/redirect', [RazorpayController::class, 'index'])->name('razorpay.redirect');
     Route::post('razorpay/payment', [RazorpayController::class, 'payment'])->name('razorpay.payment');
+});
+
+Route::middleware([EpsConfigMiddleware::class])->prefix('payments/eps')->group(function () {
+    Route::post('/payment', [EpsController::class, 'index'])->name('payments.eps.payment');
+
+    Route::match(['get', 'post'], '/success', [EpsController::class, 'success'])
+        ->withoutMiddleware([VerifyCsrfToken::class])
+        ->name('payments.eps.success');
+    Route::match(['get', 'post'], '/fail', [EpsController::class, 'fail'])
+        ->withoutMiddleware([VerifyCsrfToken::class])
+        ->name('payments.eps.fail');
+    Route::match(['get', 'post'], '/cancel', [EpsController::class, 'cancel'])
+        ->withoutMiddleware([VerifyCsrfToken::class])
+        ->name('payments.eps.cancel');
 });
 
 Route::withoutMiddleware([VerifyCsrfToken::class])->middleware([SSLConfigMiddleware::class])->prefix('payments/sslcommerz')->group(function () {

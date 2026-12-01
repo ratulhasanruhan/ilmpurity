@@ -13,7 +13,7 @@ if (methods) {
 
       const phoneInput = document.getElementById("otpPhone");
       if (phoneInput) {
-         if (info.sub_type == 'sslcommerz') {
+         if (info.sub_type == 'sslcommerz' || info.sub_type == 'eps') {
             phoneInput.classList.remove("hidden");
             phoneInput.classList.add("block");
             phoneInput.setAttribute('required', true);
