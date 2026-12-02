@@ -1,23 +1,39 @@
+import { Link } from '@inertiajs/react';
+import { ExternalLink } from 'lucide-react';
+import { DynamicIcon } from 'lucide-react/dynamic';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Link } from '@inertiajs/react';
-import { DynamicIcon } from 'lucide-react/dynamic';
+import { courses } from '@/routes/category';
 
 interface Props extends React.HTMLAttributes<HTMLDivElement> {
    category: CourseCategory;
    className?: string;
 }
 
-const CategoryCard3 = ({ category, className, ...props }: Props) => {
+const CategoryCard4 = ({ category, className, ...props }: Props) => {
    return (
-      <Link href={route('category.courses', { category: category.slug })}>
-         <Card className={cn('border-muted hover:!shadow-card rounded-2xl p-6 !shadow-none', className)} {...props}>
+      <Link href={courses({ category: category.slug })}>
+         <Card
+            className={cn(
+               'group rounded-2xl border-muted p-6 !shadow-none hover:!shadow-card',
+               className,
+            )}
+            {...props}
+         >
             <DynamicIcon size={24} name={category.icon as any} />
-            <p className="text-primary pt-5 pb-8 text-xl font-semibold">{category.title}</p>
-            <p className="text-sm">{category.courses_count} Courses</p>
+            <p className="pt-5 pb-8 text-xl font-semibold text-foreground">
+               {category.title}
+            </p>
+
+            <div className="flex items-center justify-between gap-2 text-muted-foreground group-hover:text-foreground">
+               <p className="text-sm font-medium">
+                  {category.courses_count} Courses
+               </p>
+               <ExternalLink className="h-4 w-4" />
+            </div>
          </Card>
       </Link>
    );
 };
 
-export default CategoryCard3;
+export default CategoryCard4;

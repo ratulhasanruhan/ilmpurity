@@ -56,7 +56,7 @@ class ExamResourceController extends Controller
         $chunkedUpload = ChunkedUpload::where('file_url', $resourceUrl)->first();
         $mimeType = $chunkedUpload->mime_type;
         $extension = pathinfo($chunkedUpload->original_filename, PATHINFO_EXTENSION);
-        $filename = $lessonResource->title ? $lessonResource->title . '.' . $extension : $chunkedUpload->filename;
+        $filename = $lessonResource->title ? $lessonResource->title.'.'.$extension : $chunkedUpload->filename;
 
         return response()->streamDownload(
             function () use ($resourceUrl) {
@@ -65,7 +65,7 @@ class ExamResourceController extends Controller
             $filename,
             [
                 'Content-Type' => $mimeType,
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"'
+                'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             ]
         );
     }

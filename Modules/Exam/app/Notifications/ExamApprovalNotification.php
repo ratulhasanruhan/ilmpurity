@@ -3,7 +3,6 @@
 namespace Modules\Exam\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\Exam\Models\Exam;
@@ -37,7 +36,7 @@ class ExamApprovalNotification extends Notification
     {
         return (new MailMessage)
             ->subject('Exam Approval Status Update')
-            ->view('mail.exam-approval', [
+            ->view('exam::mail.exam-approval', [
                 'user' => $notifiable,
                 'exam' => $this->exam,
                 'status' => $this->data['status'],
@@ -58,7 +57,7 @@ class ExamApprovalNotification extends Notification
         $url = route('exams.details', [$slug, $id]);
 
         return [
-            'title' => $this->exam->status . ': ' . $this->exam->title,
+            'title' => $this->exam->status.': '.$this->exam->title,
             'body' => $this->data['feedback'] ?? 'Your exam status has been updated.',
             'url' => $url,
         ];

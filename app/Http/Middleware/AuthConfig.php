@@ -14,18 +14,18 @@ class AuthConfig
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $auth = $this->settingsService->getSetting([
             'type' => 'auth',
-            'sub_type' => 'google'
+            'sub_type' => 'google',
         ])['fields'];
 
         $recaptcha = $this->settingsService->getSetting([
             'type' => 'auth',
-            'sub_type' => 'recaptcha'
+            'sub_type' => 'recaptcha',
         ])['fields'];
 
         // Google Auth configuration

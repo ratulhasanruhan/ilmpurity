@@ -1,31 +1,32 @@
-import { AppContent } from '@/layouts/dashboard/partials/app-content';
-import { AppShell } from '@/layouts/dashboard/partials/app-shell';
 import { Head } from '@inertiajs/react';
-import { type PropsWithChildren } from 'react';
+import type { PropsWithChildren } from 'react';
+import { AppShell } from '@/layouts/dashboard/partials/app-shell';
 import Main from '../main';
 import DashboardHeader from './header';
 import DashboardSidebar from './sidebar';
 
 interface Props {
    headTitle?: string;
-   breadcrumbs?: BreadcrumbItem[];
 }
 
 const DashboardLayout = (props: PropsWithChildren<Props>) => {
-   const { children, headTitle, breadcrumbs = [] } = props;
+   const { children, headTitle } = props;
 
    return (
       <Main>
+         {headTitle && <Head title={headTitle} />}
          <AppShell variant="sidebar">
             <DashboardSidebar />
 
-            <AppContent variant="sidebar">
-               {headTitle && <Head title={headTitle} />}
+            <div className="relative flex h-svh w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
+               <DashboardHeader />
 
-               <DashboardHeader breadcrumbs={breadcrumbs} />
-
-               <div className="container py-6">{children}</div>
-            </AppContent>
+               <div className="flex-1 overflow-y-auto pt-16 pb-6">
+                  <div className="container mx-auto max-w-7xl px-4 py-6 md:px-6">
+                     {children}
+                  </div>
+               </div>
+            </div>
          </AppShell>
       </Main>
    );

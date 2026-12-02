@@ -9,8 +9,10 @@ const Hero = ({ innerPage }: Props) => {
    return (
       <div className="relative overflow-y-hidden bg-[rgba(255,222,99,0.06)] pt-[212px] pb-[100px]">
          <div className="relative z-10 flex flex-col items-center justify-center space-y-2">
-            <h1 className="text-4xl font-bold md:text-[44px]">{innerPage.name}</h1>
-            <div className="text-muted-foreground flex items-center gap-1">
+            <h1 className="text-4xl font-bold md:text-[44px]">
+               {innerPage.name}
+            </h1>
+            <div className="flex items-center gap-1 text-muted-foreground">
                <Link href="/">
                   <Home size={18} />
                </Link>

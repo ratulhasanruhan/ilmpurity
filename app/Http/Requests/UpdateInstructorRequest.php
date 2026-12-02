@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateInstructorRequest extends FormRequest
@@ -17,14 +18,15 @@ class UpdateInstructorRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'skills' => 'required',
             'biography' => 'required|string|min:50|max:5000',
-            'resume' => 'nullable|file|mimes:pdf,doc,docx|max:2048',
+            'resume' => 'nullable|file|mimes:pdf,doc,docx|max:3072',
+            'resume_media_url' => 'nullable|url',
         ];
     }
 
@@ -38,12 +40,6 @@ class UpdateInstructorRequest extends FormRequest
         return [
             'skills.required' => 'Please specify your skills',
             'skills.json' => 'Skills must be in a valid format',
-            'biography.required' => 'Biography is required',
-            'biography.min' => 'Biography must be at least 50 characters',
-            'biography.max' => 'Biography cannot exceed 5000 characters',
-            'resume.file' => 'The resume must be a file',
-            'resume.mimes' => 'Resume must be a PDF, DOC, or DOCX file',
-            'resume.max' => 'Resume size cannot exceed 2MB',
         ];
     }
 }

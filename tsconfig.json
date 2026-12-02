@@ -84,7 +84,7 @@
 
         /* Type Checking */
         "strict": true /* Enable all strict type-checking options. */,
-        "noImplicitAny": true /* Enable error reporting for expressions and declarations with an implied 'any' type. */,
+        "noImplicitAny": false /* Allow implicit any (overrides strict); set true to catch untyped params like ts(7006). */,
         // "strictNullChecks": true,                         /* When type checking, take into account 'null' and 'undefined'. */
         // "strictFunctionTypes": true,                      /* When assigning functions, check to ensure parameters and the return values are subtype-compatible. */
         // "strictBindCallApply": true,                      /* Check that the arguments for 'bind', 'call', and 'apply' methods match the original function. */
@@ -109,8 +109,19 @@
         "skipLibCheck": true /* Skip type checking all .d.ts files. */,
         "baseUrl": ".",
         "paths": {
+            "@/billing/*": ["./Modules/Billing/resources/js/*"],
+            "@/blog/*": ["./Modules/Blog/resources/js/*"],
+            "@/course/*": ["./Modules/Course/resources/js/*"],
+            "@/exam/*": ["./Modules/Exam/resources/js/*"],
+            "@/frontend/*": ["./Modules/Frontend/resources/js/*"],
+            "@/installer/*": ["./Modules/Installer/resources/js/*"],
+            "@/language/*": ["./Modules/Language/resources/js/*"],
+            "@/maintenance/*": ["./Modules/Maintenance/resources/js/*"],
+            "@/certification/*": ["./Modules/Certification/resources/js/*"],
+            "@/physicalclass/*": ["./Modules/PhysicalClass/resources/js/*"],
+            "@/tutorbooking/*": ["./Modules/TutorBooking/resources/js/*"],
+            "@/aiassistant/*": ["lang/AIAssistant/resources/js/*"],
             "@/*": ["./resources/js/*"],
-            "ziggy-js": ["./vendor/tightenco/ziggy"]
         },
         "jsx": "react-jsx"
     },
@@ -118,5 +129,8 @@
         "resources/js/**/*.ts",
         "resources/js/**/*.d.ts",
         "resources/js/**/*.tsx",
+        "Modules/**/*.ts",
+        "Modules/**/*.d.ts",
+        "Modules/**/*.tsx"
     ]
 }

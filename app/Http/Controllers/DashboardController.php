@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\DashboardService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Carbon\Carbon;
 
 class DashboardController extends Controller
 {

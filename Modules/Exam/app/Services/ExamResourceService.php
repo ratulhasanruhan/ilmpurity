@@ -2,82 +2,82 @@
 
 namespace Modules\Exam\Services;
 
-use Modules\Exam\Models\Exam;
 use App\Models\ChunkedUpload;
+use App\Services\FileUploadService;
+use Modules\Exam\Models\Exam;
 use Modules\Exam\Models\ExamResource;
-use App\Services\MediaService;
-use App\Services\LocalFileUploadService;
-use App\Services\S3MultipartUploadService;
 
 class ExamResourceService
 {
-   protected LocalFileUploadService | S3MultipartUploadService $uploaderService;
+    protected FileUploadService $uploaderService;
 
-   public function __construct()
-   {
-      $this->uploaderService = config('filesystems.default') === 's3' ? new S3MultipartUploadService() : new LocalFileUploadService();
-   }
+    public function __construct()
+    {
+        $this->uploaderService = new FileUploadService;
+    }
 
-   public function resourceStore(array $data): ExamResource
-   {
-      if ($data['type'] === 'link') {
-         $resource = ExamResource::create($data);
-      } else {
-         $resource = ExamResource::create([...$data, 'resource' => $data['resource_url']]);
-      }
+    public function resourceStore(array $data): ExamResource
+    {
+        $resource = $data['type'] === 'link'
+            ? $data['resource']
+            : $data['resource_url'];
 
-      return $resource;
-   }
+        return ExamResource::create(array_merge($data, ['resource' => $resource]));
+    }
 
-   public function resourceUpdate(ExamResource $resource, array $data): bool
-   {
-      if ($data['type'] === 'link') {
-         $resource->update($data);
-      } else {
-         $chunkedUpload = ChunkedUpload::where('file_url', $data['resource'])->first();
-         $chunkedUpload && $this->uploaderService->deleteFile($chunkedUpload);
+    public function resourceUpdate(ExamResource $resource, array $data): bool
+    {
+        if ($data['type'] === 'link') {
+            $resource->update($data);
+        }
 
-         $resource->update([...$data, 'resource' => $data['resource_url']]);
-      }
+        if (empty($data['resource_url'])) {
+            $resource->update($data);
+        } else {
+            $chunkedUpload = ChunkedUpload::where('file_url', $data['resource'])->first();
+            $chunkedUpload && $this->uploaderService->deleteFile($chunkedUpload);
 
-      return true;
-   }
+            $resource->update([...$data, 'resource' => $data['resource_url']]);
+        }
 
-   public function resourceDelete(ExamResource $resource): bool
-   {
-      $chunkedUpload = ChunkedUpload::where('file_url', $resource->resource)->first();
-      $chunkedUpload && $this->uploaderService->deleteFile($chunkedUpload);
+        return true;
+    }
 
-      $resource->delete();
+    public function resourceDelete(ExamResource $resource): bool
+    {
+        $chunkedUpload = ChunkedUpload::where('file_url', $resource->resource)->first();
+        $chunkedUpload && $this->uploaderService->deleteFile($chunkedUpload);
 
-      return true;
-   }
+        $resource->delete();
 
-   public function getExamResources(string $exam_id)
-   {
-      $exam = Exam::find($exam_id);
-      if (!$exam) {
-         return [];
-      }
+        return true;
+    }
 
-      // Get media files from Spatie Media Library
-      $media = $exam->getMedia('resources');
+    public function getExamResources(string $exam_id)
+    {
+        $exam = Exam::findOrFail($exam_id);
+        if (! $exam) {
+            return [];
+        }
 
-      if (!$media) {
-         return [];
-      }
+        // Get media files from Spatie Media Library
+        $media = $exam->getMedia('resources');
 
-      // Convert media collection to array format
-      return $media->map(function ($item) {
-         return [
-            'id' => $item->id,
-            'name' => $item->name,
-            'file_name' => $item->file_name,
-            'mime_type' => $item->mime_type,
-            'size' => $item->size,
-            'url' => $item->getUrl(),
-            'getUrl' => $item->getUrl(),
-         ];
-      })->toArray();
-   }
+        if (! $media) {
+            return [];
+        }
+
+        // Convert media collection to array format
+        return $media->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'name' => $item->name,
+                'file_name' => $item->file_name,
+                'mime_type' => $item->mime_type,
+                'size' => $item->size,
+                'url' => $item->getUrl(),
+                'getUrl' => $item->getUrl(),
+            ];
+        })->toArray();
+    }
 }

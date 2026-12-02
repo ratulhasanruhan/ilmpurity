@@ -1,7 +1,11 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { getPageSection, getPropertyArray } from '@/lib/page';
-import { IntroPageProps } from '@/types/page';
 import { usePage } from '@inertiajs/react';
+import {
+   Accordion,
+   AccordionContent,
+   AccordionItem,
+   AccordionTrigger,
+} from '@/components/ui/accordion';
+import { getPageSection, getPropertyArray } from '@/lib/page';
 import Section from '../section';
 
 const FAQs = () => {
@@ -43,23 +47,43 @@ const FAQs = () => {
    ];
 
    return (
-      <Section customize={customize} pageSection={faqsCoursesSection} containerClass="py-20" contentClass="relative">
+      <Section
+         customize={customize}
+         pageSection={faqsCoursesSection}
+         containerClass="py-20"
+         contentClass="relative"
+      >
          <div className="relative z-10 mx-auto max-w-3xl">
             <div className="relative z-10 mx-auto mb-10 max-w-lg text-center">
-               <p className="text-secondary-foreground mb-1 font-medium">{faqsCoursesSection?.title}</p>
-               <h2 className="mb-4 text-2xl font-bold sm:text-3xl">{faqsCoursesSection?.sub_title}</h2>
-               <p className="text-muted-foreground">{faqsCoursesSection?.description}</p>
+               <p className="mb-1 font-medium text-secondary-foreground">
+                  {faqsCoursesSection?.title}
+               </p>
+               <h2 className="mb-4 text-2xl font-bold sm:text-3xl">
+                  {faqsCoursesSection?.sub_title}
+               </h2>
+               <p className="text-muted-foreground">
+                  {faqsCoursesSection?.description}
+               </p>
             </div>
 
-            <Accordion type="single" collapsible defaultValue="faq-0" className="w-full">
+            <Accordion
+               type="single"
+               collapsible
+               defaultValue="faq-0"
+               className="w-full"
+            >
                {getPropertyArray(faqsCoursesSection).map((faq, index) => (
                   <AccordionItem
                      key={`faq-${index}`}
                      value={`faq-${index}`}
-                     className="bg-background border-border mb-4 rounded-lg border px-6 shadow-sm"
+                     className="mb-4 rounded-lg border border-border bg-background px-6 shadow-sm"
                   >
-                     <AccordionTrigger className="cursor-pointer py-4 text-base font-semibold hover:no-underline">{faq.title}</AccordionTrigger>
-                     <AccordionContent className="text-muted-foreground pt-0 pb-4 text-sm">{faq.description}</AccordionContent>
+                     <AccordionTrigger className="text-base font-semibold">
+                        {faq.title}
+                     </AccordionTrigger>
+                     <AccordionContent className="text-muted-foreground">
+                        {faq.description}
+                     </AccordionContent>
                   </AccordionItem>
                ))}
             </Accordion>

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class SettingsService extends MediaService
 {
+    public function __construct(protected SiteTranslationService $siteTranslationService) {}
+
     public function getSetting(array $params)
     {
         return DB::transaction(function () use ($params) {
@@ -46,29 +48,50 @@ class SettingsService extends MediaService
     public function systemUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            $setting = Setting::find($id);
+            $setting = Setting::findOrFail($id);
 
             if (array_key_exists('new_logo_dark', $data) && $data['new_logo_dark']) {
-                $data['logo_dark'] = $this->addNewDeletePrev($setting, $data['new_logo_dark'], "logo_dark");
+                $data['logo_dark'] = $this->addNewDeletePrev($setting, $data['new_logo_dark'], 'logo_dark');
+            } elseif (! empty($data['new_logo_dark_media_url'])) {
+                $data['logo_dark'] = $data['new_logo_dark_media_url'];
             }
 
             if (array_key_exists('new_logo_light', $data) && $data['new_logo_light']) {
-                $data['logo_light'] = $this->addNewDeletePrev($setting, $data['new_logo_light'], "logo_light");
+                $data['logo_light'] = $this->addNewDeletePrev($setting, $data['new_logo_light'], 'logo_light');
+            } elseif (! empty($data['new_logo_light_media_url'])) {
+                $data['logo_light'] = $data['new_logo_light_media_url'];
             }
 
             if (array_key_exists('new_favicon', $data) && $data['new_favicon']) {
-                $data['favicon'] = $this->addNewDeletePrev($setting, $data['new_favicon'], "favicon");
+                $data['favicon'] = $this->addNewDeletePrev($setting, $data['new_favicon'], 'favicon');
+            } elseif (! empty($data['new_favicon_media_url'])) {
+                $data['favicon'] = $data['new_favicon_media_url'];
             }
 
             if (array_key_exists('new_banner', $data) && $data['new_banner']) {
-                $data['banner'] = $this->addNewDeletePrev($setting, $data['new_banner'], "banner");
+                $data['banner'] = $this->addNewDeletePrev($setting, $data['new_banner'], 'banner');
+            } elseif (! empty($data['new_banner_media_url'])) {
+                $data['banner'] = $data['new_banner_media_url'];
+            }
+
+            if (array_key_exists('new_auth_banner', $data) && $data['new_auth_banner']) {
+                $data['auth_banner'] = $this->addNewDeletePrev($setting, $data['new_auth_banner'], 'auth_banner');
+            } elseif (! empty($data['new_auth_banner_media_url'])) {
+                $data['auth_banner'] = $data['new_auth_banner_media_url'];
             }
 
             // Remove multiple fields at once
             $filteredData = Arr::except($data, [
-                'new_logo',
+                'new_logo_dark',
+                'new_logo_dark_media_url',
+                'new_logo_light',
+                'new_logo_light_media_url',
                 'new_favicon',
-                'new_banner'
+                'new_favicon_media_url',
+                'new_banner',
+                'new_banner_media_url',
+                'new_auth_banner',
+                'new_auth_banner_media_url',
             ]);
 
             $setting->update(['fields' => $filteredData]);
@@ -80,7 +103,7 @@ class SettingsService extends MediaService
     public function paymentUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Setting::find($id)->update(['fields' => $data]);
+            return Setting::findOrFail($id)->update(['fields' => $data]);
         }, 5);
     }
 
@@ -89,44 +112,49 @@ class SettingsService extends MediaService
         return DB::transaction(function () use ($data, $id) {
             testSmtpConnection($data);
 
-            return Setting::find($id)->update(['fields' => $data]);
+            return Setting::findOrFail($id)->update(['fields' => $data]);
         }, 5);
     }
 
     public function storageUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Setting::find($id)->update(['fields' => $data]);
+            return Setting::findOrFail($id)->update(['fields' => $data]);
         }, 5);
     }
 
     public function authUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Setting::find($id)->update(['fields' => $data]);
-        }, 5);
-    }
-
-    public function whatsappUpdate(array $data, string $id)
-    {
-        return DB::transaction(function () use ($data, $id) {
-            $data['active'] = (bool) ($data['active'] ?? false);
-
-            return Setting::find($id)->update(['fields' => $data]);
+            return Setting::findOrFail($id)->update(['fields' => $data]);
         }, 5);
     }
 
     public function zoomConfigUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Setting::find($id)->update(['fields' => $data]);
+            return Setting::findOrFail($id)->update(['fields' => $data]);
+        }, 5);
+    }
+
+    public function metaPixelUpdate(array $data, string $id)
+    {
+        return DB::transaction(function () use ($data, $id) {
+            return Setting::findOrFail($id)->update(['fields' => $data]);
+        }, 5);
+    }
+
+    public function googleAnalyticsUpdate(array $data, string $id)
+    {
+        return DB::transaction(function () use ($data, $id) {
+            return Setting::findOrFail($id)->update(['fields' => $data]);
         }, 5);
     }
 
     public function homePagesSelect(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Setting::find($id)->update(['fields' => $data]);
+            return Setting::findOrFail($id)->update(['fields' => $data]);
         }, 5);
     }
 
@@ -140,34 +168,76 @@ class SettingsService extends MediaService
     public function customPagesUpdate(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {
-            return Page::find($id)->update($data);
+            return Page::findOrFail($id)->update($data);
         }, 5);
     }
 
     public function customPagesDestroy(string $id)
     {
         return DB::transaction(function () use ($id) {
-            return Page::find($id)->delete();
+            return Page::findOrFail($id)->delete();
         }, 5);
     }
 
     public function getNavbar(string $slug)
     {
         return DB::transaction(function () use ($slug) {
-            return Navbar::where('slug', $slug)
-                ->where('active', true)
+            $navbar = Navbar::whereSlug($slug)
+                ->whereActive(true)
                 ->with('navbarItems')
                 ->first();
+
+            if ($navbar) {
+                $this->siteTranslationService->applyToNavbarItems($navbar->navbarItems);
+            }
+
+            return $navbar;
         }, 5);
     }
 
     public function getFooter(string $slug)
     {
         return DB::transaction(function () use ($slug) {
-            return Footer::where('slug', $slug)
-                ->where('active', true)
+            $footer = Footer::whereSlug($slug)
+                ->whereActive(true)
                 ->with('footerItems')
                 ->first();
+
+            if ($footer) {
+                $this->siteTranslationService->applyToFooterItems($footer->footerItems);
+            }
+
+            return $footer;
+        }, 5);
+    }
+
+    public function getAllPagesWithSections()
+    {
+        return Page::with('sections')->get();
+    }
+
+    public function getPageById(string $id)
+    {
+        return Page::findOrFail($id);
+    }
+
+    public function updateSystemType(string $subType)
+    {
+        return DB::transaction(function () use ($subType) {
+            $page = Page::where('type', $subType)->first();
+            $system = Setting::where('type', 'system')->first();
+            $homePage = Setting::where('type', 'home_page')->first();
+
+            $system->update(['sub_type' => $subType]);
+            $homePage->update([
+                'fields' => [
+                    'page_id' => $page->id,
+                    'page_name' => $page->name,
+                    'page_slug' => $page->slug,
+                ],
+            ]);
+
+            return true;
         }, 5);
     }
 
@@ -180,10 +250,10 @@ class SettingsService extends MediaService
             // Handle different types of navbar items
             if ($data['type'] === 'dropdown') {
                 // For dropdown items, filter out empty items and keep as array (Laravel will auto-convert to JSON)
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     // Filter out empty items
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['title']) && !empty($item['url']);
+                        return ! empty($item['title']) && ! empty($item['url']);
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -217,10 +287,10 @@ class SettingsService extends MediaService
             // Handle different types of navbar items
             if ($data['type'] === 'dropdown') {
                 // For dropdown items, filter out empty items and keep as array (Laravel will auto-convert to JSON)
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     // Filter out empty items
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['title']) && !empty($item['url']);
+                        return ! empty($item['title']) && ! empty($item['url']);
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -258,8 +328,8 @@ class SettingsService extends MediaService
     public function reorderNavbarItems(array $sortedData)
     {
         foreach ($sortedData as $value) {
-            NavbarItem::where('id', $value['id'])->update([
-                'sort' => $value['sort']
+            NavbarItem::findOrFail($value['id'])->update([
+                'sort' => $value['sort'],
             ]);
         }
     }
@@ -271,17 +341,20 @@ class SettingsService extends MediaService
     {
         return DB::transaction(function () use ($item, $direction) {
             $currentSort = $item->sort;
+            /** @var Navbar $navbar */
             $navbar = $item->navbar;
 
             if ($direction === 'up') {
                 // Find the item with the next lower sort value
-                $targetItem = NavbarItem::where('navbar_id', $navbar->id)
+                /** @var NavbarItem $targetItem */
+                $targetItem = NavbarItem::whereNavbarId($navbar->id)
                     ->where('sort', '<', $currentSort)
                     ->orderBy('sort', 'desc')
                     ->first();
             } else { // down
                 // Find the item with the next higher sort value
-                $targetItem = NavbarItem::where('navbar_id', $navbar->id)
+                /** @var NavbarItem $targetItem */
+                $targetItem = NavbarItem::whereNavbarId($navbar->id)
                     ->where('sort', '>', $currentSort)
                     ->orderBy('sort', 'asc')
                     ->first();
@@ -305,15 +378,17 @@ class SettingsService extends MediaService
     public function getNavbarWithItems(string $slug, ?string $type = null)
     {
         return DB::transaction(function () use ($slug, $type) {
-            $query = Navbar::where('slug', $slug)
-                ->where('active', true)
-                ->with(['navbarItems' => function ($query) use ($type) {
-                    $query->where('active', true)
-                        ->when($type, function ($q) use ($type) {
-                            return $q->where('type', $type);
-                        })
-                        ->orderBy('sort', 'asc');
-                }]);
+            $query = Navbar::whereSlug($slug)
+                ->whereActive(true)
+                ->with([
+                    'navbarItems' => function ($query) use ($type) {
+                        $query->whereActive(true)
+                            ->when($type, function ($q) use ($type) {
+                                return $q->where('type', $type);
+                            })
+                            ->orderBy('sort', 'asc');
+                    },
+                ]);
 
             return $query->first();
         }, 5);
@@ -325,7 +400,8 @@ class SettingsService extends MediaService
     public function toggleNavbarItemStatus(NavbarItem $item)
     {
         return DB::transaction(function () use ($item) {
-            $item->update(['active' => !$item->active]);
+            $item->update(['active' => ! $item->active]);
+
             return $item->fresh();
         }, 5);
     }
@@ -336,13 +412,13 @@ class SettingsService extends MediaService
     public function duplicateNavbarItem(NavbarItem $item)
     {
         return DB::transaction(function () use ($item) {
-            $maxSort = NavbarItem::where('navbar_id', $item->navbar_id)->max('sort');
+            $maxSort = NavbarItem::whereNavbarId($item->navbar_id)->max('sort');
 
             return NavbarItem::create([
                 'navbar_id' => $item->navbar_id,
                 'type' => $item->type,
-                'slug' => $item->slug . '_copy',
-                'title' => $item->title . ' (Copy)',
+                'slug' => $item->slug.'_copy',
+                'title' => $item->title.' (Copy)',
                 'value' => $item->value,
                 'items' => $item->items,
                 'sort' => $maxSort + 1,
@@ -360,10 +436,10 @@ class SettingsService extends MediaService
             // Handle different types of footer items
             if ($data['type'] === 'list') {
                 // For list items, filter out empty items and keep as array (Laravel will auto-convert to JSON)
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     // Filter out empty items
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['title']) && (!isset($item['url']) || !empty($item['url']));
+                        return ! empty($item['title']) && (! isset($item['url']) || ! empty($item['url']));
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -371,9 +447,9 @@ class SettingsService extends MediaService
                 }
             } elseif ($data['type'] === 'social_media') {
                 // For social media items, ensure icon and url are provided
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['title']) && !empty($item['url']) && !empty($item['icon']);
+                        return ! empty($item['title']) && ! empty($item['url']) && ! empty($item['icon']);
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -381,9 +457,9 @@ class SettingsService extends MediaService
                 }
             } elseif ($data['type'] === 'payment_methods') {
                 // For payment methods, ensure image is provided
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['image']);
+                        return ! empty($item['image']);
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -394,7 +470,7 @@ class SettingsService extends MediaService
                 $data['items'] = [];
             } else {
                 // For other types, keep items as is or empty array
-                if (!isset($data['items']) || !is_array($data['items'])) {
+                if (! isset($data['items']) || ! is_array($data['items'])) {
                     $data['items'] = [];
                 }
             }
@@ -417,10 +493,10 @@ class SettingsService extends MediaService
             // Handle different types of footer items
             if ($data['type'] === 'list') {
                 // For list items, filter out empty items and keep as array (Laravel will auto-convert to JSON)
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     // Filter out empty items
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['title']) && (!isset($item['url']) || !empty($item['url']));
+                        return ! empty($item['title']) && (! isset($item['url']) || ! empty($item['url']));
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -428,9 +504,9 @@ class SettingsService extends MediaService
                 }
             } elseif ($data['type'] === 'social_media') {
                 // For social media items, ensure icon and url are provided
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['title']) && !empty($item['url']) && !empty($item['icon']);
+                        return ! empty($item['title']) && ! empty($item['url']) && ! empty($item['icon']);
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -438,9 +514,9 @@ class SettingsService extends MediaService
                 }
             } elseif ($data['type'] === 'payment_methods') {
                 // For payment methods, ensure image is provided
-                if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                if (isset($data['items']) && is_array($data['items']) && ! empty($data['items'])) {
                     $filteredItems = array_filter($data['items'], function ($item) {
-                        return !empty($item['image']);
+                        return ! empty($item['image']);
                     });
                     $data['items'] = array_values($filteredItems);
                 } else {
@@ -451,7 +527,7 @@ class SettingsService extends MediaService
                 $data['items'] = [];
             } else {
                 // For other types, keep items as is or empty array
-                if (!isset($data['items']) || !is_array($data['items'])) {
+                if (! isset($data['items']) || ! is_array($data['items'])) {
                     $data['items'] = [];
                 }
             }
@@ -475,12 +551,12 @@ class SettingsService extends MediaService
     /**
      * Reorder footer items.
      */
-    public function reorderFooterItems(array $sortedData)
+    public function reorderFooterItems(array $sortedData): void
     {
-        return DB::transaction(function () use ($sortedData) {
+        DB::transaction(function () use ($sortedData) {
             foreach ($sortedData as $itemData) {
-                FooterItem::where('id', $itemData['id'])->update([
-                    'sort' => $itemData['sort']
+                FooterItem::findOrFail($itemData['id'])->update([
+                    'sort' => $itemData['sort'],
                 ]);
             }
         }, 5);
@@ -492,15 +568,17 @@ class SettingsService extends MediaService
     public function getFooterWithItems(string $slug, ?string $type = null)
     {
         return DB::transaction(function () use ($slug, $type) {
-            $query = Footer::where('slug', $slug)
-                ->where('active', true)
-                ->with(['footerItems' => function ($query) use ($type) {
-                    $query->where('active', true)
-                        ->when($type, function ($q) use ($type) {
-                            return $q->where('type', $type);
-                        })
-                        ->orderBy('sort', 'asc');
-                }]);
+            $query = Footer::whereSlug($slug)
+                ->whereActive(true)
+                ->with([
+                    'footerItems' => function ($query) use ($type) {
+                        $query->whereActive(true)
+                            ->when($type, function ($q) use ($type) {
+                                return $q->where('type', $type);
+                            })
+                            ->orderBy('sort', 'asc');
+                    },
+                ]);
 
             return $query->first();
         }, 5);
@@ -512,7 +590,8 @@ class SettingsService extends MediaService
     public function toggleFooterItemStatus(FooterItem $item)
     {
         return DB::transaction(function () use ($item) {
-            $item->update(['active' => !$item->active]);
+            $item->update(['active' => ! $item->active]);
+
             return $item->fresh();
         }, 5);
     }

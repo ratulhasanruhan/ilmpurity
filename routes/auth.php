@@ -11,52 +11,34 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
-    ->name('password.request');
+Route::middleware(['smtpConfig'])->group(function () {
+    Route::resource('forgot-password', PasswordResetLinkController::class)->only(['index', 'store']);
 
-Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-    ->name('password.email')
-    ->middleware('checkSmtp');
-
-Route::get('password-reset/{token}', [NewPasswordController::class, 'create'])
-    ->name('password.reset');
-
-Route::post('password-reset', [NewPasswordController::class, 'store'])
-    ->name('password.store')
-    ->middleware('checkSmtp');
+    Route::resource('reset-password', NewPasswordController::class)->only(['index', 'store']);
+});
 
 Route::middleware(['guest', 'authConfig'])->group(function () {
-    Route::get('register', [RegisteredUserController::class, 'create'])
-        ->name('register');
+    Route::resource('login', AuthenticatedSessionController::class)->only(['index', 'store']);
+    Route::resource('register', RegisteredUserController::class)->only(['index', 'store'])->middleware('smtpConfig');
 
-    Route::post('register', [RegisteredUserController::class, 'store'])->middleware('checkSmtp');
-
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
-        ->name('login');
-
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
-
-    Route::get('auth/google', [GoogleAuthController::class, 'show']);
-    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback']);
+    Route::get('auth/google', [GoogleAuthController::class, 'show'])->name('google-auth.show');
+    Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google-auth.callback');
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('verify-email', EmailVerificationPromptController::class)
-        ->name('verification.notice');
+    Route::prefix('verify-email')->name('verify-email.')->group(function () {
+        Route::get('/', EmailVerificationPromptController::class)->name('index');
+        Route::get('/{id}/{hash}', VerifyEmailController::class)->name('verify')->middleware(['signed', 'throttle:6,1']);
+    });
 
-    Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
-        ->name('verification.verify');
+    Route::middleware('smtpConfig')->controller(EmailVerificationNotificationController::class)->group(function () {
+        Route::post('change-email', 'update')->name('change-email.update');
+        Route::get('change-email/save', 'save')->name('change-email.save');
+        Route::post('email/verification-notification', 'store')->middleware('throttle:6,1')->name('verification.send');
+    });
 
-    Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware(['checkSmtp', 'throttle:6,1'])
-        ->name('verification.send');
+    Route::put('change-password', [PasswordResetLinkController::class, 'update'])->name('change-password.update');
+    Route::resource('confirm-password', ConfirmablePasswordController::class)->only(['create', 'store']);
 
-    Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
-        ->name('password.confirm');
-
-    Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
-
-    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
-        ->name('logout');
+    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });

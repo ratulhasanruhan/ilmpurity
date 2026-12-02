@@ -1,44 +1,44 @@
-import ReviewCard1 from '@/components/cards/review-card-1';
-import { Button } from '@/components/ui/button';
-import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import { getPageSection, getPropertyArray } from '@/lib/page';
-import { cn } from '@/lib/utils';
-import { IntroPageProps } from '@/types/page';
 import { usePage } from '@inertiajs/react';
 import Autoplay from 'embla-carousel-autoplay';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import ReviewCard1 from '@/components/cards/review-card-1';
+import { Button } from '@/components/ui/button';
+import {
+   Carousel,
+   CarouselContent,
+   CarouselItem,
+} from '@/components/ui/carousel';
+import type { CarouselApi } from '@/components/ui/carousel';
+import { useCarouselSlide } from '@/hooks/use-carousel-slide';
+import { getPageSection, getPropertyArray } from '@/lib/page';
+import { cn } from '@/lib/utils';
 import Section from '../section';
 
 const Testimonials = () => {
    const { props } = usePage<IntroPageProps>();
    const { customize } = props;
    const [api, setApi] = useState<CarouselApi>();
-   const [currentSlide, setCurrentSlide] = useState(0);
+   const currentSlide = useCarouselSlide(api);
    const testimonialsSection = getPageSection(props.page, 'testimonials');
 
-   useEffect(() => {
-      if (!api) {
-         return;
-      }
-
-      const handleSelect = () => {
-         setCurrentSlide(api.selectedScrollSnap());
-      };
-
-      api.on('select', handleSelect);
-
-      return () => {
-         api.off('select', handleSelect);
-      };
-   }, [api]);
-
    return (
-      <Section customize={customize} pageSection={testimonialsSection} containerClass="py-20" contentClass="relative z-10">
+      <Section
+         customize={customize}
+         pageSection={testimonialsSection}
+         containerClass="py-20"
+         contentClass="relative z-10"
+      >
          <div className="mx-auto text-center md:max-w-[480px]">
-            <p className="text-secondary-foreground mb-1 font-medium">{testimonialsSection?.title}</p>
-            <h2 className="mb-4 text-3xl font-bold sm:text-4xl">{testimonialsSection?.sub_title}</h2>
-            <p className="text-muted-foreground">{testimonialsSection?.description}</p>
+            <p className="mb-1 font-medium text-secondary-foreground">
+               {testimonialsSection?.title}
+            </p>
+            <h2 className="mb-4 text-3xl font-bold sm:text-4xl">
+               {testimonialsSection?.sub_title}
+            </h2>
+            <p className="text-muted-foreground">
+               {testimonialsSection?.description}
+            </p>
          </div>
 
          <Carousel
@@ -53,7 +53,10 @@ const Testimonials = () => {
          >
             <CarouselContent>
                {getPropertyArray(testimonialsSection).map((review) => (
-                  <CarouselItem key={review.id} className="md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                  <CarouselItem
+                     key={review.id}
+                     className="md:basis-1/2 lg:basis-1/3 xl:basis-1/4"
+                  >
                      <div className="h-full px-1.5 py-0.5">
                         <ReviewCard1 review={review as any} />
                      </div>
@@ -70,7 +73,9 @@ const Testimonials = () => {
                         key={id}
                         className={cn(
                            'cursor-pointer rounded-full transition-all duration-200',
-                           currentSlide === index ? 'bg-primary h-2 w-4' : 'h-2 w-2 bg-gray-300',
+                           currentSlide === index
+                              ? 'h-2 w-4 bg-primary'
+                              : 'h-2 w-2 bg-gray-300',
                         )}
                         onClick={() => api.scrollTo(index)}
                      ></div>

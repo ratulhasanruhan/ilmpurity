@@ -1,0 +1,63 @@
+name: Deploy Ilmpurity
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Pack the release
+        run: |
+          tar \
+            --exclude=node_modules \
+            --exclude=.git \
+            --exclude=.env \
+            --exclude=.env.* \
+            --exclude=storage \
+            --exclude=vendor \
+            --exclude=public/storage \
+            --exclude=tests \
+            -czf release.tgz .
+
+      - name: Upload the release
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.HOSTINGER_HOST }}
+          username: ${{ secrets.HOSTINGER_USER }}
+          key: ${{ secrets.HOSTINGER_SSH_KEY }}
+          port: ${{ secrets.HOSTINGER_PORT }}
+          source: release.tgz
+          target: ${{ secrets.HOSTINGER_APP_PATH }}
+          overwrite: true
+
+      - name: Install PHP packages and cache
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.HOSTINGER_HOST }}
+          username: ${{ secrets.HOSTINGER_USER }}
+          key: ${{ secrets.HOSTINGER_SSH_KEY }}
+          port: ${{ secrets.HOSTINGER_PORT }}
+          script: |
+            set -e
+            cd "${{ secrets.HOSTINGER_APP_PATH }}"
+            tar -xzf release.tgz
+            rm -f release.tgz
+            composer install --no-dev --no-interaction --prefer-dist
+            php artisan migrate --force --no-interaction
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:clear

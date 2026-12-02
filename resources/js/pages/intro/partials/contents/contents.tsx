@@ -9,7 +9,12 @@ interface Props {
    onSelectChange?: (id: number) => void;
 }
 
-const Contents = ({ contents, section_slug, selectedIds = [], onSelectChange }: Props) => {
+const Contents = ({
+   contents,
+   section_slug,
+   selectedIds = [],
+   onSelectChange,
+}: Props) => {
    // Render different form elements based on field type
 
    const renderField = () => {
@@ -18,13 +23,31 @@ const Contents = ({ contents, section_slug, selectedIds = [], onSelectChange }: 
          case 'top_course':
          case 'top_courses':
          case 'new_courses':
-            return <Courses courses={contents as Pagination<Course>} selectedIds={selectedIds} onCourseSelect={onSelectChange} />;
+            return (
+               <Courses
+                  courses={contents as Pagination<Course>}
+                  selectedIds={selectedIds}
+                  onCourseSelect={onSelectChange}
+               />
+            );
          case 'top_categories':
          case 'category_courses':
-            return <Categories categories={contents as Pagination<CourseCategory>} selectedIds={selectedIds} onCourseSelect={onSelectChange} />;
+            return (
+               <Categories
+                  categories={contents as Pagination<CourseCategory>}
+                  selectedIds={selectedIds}
+                  onCourseSelect={onSelectChange}
+               />
+            );
 
          case 'top_instructors':
-            return <Instructors instructors={contents as Pagination<Instructor>} selectedIds={selectedIds} onCourseSelect={onSelectChange} />;
+            return (
+               <Instructors
+                  instructors={contents as Pagination<Instructor>}
+                  selectedIds={selectedIds}
+                  onCourseSelect={onSelectChange}
+               />
+            );
 
          case 'blogs':
             return <h1>Blogs</h1>;

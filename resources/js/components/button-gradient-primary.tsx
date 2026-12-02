@@ -1,14 +1,21 @@
-import { Button, ButtonProps } from '@/components/ui/button';
+import type { ComponentProps } from 'react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-interface Props extends ButtonProps {
-   children: React.ReactNode;
+interface Props extends ComponentProps<typeof Button> {
    containerClass?: string;
    shadow?: boolean;
    shadowClass?: string;
 }
 
-const ButtonGradientPrimary = ({ children, className, shadow = true, shadowClass, containerClass, ...props }: Props) => {
+const ButtonGradientPrimary = ({
+   children,
+   className,
+   shadow = true,
+   shadowClass,
+   containerClass,
+   ...props
+}: Props) => {
    return (
       <div className={cn('relative', containerClass)}>
          {shadow && (
@@ -22,7 +29,7 @@ const ButtonGradientPrimary = ({ children, className, shadow = true, shadowClass
 
          <Button
             className={cn(
-               'from-primary to-secondary-dark hover:from-secondary-dark hover:to-secondary-dark dark:from-secondary-dark dark:to-secondary-foreground dark:hover:from-secondary-dark dark:hover:to-secondary-dark relative z-10 h-auto bg-gradient-to-r px-5 py-2.5 text-white shadow-none',
+               'to-secondary-dark hover:from-secondary-dark hover:to-secondary-dark dark:from-secondary-dark dark:hover:from-secondary-dark dark:hover:to-secondary-dark relative z-10 h-auto bg-gradient-to-r from-primary px-5 py-2.5 text-white shadow-none dark:to-secondary-foreground',
                className,
             )}
             {...props}

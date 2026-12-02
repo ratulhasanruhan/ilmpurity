@@ -1,14 +1,21 @@
+import { Link, router } from '@inertiajs/react';
+import { format, formatDistanceToNow } from 'date-fns';
+import type { ReactNode } from 'react';
 import TableFilter from '@/components/table/table-filter';
 import TableFooter from '@/components/table/table-footer';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import LandingLayout from '@/layouts/landing-layout';
+import LandingLayout from '@/layouts/landing';
 import { cn } from '@/lib/utils';
-import { Link, router } from '@inertiajs/react';
-import { format, formatDistanceToNow } from 'date-fns';
-import { ReactNode } from 'react';
+import { show, readAll } from '@/routes/notifications';
 
-const Index = ({ notifications, translate }: { notifications: Pagination<Notification>; translate: any }) => {
+const Index = ({
+   notifications,
+   translate,
+}: {
+   notifications: Pagination<Notification>;
+   translate: any;
+}) => {
    const { button, frontend } = translate;
 
    return (
@@ -23,7 +30,7 @@ const Index = ({ notifications, translate }: { notifications: Pagination<Notific
                className="w-full p-0 md:p-0"
             />
             {notifications.total > 0 && (
-               <Button variant="outline" onClick={() => router.put(route('notifications.mark-all-as-read'))}>
+               <Button variant="outline" onClick={() => router.put(readAll())}>
                   {button.mark_all_as_read}
                </Button>
             )}
@@ -32,32 +39,48 @@ const Index = ({ notifications, translate }: { notifications: Pagination<Notific
          <Card className="flex flex-col divide-y">
             {notifications.data.length > 0 ? (
                notifications.data.map(({ id, data, created_at }) => {
-                  const time = formatDistanceToNow(new Date(created_at), { addSuffix: true });
-                  const timeText = time.slice(0, 1).toUpperCase() + time.slice(1);
+                  const time = formatDistanceToNow(new Date(created_at), {
+                     addSuffix: true,
+                  });
+                  const timeText =
+                     time.slice(0, 1).toUpperCase() + time.slice(1);
 
                   return (
                      <Link
                         key={id}
-                        href={route('notifications.show', id)}
-                        className={cn('hover:bg-accent/50 flex flex-col gap-1 px-4 py-2 transition-colors')}
+                        href={show(id)}
+                        className={cn(
+                           'flex flex-col gap-1 px-4 py-2 transition-colors hover:bg-accent/50',
+                        )}
                      >
-                        <p className="text-sm font-medium capitalize">{data.title}</p>
-                        <span className="text-muted-foreground text-xs" title={format(new Date(created_at), 'PPpp')}>
+                        <p className="text-sm font-medium capitalize">
+                           {data.title}
+                        </p>
+                        <span
+                           className="text-xs text-muted-foreground"
+                           title={format(new Date(created_at), 'PPpp')}
+                        >
                            {timeText}
                         </span>
                      </Link>
                   );
                })
             ) : (
-               <p className="text-muted-foreground p-6 text-center text-sm">{frontend.no_unread_notifications}</p>
+               <p className="p-6 text-center text-sm text-muted-foreground">
+                  {frontend.no_unread_notifications}
+               </p>
             )}
          </Card>
 
-         <TableFooter className="mt-1 p-5 sm:p-7" routeName="notifications.index" paginationInfo={notifications} />
+         <TableFooter
+            className="mt-1 p-5 sm:p-7"
+            routeName="notifications.index"
+            paginationInfo={notifications}
+         />
       </div>
    );
 };
 
-Index.layout = (page: ReactNode) => <LandingLayout children={page} customizable={false} />;
+Index.layout = (page: ReactNode) => <LandingLayout children={page} />;
 
 export default Index;

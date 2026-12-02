@@ -1,10 +1,11 @@
+import { router, usePage } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import Breadcrumbs from '@/components/breadcrumbs';
 import Tabs from '@/components/tabs';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import DashboardLayout from '@/layouts/dashboard/layout';
 import { getQueryParams } from '@/lib/route';
-import { SharedData } from '@/types/global';
-import { router, usePage } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import auth0Routes from '@/routes/auth0';
 import Google from './partials/google';
 import Recaptcha from './partials/recaptcha';
 
@@ -15,8 +16,6 @@ interface Props extends SharedData {
 const Auth = ({ auths }: Props) => {
    const { props, url } = usePage<SharedData>();
    const params = getQueryParams(url);
-   const { translate } = props;
-   const { common } = translate;
 
    const tabs = auths.map((auth) => {
       let Component;
@@ -31,7 +30,9 @@ const Auth = ({ auths }: Props) => {
             break;
 
          default:
-            Component = ({ auth }: { auth: any }) => <div>No component found</div>;
+            Component = ({ auth }: { auth: any }) => (
+               <div>No component found</div>
+            );
             break;
       }
 
@@ -42,8 +43,21 @@ const Auth = ({ auths }: Props) => {
    });
 
    return (
-      <section className="md:px-3">
-         <Tabs value={params['tab'] ?? tabs[0].sub_type} className="grid grid-rows-1 gap-5 md:grid-cols-4">
+      <>
+         <Breadcrumbs
+            title="Authentication Settings"
+            breadcrumbs={[
+               { title: 'Dashboard', href: '/dashboard' },
+               { title: 'Settings' },
+               { title: 'Authentication Settings' },
+            ]}
+            className="mb-4"
+         />
+
+         <Tabs
+            value={params['tab'] ?? tabs[0].sub_type}
+            className="grid grid-rows-1 gap-5 md:grid-cols-4 md:px-3"
+         >
             <div>
                <TabsList className="horizontal-tabs-list">
                   {tabs.map(({ id, title, sub_type }) => (
@@ -53,8 +67,8 @@ const Auth = ({ auths }: Props) => {
                         className="horizontal-tabs-trigger"
                         onClick={() =>
                            router.get(
-                              route('settings.auth0', {
-                                 tab: sub_type,
+                              auth0Routes.index({
+                                 query: { tab: sub_type },
                               }),
                            )
                         }
@@ -67,13 +81,17 @@ const Auth = ({ auths }: Props) => {
 
             <div className="md:col-span-3">
                {tabs.map((auth) => (
-                  <TabsContent key={auth.id} value={auth.sub_type} className="m-0">
+                  <TabsContent
+                     key={auth.id}
+                     value={auth.sub_type}
+                     className="m-0"
+                  >
                      <auth.Component key={auth.id} auth={auth} />
                   </TabsContent>
                ))}
             </div>
          </Tabs>
-      </section>
+      </>
    );
 };
 

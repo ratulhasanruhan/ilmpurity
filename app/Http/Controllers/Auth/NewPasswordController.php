@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,18 +20,18 @@ class NewPasswordController extends Controller
     /**
      * Show the password reset page.
      */
-    public function create(Request $request): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('auth/reset-password', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
+            'email' => $request->string('email')->value(),
+            'token' => $request->route('token') ?? $request->string('token')->value(),
         ]);
     }
 
     /**
      * Handle an incoming new password request.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
@@ -69,12 +69,12 @@ class NewPasswordController extends Controller
                     }
 
                     // For any other role, redirect to dashboard settings
-                    return redirect()->route('settings.account')
+                    return redirect()->route('instructor.index')
                         ->with('success', __($status));
                 }
 
                 // Not logged in, redirect to login page
-                return redirect()->route('login')
+                return redirect()->route('login.index')
                     ->with('success', __($status));
             }
         }

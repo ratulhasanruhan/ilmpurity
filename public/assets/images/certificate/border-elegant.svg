@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 679" width="960" height="679">
+  <defs>
+    <!-- 8-pointed star ornament, centered at origin, outer r=9 inner r=4 -->
+    <symbol id="star8" viewBox="-10 -10 20 20">
+      <path d="
+        M 0,-9
+        L 1.5,-3.6 L 6.4,-6.4 L 3.6,-1.5
+        L 9,0
+        L 3.6,1.5 L 6.4,6.4 L 1.5,3.6
+        L 0,9
+        L -1.5,3.6 L -6.4,6.4 L -3.6,1.5
+        L -9,0
+        L -3.6,-1.5 L -6.4,-6.4 L -1.5,-3.6
+        Z" fill="#c9952a"/>
+    </symbol>
+    <!-- Small diamond for mid-side accents -->
+    <symbol id="diamond" viewBox="-5 -5 10 10">
+      <path d="M 0,-4.5 L 4.5,0 L 0,4.5 L -4.5,0 Z" fill="#c9952a"/>
+    </symbol>
+  </defs>
+
+  <!-- Outer border: inset 14, 2px warm gold -->
+  <rect x="15" y="15" width="930" height="649" fill="none" stroke="#c9952a" stroke-width="2"/>
+
+  <!-- Inner border: inset 20, 1px light gold -->
+  <rect x="21" y="21" width="918" height="637" fill="none" stroke="#e8c87a" stroke-width="1"/>
+
+  <!-- Corner 8-pointed stars (centers: 20,20 / 940,20 / 20,659 / 940,659) -->
+  <!-- x = center - 10 -->
+  <use href="#star8" x="10" y="10" width="20" height="20"/>
+  <use href="#star8" x="930" y="10" width="20" height="20"/>
+  <use href="#star8" x="10" y="649" width="20" height="20"/>
+  <use href="#star8" x="930" y="649" width="20" height="20"/>
+
+  <!-- Mid-side diamond accents (on outer border lines) -->
+  <!-- Top mid: (480, 15) -->
+  <use href="#diamond" x="475" y="10" width="10" height="10"/>
+  <!-- Bottom mid: (480, 664) = 15+649 -->
+  <use href="#diamond" x="475" y="659" width="10" height="10"/>
+  <!-- Left mid: (15, 339) = 679/2 -->
+  <use href="#diamond" x="10" y="334" width="10" height="10"/>
+  <!-- Right mid: (945, 339) = 15+930 -->
+  <use href="#diamond" x="935" y="334" width="10" height="10"/>
+</svg>

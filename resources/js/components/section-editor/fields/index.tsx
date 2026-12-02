@@ -1,8 +1,8 @@
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import React, { useEffect, useState } from 'react';
 import { useSectionEditor } from '../context';
 import ArrayFields from './array';
 import Contents from './contents';
@@ -20,16 +20,23 @@ const Fields = ({ field, onChange }: FieldsProps) => {
 
    // Update local state when field.value changes from parent
    useEffect(() => {
-      setLocalValue(field.value || '');
+      queueMicrotask(() => {
+         setLocalValue(field.value || '');
+      });
    }, [field.value, field.type]);
 
-   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+   const handleInputChange = (
+      e: React.ChangeEvent<
+         HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >,
+   ) => {
       const { value, type } = e.target as HTMLInputElement;
 
       if (type === 'checkbox') {
          const checked = (e.target as HTMLInputElement).checked;
          setLocalValue(checked);
          onChange(checked);
+
          return;
       }
 
@@ -50,21 +57,58 @@ const Fields = ({ field, onChange }: FieldsProps) => {
    const renderField = () => {
       switch (field.type) {
          case 'contents':
-            return <Contents field={field} section_slug={section.slug} onChange={onChange} />;
+            return (
+               <Contents
+                  field={field}
+                  section_slug={section.slug}
+                  onChange={onChange}
+               />
+            );
 
          case 'text':
          case 'url':
-            return <Input type="text" id={field.name} name={field.name} value={localValue} onChange={handleInputChange} />;
+            return (
+               <Input
+                  type="text"
+                  id={field.name}
+                  name={field.name}
+                  value={localValue}
+                  onChange={handleInputChange}
+               />
+            );
 
          case 'textarea':
-            return <Textarea id={field.name} name={field.name} rows={3} value={localValue} onChange={handleInputChange} />;
+            return (
+               <Textarea
+                  id={field.name}
+                  name={field.name}
+                  rows={3}
+                  value={localValue}
+                  onChange={handleInputChange}
+               />
+            );
 
          case 'number':
-            return <Input type="number" id={field.name} name={field.name} value={localValue} onChange={handleInputChange} />;
+            return (
+               <Input
+                  type="number"
+                  id={field.name}
+                  name={field.name}
+                  value={localValue}
+                  onChange={handleInputChange}
+               />
+            );
 
          case 'image':
          case 'file':
-            return <Input type="file" id={field.name} name={field.name} onChange={handleFileChange} />;
+            return (
+               <Input
+                  type="file"
+                  id={field.name}
+                  name={field.name}
+                  onChange={handleFileChange}
+               />
+            );
 
          case 'boolean':
             return (
@@ -87,18 +131,28 @@ const Fields = ({ field, onChange }: FieldsProps) => {
                   <CardContent className="p-4">
                      {field.fields?.map((subField, index) => (
                         <div key={index} className="mb-4">
-                           <Label htmlFor={`${field.name}-${subField.name}`} className="mb-2 block">
+                           <Label
+                              htmlFor={`${field.name}-${subField.name}`}
+                              className="block"
+                           >
                               {subField.label}
                            </Label>
-                           <div className="mt-1">
+                           <div>
                               <Fields
                                  field={{
                                     ...subField,
                                     name: `${field.name}-${subField.name}`,
-                                    value: field.value && field.value[subField.name] !== undefined ? field.value[subField.name] : subField.value,
+                                    value:
+                                       field.value &&
+                                       field.value[subField.name] !== undefined
+                                          ? field.value[subField.name]
+                                          : subField.value,
                                  }}
                                  onChange={(value) => {
-                                    const newValue = { ...(field.value || {}), [subField.name]: value };
+                                    const newValue = {
+                                       ...(field.value || {}),
+                                       [subField.name]: value,
+                                    };
                                     onChange(newValue);
                                  }}
                               />

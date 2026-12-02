@@ -109,7 +109,9 @@ ENV COMPOSER_NO_INTERACTION=1
 ENV COMPOSER_MEMORY_LIMIT=2G
 
 # Update composer.lock to match PHP version and install dependencies
-RUN composer update --lock --no-dev --optimize-autoloader --no-interaction --verbose
+# Update symfony packages to resolve security advisories
+RUN composer update symfony/http-foundation symfony/http-kernel --with-all-dependencies --no-dev --optimize-autoloader --no-interaction --verbose \
+    && composer install --no-dev --optimize-autoloader --no-interaction --verbose
 
 # Set permissions
 RUN chown -R www-data:www-data /var/www/html \

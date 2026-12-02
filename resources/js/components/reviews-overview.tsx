@@ -1,6 +1,7 @@
+import { Star } from 'lucide-react';
+import type { ReactElement } from 'react';
 import { Progress } from '@/components/ui/progress';
 import { useLang } from '@/hooks/use-lang';
-import { Star } from 'lucide-react';
 
 interface OverviewProps {
    total_reviews: number;
@@ -10,7 +11,10 @@ interface OverviewProps {
    }[];
 }
 
-const ReviewsOverview = ({ total_reviews, rating_distribution }: OverviewProps) => {
+const ReviewsOverview = ({
+   total_reviews,
+   rating_distribution,
+}: OverviewProps) => {
    const { common, frontend } = useLang();
 
    // Calculate average rating from distribution
@@ -30,7 +34,10 @@ const ReviewsOverview = ({ total_reviews, rating_distribution }: OverviewProps) 
 
    const averageRating = calculateAverageRating();
 
-   const renderStars = (rating: number, filled: boolean = true): JSX.Element[] => {
+   const renderStars = (
+      rating: number,
+      filled: boolean = true,
+   ): ReactElement[] => {
       return Array.from({ length: 5 }, (_, index) => (
          <Star
             key={index}
@@ -48,7 +55,9 @@ const ReviewsOverview = ({ total_reviews, rating_distribution }: OverviewProps) 
    return (
       <div>
          <div className="mb-6 flex items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold">{frontend.student_reviews}</h2>
+            <h2 className="text-xl font-semibold">
+               {frontend.student_reviews}
+            </h2>
             <p className="font-semibold">
                {total_reviews} {total_reviews === 1 ? 'Review' : 'Reviews'}
             </p>
@@ -57,9 +66,15 @@ const ReviewsOverview = ({ total_reviews, rating_distribution }: OverviewProps) 
          <div className="flex items-center gap-4 sm:gap-8">
             {/* Overall Rating */}
             <div className="flex min-w-[100px] flex-col items-center sm:min-w-[120px]">
-               <div className="mb-2 text-6xl font-bold text-amber-600">{averageRating}</div>
-               <div className="mb-2 flex gap-1">{renderStars(1 + averageRating)}</div>
-               <div className="text-sm font-medium text-amber-600">{common.rating}</div>
+               <div className="mb-2 text-6xl font-bold text-amber-600">
+                  {averageRating}
+               </div>
+               <div className="mb-2 flex gap-1">
+                  {renderStars(1 + averageRating)}
+               </div>
+               <div className="text-sm font-medium text-amber-600">
+                  {common.rating}
+               </div>
             </div>
 
             {/* Rating Breakdown */}
@@ -67,7 +82,9 @@ const ReviewsOverview = ({ total_reviews, rating_distribution }: OverviewProps) 
                {rating_distribution.map((item) => (
                   <div key={item.stars} className="flex items-center gap-2">
                      {/* Stars */}
-                     <div className="flex w-20 flex-shrink-0 gap-1">{renderStars(item.stars)}</div>
+                     <div className="flex w-20 flex-shrink-0 gap-1">
+                        {renderStars(item.stars)}
+                     </div>
 
                      {/* Progress Bar */}
                      <div className="min-w-0 flex-1">
@@ -76,7 +93,12 @@ const ReviewsOverview = ({ total_reviews, rating_distribution }: OverviewProps) 
 
                      {/* Percentage */}
                      <div className="w-12 flex-shrink-0 text-right">
-                        <span className="text-sm font-medium">{item.percentage ? Number(item.percentage).toFixed(2) : '0'}%</span>
+                        <span className="text-sm font-medium">
+                           {item.percentage
+                              ? Number(item.percentage).toFixed(2)
+                              : '0'}
+                           %
+                        </span>
                      </div>
                   </div>
                ))}

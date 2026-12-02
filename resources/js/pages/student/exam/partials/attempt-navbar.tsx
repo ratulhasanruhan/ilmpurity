@@ -1,10 +1,10 @@
+import { Link } from '@inertiajs/react';
+import { Maximize, Minimize } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import useScreen from '@/hooks/use-screen';
 import { cn } from '@/lib/utils';
-import { Link } from '@inertiajs/react';
-import { Maximize, Minimize } from 'lucide-react';
-import { useEffect, useState } from 'react';
 
 interface NavbarProps {
    attempt: ExamAttempt;
@@ -23,6 +23,7 @@ const AttemptNavbar = ({ attempt, questionIndex }: NavbarProps) => {
    useEffect(() => {
       const handleScroll = () => {
          const scrollPosition = window.scrollY;
+
          if (scrollPosition > 100) {
             setIsSticky(true);
          } else {
@@ -30,7 +31,7 @@ const AttemptNavbar = ({ attempt, questionIndex }: NavbarProps) => {
          }
       };
 
-      window.addEventListener('scroll', handleScroll);
+      window.addEventListener('scroll', handleScroll, { passive: true });
 
       return () => {
          window.removeEventListener('scroll', handleScroll);
@@ -43,16 +44,22 @@ const AttemptNavbar = ({ attempt, questionIndex }: NavbarProps) => {
       } else {
          document.exitFullscreen?.();
       }
+
       setIsFullscreen(!isFullscreen);
    };
 
    return (
       <>
-         <div className={cn('fixed top-0 z-30 w-full', isMenuOpen && 'bg-background')}>
+         <div
+            className={cn(
+               'fixed top-0 z-30 w-full',
+               isMenuOpen && 'bg-background',
+            )}
+         >
             <div
                className={cn(
                   'gap-1 !px-4 transition-all duration-200 md:gap-6',
-                  isSticky && 'bg-background shadow-card mx-auto w-full',
+                  isSticky && 'mx-auto w-full bg-background shadow-card',
                   screen < 768 && 'rounded-none',
                )}
             >
@@ -64,18 +71,30 @@ const AttemptNavbar = ({ attempt, questionIndex }: NavbarProps) => {
                      </Link>
                   </div>
 
-                  {screen > 768 && <h1 className="text-xl font-bold">{attempt.exam.title}</h1>}
+                  {screen > 768 && (
+                     <h1 className="text-xl font-bold">{attempt.exam.title}</h1>
+                  )}
 
                   <div className="flex items-center gap-3">
-                     <Button variant="outline" size="sm" onClick={toggleFullscreen}>
-                        {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+                     <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={toggleFullscreen}
+                     >
+                        {isFullscreen ? (
+                           <Minimize className="h-4 w-4" />
+                        ) : (
+                           <Maximize className="h-4 w-4" />
+                        )}
                      </Button>
                   </div>
                </div>
             </div>
          </div>
 
-         {heightCover && <div className="relative z-20 h-[72px] bg-transparent" />}
+         {heightCover && (
+            <div className="relative z-20 h-[72px] bg-transparent" />
+         )}
       </>
    );
 };

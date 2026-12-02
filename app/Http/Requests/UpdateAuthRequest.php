@@ -35,6 +35,7 @@ class UpdateAuthRequest extends FormRequest
     private function getAuthSpecificRules(): array
     {
         $type = $this->input('type');
+
         return match ($type) {
             'google_auth' => $this->googleAuthRules(),
             'google_recaptcha' => $this->googleRecaptchaRules(),

@@ -1,3 +1,5 @@
+import { Plus, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import IconPickerDialog from '@/components/icon-picker-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,8 +9,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useLang } from '@/hooks/use-lang';
 import { isEmptyArrayItem } from '@/lib/page';
 import { cn } from '@/lib/utils';
-import { Plus, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
 
 interface ArrayFieldsProps {
    field: PropertyField;
@@ -17,17 +17,27 @@ interface ArrayFieldsProps {
 
 const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
    const { button } = useLang();
-   const [imagePreviews, setImagePreviews] = useState<{ [key: string]: string }>({});
-   const [arrayItems, setArrayItems] = useState<any[]>(Array.isArray(field.value) ? field.value : []);
+   const [imagePreviews, setImagePreviews] = useState<{
+      [key: string]: string;
+   }>({});
+   const [arrayItems, setArrayItems] = useState<any[]>(
+      Array.isArray(field.value) ? field.value : [],
+   );
 
    // Update local state when field.value changes from parent
    useEffect(() => {
       if (Array.isArray(field.value)) {
-         setArrayItems(field.value);
+         queueMicrotask(() => {
+            setArrayItems(field.value);
+         });
       }
    }, [field.value, field.type]);
 
-   const handleArrayFileChange = (index: number, key: string, file: File | null) => {
+   const handleArrayFileChange = (
+      index: number,
+      key: string,
+      file: File | null,
+   ) => {
       // Update the new_image property instead of the original field
       handleArrayItemChange(index, 'new_image', file);
 
@@ -49,10 +59,12 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
          // Remove preview if no file or not an image
          setImagePreviews((prev) => {
             const updated = { ...prev };
+
             if (updated[previewKey]) {
                URL.revokeObjectURL(updated[previewKey]);
                delete updated[previewKey];
             }
+
             return updated;
          });
 
@@ -77,10 +89,14 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
 
    const addArrayItem = () => {
       // Create an empty object with all fields initialized
-      const emptyItem = field.fields?.reduce<Record<string, any>>((acc: Record<string, any>, fieldDef: PropertyField) => {
-         acc[fieldDef.name] = fieldDef.value;
-         return acc;
-      }, {});
+      const emptyItem = field.fields?.reduce<Record<string, any>>(
+         (acc: Record<string, any>, fieldDef: PropertyField) => {
+            acc[fieldDef.name] = fieldDef.value;
+
+            return acc;
+         },
+         {},
+      );
 
       const newItems = [...arrayItems, emptyItem];
       setArrayItems(newItems);
@@ -100,7 +116,10 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
                const isFirstItemEmpty = index === 0 && isEmptyArrayItem(item);
 
                return (
-                  <Card key={index} className={cn('relative', isFirstItemEmpty && 'hidden')}>
+                  <Card
+                     key={index}
+                     className={cn('relative', isFirstItemEmpty && 'hidden')}
+                  >
                      <CardContent className="p-4 pt-6">
                         <Button
                            size="icon"
@@ -113,19 +132,29 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
                         </Button>
                         {field.fields?.map((subField, fieldIdx) => {
                            // Get existing image URL for preview (only for file fields)
-                           const prevImage = subField.type === 'file' ? item.image : null;
+                           const prevImage =
+                              subField.type === 'file' ? item.image : null;
 
                            return (
                               <div key={fieldIdx} className="mb-4">
-                                 <Label htmlFor={`${field.name}-${index}-${subField.name}`} className="mb-2 block">
+                                 <Label
+                                    htmlFor={`${field.name}-${index}-${subField.name}`}
+                                    className="block"
+                                 >
                                     {subField.label}
                                  </Label>
-                                 <div className="mt-1">
+                                 <div>
                                     {subField.type === 'textarea' ? (
                                        <Textarea
                                           id={`${field.name}-${index}-${subField.name}`}
                                           value={item[subField.name] || ''}
-                                          onChange={(e) => handleArrayItemChange(index, subField.name, e.target.value)}
+                                          onChange={(e) =>
+                                             handleArrayItemChange(
+                                                index,
+                                                subField.name,
+                                                e.target.value,
+                                             )
+                                          }
                                           rows={3}
                                        />
                                     ) : subField.type === 'file' ? (
@@ -134,14 +163,27 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
                                              type="file"
                                              id={`${field.name}-${index}-${subField.name}`}
                                              accept="image/*"
-                                             onChange={(e) => handleArrayFileChange(index, subField.name, e.target.files?.[0] || null)}
+                                             onChange={(e) =>
+                                                handleArrayFileChange(
+                                                   index,
+                                                   subField.name,
+                                                   e.target.files?.[0] || null,
+                                                )
+                                             }
                                              className="cursor-pointer"
                                           />
-                                          {(imagePreviews[`${index}-${subField.name}`] || prevImage) && (
+                                          {(imagePreviews[
+                                             `${index}-${subField.name}`
+                                          ] ||
+                                             prevImage) && (
                                              <div className="relative inline-block">
                                                 <img
                                                    alt="Preview"
-                                                   src={imagePreviews[`${index}-${subField.name}`] || prevImage}
+                                                   src={
+                                                      imagePreviews[
+                                                         `${index}-${subField.name}`
+                                                      ] || prevImage
+                                                   }
                                                    className="h-20 w-auto rounded-lg border object-cover shadow-sm"
                                                 />
                                              </div>
@@ -152,14 +194,30 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
                                           name={subField.name}
                                           value={item[subField.name] || ''}
                                           placeholder="Pick your category icon"
-                                          onSelect={(icon) => handleArrayItemChange(index, subField.name, icon)}
+                                          onSelect={(icon) =>
+                                             handleArrayItemChange(
+                                                index,
+                                                subField.name,
+                                                icon,
+                                             )
+                                          }
                                        />
                                     ) : (
                                        <Input
-                                          type={subField.type === 'number' ? 'number' : 'text'}
+                                          type={
+                                             subField.type === 'number'
+                                                ? 'number'
+                                                : 'text'
+                                          }
                                           id={`${field.name}-${index}-${subField.name}`}
                                           value={item[subField.name] || ''}
-                                          onChange={(e) => handleArrayItemChange(index, subField.name, e.target.value)}
+                                          onChange={(e) =>
+                                             handleArrayItemChange(
+                                                index,
+                                                subField.name,
+                                                e.target.value,
+                                             )
+                                          }
                                        />
                                     )}
                                  </div>
@@ -173,7 +231,13 @@ const ArrayFields: React.FC<ArrayFieldsProps> = ({ field, onChange }) => {
          </div>
 
          <div className="mt-4">
-            <Button type="button" onClick={addArrayItem} variant="outline" size="sm" className="flex items-center">
+            <Button
+               type="button"
+               onClick={addArrayItem}
+               variant="outline"
+               size="sm"
+               className="flex items-center"
+            >
                <Plus className="mr-1 h-4 w-4" />
                {button.add_item}
             </Button>

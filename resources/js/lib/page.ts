@@ -13,7 +13,12 @@ const generateFieldByType = (key: string, value: any): PropertyField => {
    // Handle different value types
    if (typeof value === 'string') {
       // Image or URL fields
-      if (key === 'image' || key.includes('image') || key === 'avatar' || (typeof value === 'string' && value.match(/\.(jpeg|jpg|gif|png)$/i))) {
+      if (
+         key === 'image' ||
+         key.includes('image') ||
+         key === 'avatar' ||
+         (typeof value === 'string' && value.match(/\.(jpeg|jpg|gif|png)$/i))
+      ) {
          return {
             type: 'file',
             label: formatLabel(key),
@@ -21,7 +26,12 @@ const generateFieldByType = (key: string, value: any): PropertyField => {
             value: null,
          };
          // Description fields
-      } else if (key === 'description' || key.includes('description') || key === 'bio' || key === 'content') {
+      } else if (
+         key === 'description' ||
+         key.includes('description') ||
+         key === 'bio' ||
+         key === 'content'
+      ) {
          return {
             type: 'textarea',
             label: formatLabel(key),
@@ -29,7 +39,11 @@ const generateFieldByType = (key: string, value: any): PropertyField => {
             value: value || '',
          };
          // URL fields
-      } else if (key === 'url' || key.includes('_url') || key.includes('link')) {
+      } else if (
+         key === 'url' ||
+         key.includes('_url') ||
+         key.includes('link')
+      ) {
          return {
             type: 'url',
             label: formatLabel(key),
@@ -82,7 +96,9 @@ const generateFieldByType = (key: string, value: any): PropertyField => {
  * @param properties - The section properties object
  * @returns Array of property fields
  */
-export const generatePropertyFields = (properties: Record<string, any>): PropertyField[] => {
+export const generatePropertyFields = (
+   properties: Record<string, any>,
+): PropertyField[] => {
    // Handle contents property (dynamic content from database)
    if ('contents' in properties) {
       const fields: PropertyField[] = [
@@ -122,13 +138,20 @@ export const generatePropertyFields = (properties: Record<string, any>): Propert
       //          ? properties.array[1]
       //          : properties.array[0]
       //       : {};
-      const sampleItem = Array.isArray(properties.array) && properties.array.length > 0 ? properties.array[0] : {};
+      const sampleItem =
+         Array.isArray(properties.array) && properties.array.length > 0
+            ? properties.array[0]
+            : {};
       let itemFields: PropertyField[] = [];
 
       // Generate fields based on sample item if available
       if (Object.keys(sampleItem).length > 0) {
          Object.keys(sampleItem).forEach((key) => {
-            if (typeof sampleItem[key] === 'string' || typeof sampleItem[key] === 'number' || typeof sampleItem[key] === 'boolean') {
+            if (
+               typeof sampleItem[key] === 'string' ||
+               typeof sampleItem[key] === 'number' ||
+               typeof sampleItem[key] === 'boolean'
+            ) {
                itemFields.push(generateFieldByType(key, sampleItem[key]));
             }
          });
@@ -155,6 +178,7 @@ export const generatePropertyFields = (properties: Record<string, any>): Propert
                      processedItem[`new_image`] = null;
                   }
                });
+
                return processedItem;
             }),
             fields: itemFields,
@@ -183,7 +207,11 @@ export const generatePropertyFields = (properties: Record<string, any>): Propert
 
    // Process all other properties
    return Object.entries(properties).map(([key, value]) => {
-      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      if (
+         typeof value === 'object' &&
+         value !== null &&
+         !Array.isArray(value)
+      ) {
          // Handle nested objects
          return {
             type: 'object',
@@ -208,11 +236,13 @@ export const isEmptyArrayItem = (array: Record<string, any>) => {
             if (value.length > 0) {
                flag = false;
             }
+
             break;
          case 'number':
             if (value > 0) {
                flag = false;
             }
+
             break;
          default:
             break;
@@ -232,16 +262,19 @@ export const removeEmptyArrayItems = (array: Record<string, any>[]) => {
                if (value.trim().length > 0) {
                   flag = true;
                }
+
                break;
             case 'number':
                if (value > 0) {
                   flag = true;
                }
+
                break;
             case 'boolean':
                if (value) {
                   flag = true;
                }
+
                break;
             default:
                break;

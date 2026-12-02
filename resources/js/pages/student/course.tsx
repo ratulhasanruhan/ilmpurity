@@ -1,11 +1,11 @@
+import { Head, Link } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import CourseCard7 from '@/components/cards/course-card-7';
 import Tabs from '@/components/tabs';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { StudentCourseProps } from '@/types/page';
-import { Head, Link } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import studentCourse from '@/routes/student/course';
 import Layout from './partials/layout';
 import CourseAssignments from './tabs-content/course-assignments';
 import CourseCertificate from './tabs-content/course-certificate';
@@ -67,10 +67,17 @@ const Course = (props: StudentCourseProps) => {
       <>
          <Head title={course.title} />
 
-         <CourseCard7 course={course} watch_history={watchHistory} completion={completion} />
+         <CourseCard7
+            course={course}
+            watch_history={watchHistory}
+            completion={completion}
+         />
 
          <Card className="mt-6">
-            <Tabs value={tab} className="bg-card w-full overflow-hidden rounded-md">
+            <Tabs
+               value={tab}
+               className="w-full overflow-hidden rounded-md bg-card"
+            >
                <div className="overflow-x-auto overflow-y-hidden">
                   <TabsList className="bg-transparent px-0 py-6">
                      {tabs.map(({ label, value }) => {
@@ -78,11 +85,11 @@ const Course = (props: StudentCourseProps) => {
                            <TabsTrigger
                               key={value}
                               value={value}
-                              className="border-primary data-[state=active]:!bg-muted data-[state=active]:before:bg-primary relative flex cursor-pointer items-center justify-start gap-3 rounded-none bg-transparent px-8 py-4 text-start !shadow-none before:absolute before:right-0 before:bottom-0 before:left-0 before:h-1 before:rounded-t-xl data-[state=active]:before:content-['.']"
+                              className="relative flex cursor-pointer items-center justify-start gap-3 rounded-none border-primary bg-transparent px-8 py-4 text-start !shadow-none before:absolute before:right-0 before:bottom-0 before:left-0 before:h-1 before:rounded-t-xl data-[state=active]:!bg-muted data-[state=active]:before:bg-primary data-[state=active]:before:content-['.']"
                               asChild
                            >
                               <Link
-                                 href={route('student.course.show', {
+                                 href={studentCourse.show({
                                     id: course.id,
                                     tab: value,
                                  })}

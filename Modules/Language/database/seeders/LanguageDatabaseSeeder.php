@@ -37,12 +37,8 @@ class LanguageDatabaseSeeder extends Seeder
         foreach ($groups as $key => $group) {
             foreach ($group as $value) {
                 LanguageProperty::firstOrCreate(
-                    ['slug' => $value['slug']],
-                    [
-                        ...$value,
-                        'group' => $key,
-                        'language_id' => $language->id
-                    ]
+                    ['group' => $key, 'slug' => $value['slug'], 'language_id' => $language->id],
+                    [...$value, 'language_id' => $language->id]
                 );
             }
         }

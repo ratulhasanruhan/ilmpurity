@@ -1,9 +1,8 @@
+import { router, usePage } from '@inertiajs/react';
+import { AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
-import { SharedData } from '@/types/global';
-import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 
 interface Props {
    message?: string;
@@ -35,23 +34,42 @@ const DeleteModal = (props: Props) => {
       <Dialog open={modal} onOpenChange={setModal}>
          <DialogTrigger asChild>{actionComponent}</DialogTrigger>
 
-         <DialogContent className={cn('px-6 py-8 sm:max-w-[425px]', message ? 'space-y-4' : 'space-y-8')}>
-            <h6 className="text-destructive text-center text-xl">{frontend.delete_warning}</h6>
-
-            {message && (
-               <div className="bg-destructive/5 rounded-xl p-4">
-                  <p className="text-destructive text-center text-sm">{message}</p>
+         <DialogContent className="p-6 sm:max-w-[400px]">
+            <div className="flex flex-col gap-4">
+               {/* Icon & Header (Left aligned) */}
+               <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+                     <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                     {message ? frontend.delete_warning : 'Delete Warning'}
+                  </h3>
                </div>
-            )}
 
-            <div className="mb-0 flex items-center justify-center gap-6">
-               <Button onClick={handleOpen} className="text-destructive border-destructive border bg-transparent px-5 hover:bg-transparent">
-                  {button.cancel}
-               </Button>
+               {/* Description (Left aligned) */}
+               <p className="text-sm leading-relaxed text-muted-foreground">
+                  {message ?? frontend.delete_warning}
+               </p>
 
-               <Button type="button" onClick={deleteHandler} className="hover:bg-primary-hover bg-primary px-5">
-                  {button.delete}
-               </Button>
+               {/* Action Buttons (Left aligned) */}
+               <div className="mt-2 flex items-center justify-end gap-3">
+                  <Button
+                     variant="outline"
+                     onClick={handleOpen}
+                     className="px-5"
+                  >
+                     {button.cancel}
+                  </Button>
+
+                  <Button
+                     type="button"
+                     variant="destructive"
+                     onClick={deleteHandler}
+                     className="px-5"
+                  >
+                     {button.delete}
+                  </Button>
+               </div>
             </div>
          </DialogContent>
       </Dialog>

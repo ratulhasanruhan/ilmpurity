@@ -3,21 +3,23 @@
 namespace App\Services;
 
 use App\Models\ChunkedUpload;
-use Aws\S3\S3Client;
+use App\Rules\RejectsExecutableExtension;
 use Aws\S3\Exception\S3Exception;
+use Aws\S3\S3Client;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class S3MultipartUploadService
 {
     protected string $bucket;
+
     protected S3Client $s3Client;
 
     public function __construct()
     {
         $this->s3Client = new S3Client([
             'credentials' => [
-                'key'    => config('filesystems.disks.s3.key'),
+                'key' => config('filesystems.disks.s3.key'),
                 'secret' => config('filesystems.disks.s3.secret'),
             ],
             'region' => config('filesystems.disks.s3.region'),
@@ -30,12 +32,11 @@ class S3MultipartUploadService
     /**
      * Initialize multipart upload
      *
-     * @param string $filename Original filename
-     * @param string $mimeType Mime type of the file
-     * @param int $fileSize Total file size
-     * @param int $userId User ID
-     * @param array $metadata Additional metadata
-     * @return ChunkedUpload
+     * @param  string  $filename  Original filename
+     * @param  string  $mimeType  Mime type of the file
+     * @param  int  $fileSize  Total file size
+     * @param  int  $userId  User ID
+     * @param  array  $metadata  Additional metadata
      */
     // In S3MultipartUploadService.php
     public function initiateUpload(string $filename, string $mimeType, int $fileSize, int $userId, array $metadata = []): ChunkedUpload
@@ -43,7 +44,12 @@ class S3MultipartUploadService
         try {
             // Generate a unique file path for S3
             $extension = pathinfo($filename, PATHINFO_EXTENSION);
-            $s3Key = 'lessons/' . Str::uuid() . '.' . $extension;
+
+            if (RejectsExecutableExtension::isDenied($extension)) {
+                throw new \InvalidArgumentException("Uploads with a .{$extension} extension are not allowed.");
+            }
+
+            $s3Key = 'lessons/'.Str::uuid().'.'.$extension;
 
             // Create multipart upload request
             $result = $this->s3Client->createMultipartUpload([
@@ -73,17 +79,35 @@ class S3MultipartUploadService
 
             return $uploadRecord;
         } catch (S3Exception $e) {
-            Log::error('S3 multipart upload initialization error: ' . $e->getMessage());
+            Log::error('S3 multipart upload initialization error: '.$e->getMessage());
             throw $e;
         }
     }
 
     /**
+     * A presigned URL the browser can PUT a part's bytes to directly,
+     * bypassing our server entirely for the byte transfer. Presigning is a
+     * local HMAC computation — no network call, no error handling needed
+     * beyond what already wraps this class.
+     */
+    public function presignedPartUrl(ChunkedUpload $upload, int $partNumber, int $ttlMinutes = 120): string
+    {
+        $command = $this->s3Client->getCommand('UploadPart', [
+            'Bucket' => $this->bucket,
+            'Key' => $upload->key,
+            'UploadId' => $upload->upload_id,
+            'PartNumber' => $partNumber,
+        ]);
+
+        return (string) $this->s3Client->createPresignedRequest($command, "+{$ttlMinutes} minutes")->getUri();
+    }
+
+    /**
      * Upload a part of the file
      *
-     * @param ChunkedUpload $upload Upload record
-     * @param int $partNumber Part number (1-based)
-     * @param string $partContent Content of the part
+     * @param  ChunkedUpload  $upload  Upload record
+     * @param  int  $partNumber  Part number (1-based)
+     * @param  string  $partContent  Content of the part
      * @return array Part information for completing the upload
      */
     public function uploadPart(ChunkedUpload $upload, int $partNumber, string $partContent): array
@@ -107,7 +131,7 @@ class S3MultipartUploadService
                 'ETag' => $result['ETag'],
             ];
         } catch (S3Exception $e) {
-            Log::error('S3 multipart upload part error: ' . $e->getMessage());
+            Log::error('S3 multipart upload part error: '.$e->getMessage());
             throw $e;
         }
     }
@@ -115,9 +139,8 @@ class S3MultipartUploadService
     /**
      * Complete multipart upload
      *
-     * @param ChunkedUpload $upload Upload record
-     * @param array $parts Array of part information from uploadPart()
-     * @return bool
+     * @param  ChunkedUpload  $upload  Upload record
+     * @param  array  $parts  Array of part information from uploadPart()
      */
     public function completeUpload(ChunkedUpload $upload, array $parts): bool
     {
@@ -128,7 +151,7 @@ class S3MultipartUploadService
                 'Key' => $upload->key,
                 'UploadId' => $upload->upload_id,
                 'MultipartUpload' => [
-                    'Parts' => $parts
+                    'Parts' => $parts,
                 ],
             ]);
 
@@ -144,7 +167,7 @@ class S3MultipartUploadService
 
             return true;
         } catch (S3Exception $e) {
-            Log::error('S3 multipart upload completion error: ' . $e->getMessage());
+            Log::error('S3 multipart upload completion error: '.$e->getMessage());
             $upload->update(['status' => 'failed']);
             throw $e;
         }
@@ -153,8 +176,7 @@ class S3MultipartUploadService
     /**
      * Abort multipart upload
      *
-     * @param ChunkedUpload $upload Upload record
-     * @return bool
+     * @param  ChunkedUpload  $upload  Upload record
      */
     public function abortUpload(ChunkedUpload $upload): bool
     {
@@ -174,16 +196,15 @@ class S3MultipartUploadService
 
             return true;
         } catch (S3Exception $e) {
-            Log::error('S3 multipart upload abort error: ' . $e->getMessage());
+            Log::error('S3 multipart upload abort error: '.$e->getMessage());
+
             return false;
         }
     }
 
-
     /**
      * Delete a file from S3
      *
-     * @param string $key The S3 file path/key to delete
      * @return bool True on success, false on failure
      */
     public function deleteFile(ChunkedUpload $upload): bool
@@ -193,11 +214,12 @@ class S3MultipartUploadService
 
         $result = $this->s3Client->deleteObject([
             'Bucket' => $this->bucket,
-            'Key' => $upload->key
+            'Key' => $upload->key,
         ]);
 
         if ($result) {
             $upload->delete();
+
             return true;
         }
 

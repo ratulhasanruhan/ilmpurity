@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Auth;
 
-use Inertia\Inertia;
-use Inertia\Response;
 use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\User;
 use App\Services\AuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -21,14 +21,14 @@ class AuthenticatedSessionController extends Controller
     /**
      * Show the login page.
      */
-    public function create(Request $request): Response
+    public function index(Request $request): Response
     {
         $authStatus = $this->authService->googleAuthStatus();
         $recaptchaStatus = $this->authService->recaptchaStatus();
 
         return Inertia::render('auth/login', [
             'status' => $request->session()->get('status'),
-            'canResetPassword' => Route::has('password.request'),
+            'canResetPassword' => Route::has('forgot-password.index'),
             'googleLogIn' => $authStatus['authStatus'],
             'recaptcha' => $recaptchaStatus,
         ]);
@@ -37,7 +37,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): SymfonyResponse
     {
         $request->authenticate();
 
@@ -47,9 +47,15 @@ class AuthenticatedSessionController extends Controller
         $isInstructor = $request->user()->role == UserType::INSTRUCTOR->value;
 
         if ($isAdmin || $isInstructor) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirectIntended(route('dashboard', absolute: false));
         } else {
-            return redirect()->intended(route('category.courses', ['category' => 'all'], absolute: false));
+            // The course catalogue belongs to the Course module; fall back to
+            // the home page when that module is disabled.
+            return redirectIntended(
+                plugin_active('Course')
+                    ? route('category.courses', ['category' => 'all'], absolute: false)
+                    : route('home', absolute: false),
+            );
         }
     }
 

@@ -1,11 +1,11 @@
-import DefaultCard from '@/components/cards/course-card-1';
-import ExamCard from '@/components/exam/exam-card-1';
-import { Card } from '@/components/ui/card';
-import { StudentDashboardProps } from '@/types/page';
 import { usePage } from '@inertiajs/react';
+import DefaultCard from '@/components/cards/course-card-1';
+import ExamCard from '@/components/cards/exam-card-1';
+import { Card } from '@/components/ui/card';
 
 const Wishlist = () => {
-   const { courseWishlists, examWishlists, translate } = usePage<StudentDashboardProps>().props;
+   const { courseWishlists, examWishlists, translate } =
+      usePage<StudentDashboardProps>().props;
    const { frontend } = translate;
 
    return (
@@ -16,7 +16,11 @@ const Wishlist = () => {
             {courseWishlists && courseWishlists.length > 0 ? (
                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3">
                   {courseWishlists.map(({ id, course }) => (
-                     <DefaultCard key={id} course={course} wishlists={courseWishlists} />
+                     <DefaultCard
+                        key={id}
+                        course={course}
+                        wishlists={courseWishlists}
+                     />
                   ))}
                </div>
             ) : (
@@ -32,7 +36,12 @@ const Wishlist = () => {
             {examWishlists && examWishlists.length > 0 ? (
                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3">
                   {examWishlists.map(({ id, exam }) => (
-                     <ExamCard key={id} exam={exam} viewType="grid" />
+                     <ExamCard
+                        key={id}
+                        exam={exam}
+                        viewType="grid"
+                        wishlists={examWishlists}
+                     />
                   ))}
                </div>
             ) : (

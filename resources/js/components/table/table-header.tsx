@@ -1,5 +1,10 @@
-import { TableHeader as DataTableHeader, TableHead, TableRow } from '@/components/ui/table';
-import { Table as ReactTable, flexRender } from '@tanstack/react-table';
+import type { Table as ReactTable } from '@tanstack/react-table';
+import { flexRender } from '@tanstack/react-table';
+import {
+   TableHeader as DataTableHeader,
+   TableHead,
+   TableRow,
+} from '@/components/ui/table';
 
 interface Props {
    table: ReactTable<any>;
@@ -17,7 +22,12 @@ const TableHeader = (props: Props) => {
                {headerGroup.headers.map((header) => {
                   return (
                      <TableHead key={header.id} className={tableHeadClass}>
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                        {header.isPlaceholder
+                           ? null
+                           : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext(),
+                             )}
                      </TableHead>
                   );
                })}

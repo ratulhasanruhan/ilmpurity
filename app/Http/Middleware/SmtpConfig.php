@@ -14,25 +14,38 @@ class SmtpConfig
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $smtp = $this->settingsService->getSetting(['type' => 'smtp'])['fields'];
+        $scheme = ($smtp['mail_encryption'] ?? '') === 'ssl' ? 'smtps' : 'smtp';
 
-        // SMTP configuration
         config([
             'mail.default' => $smtp['mail_mailer'],
+            'mail.mailers.smtp.scheme' => $scheme,
             'mail.mailers.smtp.host' => $smtp['mail_host'],
             'mail.mailers.smtp.port' => intval($smtp['mail_port']),
             'mail.mailers.smtp.encryption' => $smtp['mail_encryption'],
             'mail.mailers.smtp.username' => $smtp['mail_username'],
             'mail.mailers.smtp.password' => $smtp['mail_password'],
             'mail.mailers.smtp.timeout' => null,
-            // 'mail.mailers.smtp.local_domain' => $_SERVER['SERVER_NAME'],
             'mail.from.name' => $smtp['mail_from_name'],
             'mail.from.address' => $smtp['mail_from_address'],
         ]);
+
+        // Check SMTP configuration from config
+        if (config('mail.default') === 'smtp') {
+            // Check if required SMTP credentials exist in config
+            if (
+                empty(config('mail.mailers.smtp.host')) ||
+                empty(config('mail.mailers.smtp.port')) ||
+                empty(config('mail.mailers.smtp.username')) ||
+                empty(config('mail.mailers.smtp.password'))
+            ) {
+                return back()->with('error', 'SMTP configuration is incomplete. Email sending feature is not work right now.');
+            }
+        }
 
         return $next($request);
     }

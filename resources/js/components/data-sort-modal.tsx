@@ -1,7 +1,13 @@
-import DraggableContainer from '@/components/draggable-container';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useState } from 'react';
+import DraggableContainer from '@/components/draggable-container';
+import {
+   Dialog,
+   DialogContent,
+   DialogHeader,
+   DialogTitle,
+   DialogTrigger,
+} from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface Props {
    data: Array<{
@@ -16,7 +22,14 @@ interface Props {
    translate?: any;
 }
 
-const DataSortModal = ({ title, data, handler, renderContent, onOrderChange, translate }: Props) => {
+const DataSortModal = ({
+   title,
+   data,
+   handler,
+   renderContent,
+   onOrderChange,
+   translate,
+}: Props) => {
    const [open, setOpen] = useState(false);
 
    const handleOrderChange = (newOrder: typeof data) => {
@@ -42,7 +55,10 @@ const DataSortModal = ({ title, data, handler, renderContent, onOrderChange, tra
                   />
                ) : (
                   <div className="px-4 py-3 text-center">
-                     <p>{translate?.frontend?.no_element_available || "No element available"}</p>
+                     <p>
+                        {translate?.frontend?.no_element_available ||
+                           'No element available'}
+                     </p>
                   </div>
                )}
             </ScrollArea>

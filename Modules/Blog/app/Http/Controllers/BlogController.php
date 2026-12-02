@@ -6,8 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Inertia\Response;
 use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Blog\Actions\GenerateBlogMetaTagsAction;
 use Modules\Blog\Http\Requests\BlogRequest;
 use Modules\Blog\Models\Blog;
 use Modules\Blog\Models\BlogCategory;
@@ -16,9 +17,10 @@ use Modules\Blog\Services\BlogService;
 
 class BlogController extends Controller
 {
-    function __construct(
+    public function __construct(
         private BlogService $blogService,
-        private BlogCategoryService $categoryService
+        private BlogCategoryService $categoryService,
+        private GenerateBlogMetaTagsAction $metaTagsAction,
     ) {}
 
     /**
@@ -28,17 +30,12 @@ class BlogController extends Controller
     {
         $blogs = $this->blogService->getBlogs([
             ...$request->all(),
-            'with' => ['user:id,name,email', 'category:id,name,slug']
-        ], true);
-
-        $categories = $this->categoryService->getCategories(['status' => 'active']);
-        $statistics = $this->blogService->getBlogsStats();
-
-        return Inertia::render('dashboard/blogs/index', [
-            'blogs' => $blogs,
-            'categories' => $categories,
-            ...$statistics
+            'paginate' => true,
+            'relations' => ['user:id,name,email', 'category:id,name'],
+            'select' => 'id,uuid,title,status,user_id,blog_category_id',
         ]);
+
+        return Inertia::render('Blog/dashboard/index', ['blogs' => $blogs]);
     }
 
     /**
@@ -47,22 +44,28 @@ class BlogController extends Controller
     public function guest_blogs(Request $request): Response
     {
         $category = $this->categoryService->getCategoryBySlug($request->category);
-
         $blogs = $this->blogService->getBlogs([
             ...$request->all(),
             'status' => 'published',
-            'category' =>  $category ? $category->slug : 'all',
-            'per_page' => 12,
-            'with' => ['user:id,name,email,photo']
-        ], true);
-
-        $categories = $this->categoryService->getCategories(['status' => 'active']);
-
-        return Inertia::render('blogs/index', [
-            'blogs' => $blogs,
-            'category' =>  $category,
-            'categories' => $categories,
+            'category' => $category ? $category->id : 'all',
+            'blogs_per_page' => 12,
+            'relations' => ['user:id,name,email,photo'],
+            'paginate' => true,
         ]);
+
+        $categories = $this->categoryService->getCategories([
+            'default' => false,
+            'status' => 'active',
+            'select' => 'id,name,slug',
+        ]);
+
+        $metaTags = $this->metaTagsAction->forBlogListing($blogs, $category);
+
+        return Inertia::render('Blog/index', [
+            'blogs' => $blogs,
+            'category' => $category,
+            'categories' => $categories,
+        ])->withViewData($metaTags);
     }
 
     /**
@@ -70,10 +73,14 @@ class BlogController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('dashboard/blogs/create-edit', [
-            'categories' => BlogCategory::active()->select('id', 'name')->get(),
-            'statuses' => Blog::getStatuses(),
+        $statuses = Blog::getStatuses();
+        $categories = $this->categoryService->getCategories([
+            'default' => false,
+            'status' => 'active',
+            'select' => 'id,name,slug',
         ]);
+
+        return Inertia::render('Blog/dashboard/create-edit', compact('categories', 'statuses'));
     }
 
     /**
@@ -89,14 +96,14 @@ class BlogController extends Controller
     /**
      * Display the specified blog.
      */
-    public function show(string $id): Response
+    public function show(string $uuid): Response
     {
-        $blog = Blog::where('id', $id)
+        $blog = Blog::where('uuid', $uuid)
             ->with([
                 'user:id,name,email,photo',
                 'category:id,name,slug',
                 'comments.user:id,name,photo',
-                'comments.replies.user:id,name,photo'
+                'comments.replies.user:id,name,photo',
             ])
             ->withCount([
                 'likes',
@@ -105,7 +112,7 @@ class BlogController extends Controller
             ])
             ->first();
 
-        if (!$blog) {
+        if (! $blog) {
             abort(404, 'Blog not found');
         }
 
@@ -115,23 +122,25 @@ class BlogController extends Controller
             $userReaction = $blog->getUserReaction(Auth::id());
         }
 
-        return Inertia::render('blogs/show', [
+        $metaTags = $this->metaTagsAction->forSingleBlog($blog);
+
+        return Inertia::render('Blog/show', [
             'blog' => $blog,
             'userReaction' => $userReaction,
             'likesCount' => $blog->likes_count ?? 0,
             'dislikesCount' => $blog->dislikes_count ?? 0,
             'commentsCount' => $blog->comments_count ?? 0,
-        ]);
+        ])->withViewData($metaTags);
     }
 
     /**
      * Display the specified blog.
      */
-    public function preview(string $id): Response
+    public function preview(string $uuid): Response
     {
-        $blog = Blog::where('id', $id)->with(['user:id,name,email,photo'])->first();
+        $blog = Blog::where('uuid', $uuid)->with(['user:id,name,email,photo'])->first();
 
-        return Inertia::render('dashboard/blogs/preview', compact('blog'));
+        return Inertia::render('Blog/dashboard/preview', compact('blog'));
     }
 
     /**
@@ -141,7 +150,7 @@ class BlogController extends Controller
     {
         $blog->load('category');
 
-        return Inertia::render('dashboard/blogs/create-edit', [
+        return Inertia::render('Blog/dashboard/create-edit', [
             'blog' => $blog,
             'categories' => BlogCategory::active()->select('id', 'name')->get(),
             'statuses' => Blog::getStatuses(),

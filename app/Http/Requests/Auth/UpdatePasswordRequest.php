@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
@@ -19,7 +20,7 @@ class UpdatePasswordRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -28,17 +29,17 @@ class UpdatePasswordRequest extends FormRequest
         return [
             'current_password' => [
                 'required',
-                'min:6',
+                'min:8',
                 'max:20',
                 function ($attribute, $value, $fail) use ($user) {
-                    if (!Hash::check($value, $user->password)) {
+                    if (! Hash::check($value, $user->password)) {
                         $fail('The current password is incorrect.');
                     }
                 },
             ],
             'password' => [
                 'required',
-                'min:6',
+                'min:8',
                 'max:20',
                 'confirmed',
                 Rules\Password::defaults(), // Ensure the Password Rule is configured properly

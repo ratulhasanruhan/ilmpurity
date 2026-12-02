@@ -1,0 +1,13 @@
+{
+   "name": "TutorBooking",
+   "alias": "tutorbooking",
+   "description": "",
+   "keywords": [],
+   "priority": 0,
+   "requires_app": ">=5.6.0",
+   "frontend_contract": 1,
+   "providers": [
+      "Modules\\TutorBooking\\Providers\\TutorBookingServiceProvider"
+   ],
+   "files": []
+}

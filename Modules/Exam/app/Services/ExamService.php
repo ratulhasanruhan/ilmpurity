@@ -5,289 +5,412 @@ namespace Modules\Exam\Services;
 use App\Models\Instructor;
 use App\Models\User;
 use App\Services\MediaService;
-use Illuminate\Support\Str;
-use Modules\Exam\Models\Exam;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Modules\Exam\Models\Exam;
 use Modules\Exam\Models\ExamCategory;
 use Modules\Exam\Notifications\ExamApprovalNotification;
-use Modules\Exam\Services\ExamAttemptService;
 
 class ExamService extends MediaService
 {
-   public function __construct(
-      protected ExamCategoryService $examCategory,
-      protected ExamAttemptService $examAttempt,
-   ) {}
+    public function __construct(
+        protected ExamCategoryService $examCategory,
+        protected ExamAttemptService $examAttempt,
+    ) {}
 
-   /**
-    * Get all exams with filters and pagination
-    */
-   public function getAllExams(array $data, ?User $user = null, bool $paginate = false): LengthAwarePaginator|Collection
-   {
-      $perPage = array_key_exists('per_page', $data) ? intval($data['per_page']) : 10;
+    /**
+     * Get all exams with filters and pagination.
+     */
+    public function getAllExams(array $data): LengthAwarePaginator|Collection
+    {
+        $pageNumber = array_key_exists('exams_page', $data) ? intval($data['exams_page']) : 1;
+        $perPage = array_key_exists('exams_per_page', $data) ? intval($data['exams_per_page']) : 10;
 
-      $query = Exam::with([
-         'instructor.user',
-         'exam_category',
-      ])
-         ->withCount('enrollments')
-         ->withAvg('reviews as average_rating', 'rating')
-         ->when(array_key_exists('search', $data) && !empty($data['search']), function ($query) use ($data) {
-            return $query->where('title', 'LIKE', '%' . $data['search'] . '%')
-               ->orWhere('description', 'LIKE', '%' . $data['search'] . '%');
-         })
-         ->when(array_key_exists('status', $data), function ($query) use ($data) {
-            return $query->where('status', $data['status']);
-         })
-         ->when(array_key_exists('category', $data) && $data['category'] !== 'all', function ($query) use ($data) {
-            return $query->whereHas('exam_category', function ($category) use ($data) {
-               $category->where('slug', $data['category']);
+        $query = Exam::searchWhen('title', $data, 'exams_search')
+            ->when(array_key_exists('select', $data), function ($query) use ($data) {
+                $columns = is_array($data['select']) ? $data['select'] : explode(',', $data['select']);
+
+                return $query->select($columns);
+            })
+            ->when(array_key_exists('relations', $data), function ($query) use ($data) {
+                return $query->with($data['relations']);
+            })
+            ->when(array_key_exists('enrollments_count', $data) && $data['enrollments_count'], function ($query) {
+                return $query->withCount('enrollments');
+            })
+            ->when(array_key_exists('reviews_count', $data) && $data['reviews_count'], function ($query) {
+                return $query->withCount('reviews');
+            })
+            ->when(array_key_exists('attempts_count', $data) && $data['attempts_count'], function ($query) {
+                return $query->withCount('attempts');
+            })
+            ->when(array_key_exists('average_rating', $data) && $data['average_rating'], function ($query) {
+                return $query->withAvg('reviews as average_rating', 'rating');
+            })
+            ->when(array_key_exists('status', $data) && $data['status'] !== 'all', function ($query) use ($data) {
+                return $query->where('status', $data['status']);
+            })
+            ->when(array_key_exists('category', $data) && $data['category'] !== 'all', function ($query) use ($data) {
+                return $query->inCategory($data['category']);
+            })
+            ->when(array_key_exists('level', $data) && $data['level'] !== 'all', function ($query) use ($data) {
+                return $query->where('level', $data['level']);
+            })
+            ->when(array_key_exists('pricing_type', $data) && $data['pricing_type'] !== 'all', function ($query) use ($data) {
+                return $query->where('pricing_type', $data['pricing_type']);
+            })
+            ->when(array_key_exists('instructor_id', $data) && $data['instructor_id'], function ($query) use ($data) {
+                return $query->ownedBy($data['instructor_id']);
             });
-         })
-         ->when(array_key_exists('level', $data) && $data['level'] !== 'all', function ($query) use ($data) {
-            return $query->where('level', $data['level']);
-         })
-         ->when(array_key_exists('pricing_type', $data) && $data['pricing_type'] !== 'all', function ($query) use ($data) {
-            return $query->where('pricing_type', $data['pricing_type']);
-         })
-         ->when($user && $user->user_type === 'instructor', function ($query) use ($user) {
-            return $query->where('instructor_id', $user->instructor->id);
-         })
-         ->orderBy('created_at', 'desc');
 
-      if ($paginate) {
-         return $query->paginate($perPage);
-      }
+        if (array_key_exists('paginate', $data) && $data['paginate']) {
+            return $query->paginate($perPage, ['*'], 'exams_page', $pageNumber);
+        }
 
-      return $query->get();
-   }
+        return $query->get();
+    }
 
-   /**
-    * Create a new exam
-    */
-   public function createExam(array $data): Exam
-   {
-      $exam = Exam::create([
-         ...$data,
-         'slug' => Str::slug($data['title']),
-         'user_id' => Auth::id(),
-      ]);
+    /**
+     * Create a new exam
+     */
+    public function createExam(array $data): Exam
+    {
+        $slug = getModelUniqueSlug(Exam::class, $data['title']);
 
-      if (isset($data['thumbnail']) && $data['thumbnail']) {
-         $exam->update([
-            'thumbnail' => $this->addNewDeletePrev($exam, $data['thumbnail'], 'thumbnail')
-         ]);
-      }
+        if (empty($data['exam_category_id'])) {
+            $data['exam_category_id'] = $this->resolveDefaultCategoryId();
+        }
 
-      return $exam;
-   }
+        $exam = Exam::create(array_merge($data, [
+            'slug' => $slug,
+            'user_id' => Auth::id(),
+        ]));
 
-   /**
-    * Update an exam
-    */
-   public function updateExam(Exam $exam, array $data): Exam
-   {
-      // Handle tab-based updates
-      switch ($data['tab'] ?? 'basic') {
-         case 'attempts':
-            $exam->update($data);
-            break;
+        if (isset($data['thumbnail']) && $data['thumbnail']) {
+            $exam->update([
+                'thumbnail' => $this->addNewDeletePrev($exam, $data['thumbnail'], 'thumbnail'),
+            ]);
+        } elseif (! empty($data['thumbnail_media_url'])) {
+            $this->deletePrev($exam, 'thumbnail');
+            $exam->update([
+                'thumbnail' => $data['thumbnail_media_url'],
+            ]);
+        }
 
-         case 'basic':
-            $exam->update($data);
-            break;
+        return $exam;
+    }
 
-         case 'pricing':
-            $exam->update($data);
-            break;
+    /**
+     * The category an exam falls back to when created without one.
+     *
+     * Mirrors the "default" category lookup already used in
+     * ExamCategoryService::deleteCategory() (its exams are reassigned to
+     * this same category) — creating it if a fresh install hasn't seeded
+     * one yet.
+     */
+    private function resolveDefaultCategoryId(): int
+    {
+        return ExamCategory::where('slug', 'default')->first()?->id
+            ?? ExamCategory::create([
+                'title' => 'Default',
+                'slug' => 'default',
+                'icon' => 'fa-folder',
+                'status' => true,
+            ])->id;
+    }
 
-         case 'settings':
-            $exam->update($data);
-            break;
+    /**
+     * Update an exam
+     */
+    public function updateExam(Exam $exam, array $data): Exam
+    {
+        // Handle tab-based updates
+        switch ($data['tab'] ?? 'basic') {
+            case 'attempts':
+                $exam->update($data);
+                break;
 
-         case 'media':
-            $media = [];
+            case 'basic':
+                $exam->update($data);
+                break;
 
-            if (isset($data['thumbnail']) && $data['thumbnail']) {
-               $media['thumbnail'] = $this->addNewDeletePrev($exam, $data['thumbnail'], 'thumbnail');
-            }
+            case 'pricing':
+                $exam->update($data);
+                break;
 
-            if (!empty($media)) {
-               $exam->update($media);
-            }
-            break;
+            case 'settings':
+                $exam->update($data);
+                break;
 
-         case 'seo':
-            $exam->update($data);
-            break;
+            case 'media':
+                $media = [];
 
-         case 'status':
-            $exam->update($data);
+                if (isset($data['thumbnail']) && $data['thumbnail']) {
+                    $media['thumbnail'] = $this->addNewDeletePrev($exam, $data['thumbnail'], 'thumbnail');
+                } elseif (! empty($data['thumbnail_media_url'])) {
+                    $this->deletePrev($exam, 'thumbnail');
+                    $media['thumbnail'] = $data['thumbnail_media_url'];
+                }
 
-            if (array_key_exists('feedback', $data)) {
-               $instructor = Instructor::find($exam->instructor_id);
-               $user = User::find($instructor->user_id);
+                if (! empty($media)) {
+                    $exam->update($media);
+                }
+                break;
 
-               $user->notify(new ExamApprovalNotification($exam, $data));
-            }
-            break;
+            case 'seo':
+                $exam->update($data);
+                break;
 
-         default:
-            $exam->update($data);
-            break;
-      }
+            case 'status':
+                $exam->update($data);
 
-      return $exam->fresh();
-   }
+                if (array_key_exists('feedback', $data)) {
+                    $instructor = Instructor::findOrFail($exam->instructor_id);
+                    $user = User::findOrFail($instructor->user_id);
 
-   /**
-    * Delete an exam
-    */
-   public function deleteExam(Exam $exam): bool
-   {
-      return $exam->delete();
-   }
+                    $user->notify(new ExamApprovalNotification($exam, $data));
+                }
+                break;
 
-   /**
-    * Get exam by ID
-    */
-   public function getExamById(string $id): ?Exam
-   {
-      return Exam::with(['instructor.user', 'exam_category', 'questions', 'reviews.user'])
-         ->where('id', $id)
-         ->first();
-   }
+            default:
+                $exam->update($data);
+                break;
+        }
 
-   /**
-    * Get checkout exam
-    */
-   public function getCheckoutExam(string $id): ?Exam
-   {
-      return Exam::where('id', $id)
-         ->where('status', 'published')
-         ->first();
-   }
+        return $exam->fresh();
+    }
 
-   /**
-    * Get exam by slug
-    */
-   public function getExamPreview(string $id, string $tab): Exam
-   {
-      $exam = Exam::where('id', $id)
-         ->when($tab === 'overview', function ($query) {
-            return $query->with(['faqs']);
-         })
-         ->when($tab === 'details', function ($query) {
-            return $query->with(['requirements', 'outcomes']);
-         })
-         ->withCount('enrollments')
-         ->withAvg('reviews as average_rating', 'rating')
-         ->first();
+    /**
+     * Delete an exam
+     */
+    public function deleteExam(Exam $exam): bool
+    {
+        return $exam->delete();
+    }
 
-      if (!$exam) {
-         return abort(404, 'Exam not found');
-      }
+    /**
+     * Check whether an exam meets the minimum content requirements before it
+     * can be published, and build the checklist shown to the admin/instructor.
+     *
+     * Mirrors CourseService::validateCourseForApproval() — same shape, same
+     * relations (questions/outcomes/requirements), applied to an exam.
+     */
+    public function validateExamForApproval(Exam $exam): array
+    {
+        $hasThumbnail = ! empty($exam->thumbnail);
 
-      return $exam;
-   }
+        $questionsCount = $exam->questions ? $exam->questions->count() : 0;
+        $minQuestions = 1;
+        $hasMinQuestions = $questionsCount >= $minQuestions;
 
-   /**
-    * Get exam by slug
-    */
-   public function getExamPreviewMetadata(Exam $exam): array
-   {
-      // Generate meta tags for SEO and social sharing
-      $system = app('system_settings');
-      $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
-      $pageTitle = $exam->meta_title ?? ($exam->title . ' | ' . $siteName);
-      $pageDescription = $exam->meta_description ?? $exam->short_description ?? $exam->description ?? 'Professional certification exam';
-      $pageKeywords = $exam->meta_keywords ?? ($exam->title . ', certification exam, professional test, ' . ($system->fields['keywords'] ?? 'LMS'));
-      $ogTitle = $exam->og_title ?? $exam->title;
-      $ogDescription = $exam->og_description ?? $pageDescription;
+        $hasOutcomes = $exam->outcomes && $exam->outcomes->count() > 0;
+        $hasRequirements = $exam->requirements && $exam->requirements->count() > 0;
 
-      // Prioritize exam images: thumbnail > banner > system banner
-      $examImage = $exam->thumbnail ?? $exam->banner ?? $system->fields['banner'] ?? '';
-      $siteUrl = request()->url();
+        $isReadyForApproval =
+            $hasThumbnail &&
+            $hasMinQuestions &&
+            $hasOutcomes &&
+            $hasRequirements;
 
-      return [
-         'metaTitle' => $pageTitle,
-         'metaDescription' => $pageDescription,
-         'metaKeywords' => $pageKeywords,
-         'ogTitle' => $ogTitle,
-         'ogDescription' => $ogDescription,
-         'ogImage' => $examImage,
-         'ogUrl' => $siteUrl,
-         'ogType' => 'article',
-         'twitterCard' => 'summary_large_image',
-         'twitterTitle' => $ogTitle,
-         'twitterDescription' => $ogDescription,
-         'twitterImage' => $examImage,
-      ];
-   }
+        $validationMessages = [];
+        if (! $hasThumbnail) {
+            $validationMessages[] = 'Exam thumbnail is missing';
+        }
+        if (! $hasMinQuestions) {
+            $validationMessages[] = "Exam needs at least {$minQuestions} question";
+        }
+        if (! $hasOutcomes) {
+            $validationMessages[] = 'Exam outcomes are missing';
+        }
+        if (! $hasRequirements) {
+            $validationMessages[] = 'Exam requirements are missing';
+        }
 
-   /**
-    * Get category exams metadata
-    */
-   public function getCategoryExamsMetadata(?ExamCategory $category, LengthAwarePaginator|Collection $exams): array
-   {
-      // Generate meta tags for SEO and social sharing
-      $system = app('system_settings');
-      $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
-      $siteUrl = request()->url();
+        return [
+            'approve_able' => $isReadyForApproval,
+            'counts' => [
+                'questions_count' => $questionsCount,
+                'outcomes_count' => $exam->outcomes ? $exam->outcomes->count() : 0,
+                'requirements_count' => $exam->requirements ? $exam->requirements->count() : 0,
+            ],
+            'has_requirements' => [
+                'thumbnail' => $hasThumbnail,
+                'min_questions' => $hasMinQuestions,
+                'outcomes' => $hasOutcomes,
+                'requirements' => $hasRequirements,
+            ],
+            'validation_messages' => $validationMessages,
+        ];
+    }
 
-      // Get exam count with proper fallback
-      $totalExams = 0;
-      if (isset($exams->total)) {
-         $totalExams = $exams->total;
-      } elseif (isset($exams->data) && is_array($exams->data)) {
-         $totalExams = count($exams->data);
-      }
+    /**
+     * Get exam by ID
+     */
+    public function getExamById(string $id): ?Exam
+    {
+        return Exam::with(['instructor.user', 'exam_category', 'questions', 'reviews.user'])
+            ->where('id', $id)
+            ->first();
+    }
 
-      // Get first exam thumbnail (prioritize over category image)
-      $firstExamImage = null;
-      if (!empty($exams->data) && is_array($exams->data) && count($exams->data) > 0) {
-         $firstExam = $exams->data[0];
-         $firstExamImage = $firstExam->thumbnail ?? $firstExam->banner ?? null;
-      }
+    /**
+     * Get checkout exam
+     */
+    public function getCheckoutExam(string $id): ?Exam
+    {
+        return Exam::where('id', $id)
+            ->where('status', 'published')
+            ->first();
+    }
 
-      $pageTitle = 'All Exams';
-      $pageDescription = $totalExams > 0
-         ? "Browse $totalExams+ professional certification exams from expert instructors. Test your skills with our comprehensive exam catalog."
-         : "Browse professional certification exams from expert instructors. Test your skills with our comprehensive exam catalog.";
-      $pageKeywords = 'online exams, certification exams, professional tests, skills assessment, exam preparation';
-      $ogTitle = 'Professional Exams';
-      $categoryImage = null;
+    public function getGuestExamById(string $id): Exam
+    {
+        $exam = Exam::where('id', $id)
+            ->select([
+                'id',
+                'slug',
+                'title',
+                'short_description',
+                'description',
+                'thumbnail',
+                'banner',
+                'level',
+                'price',
+                'discount',
+                'discount_price',
+                'pricing_type',
+                'duration_hours',
+                'duration_minutes',
+                'total_questions',
+                'pass_mark',
+                'max_attempts',
+                'expiry_type',
+                'expiry_duration',
+                'meta_title',
+                'meta_description',
+                'meta_keywords',
+                'og_title',
+                'og_description',
+                'instructor_id',
+            ])
+            ->with([
+                'faqs' => function ($query) {
+                    $query->select(['id', 'exam_id', 'question', 'answer']);
+                },
+                'requirements' => function ($query) {
+                    $query->select(['id', 'exam_id', 'requirement']);
+                },
+                'outcomes' => function ($query) {
+                    $query->select(['id', 'exam_id', 'outcome']);
+                },
+            ])
+            ->withCount('enrollments')
+            ->withAvg('reviews as average_rating', 'rating')
+            ->first();
 
-      if ($category) {
-         $pageTitle = $category->title . ' Exams';
-         $ogTitle = $category->title . ' Exams';
-         $pageDescription = $totalExams > 0
-            ? "Explore $totalExams " . strtolower($category->title) . " certification exams. Test your expertise in " . strtolower($category->title) . " with industry-standard assessments."
-            : "Explore " . strtolower($category->title) . " certification exams. Test your expertise in " . strtolower($category->title) . " with industry-standard assessments.";
-         $pageKeywords = strtolower($category->title) . ', exams, certification, assessment, ' . $category->title . ' test, professional certification';
-         $categoryImage = $category->thumbnail ?? null;
-      }
+        if (! $exam) {
+            abort(404, 'Exam not found');
+        }
 
-      $fullTitle = $pageTitle . ' | ' . $siteName;
+        return $exam;
+    }
 
-      // Prioritize first exam image over category image, then fallback to system banner
-      $ogImage = $firstExamImage ?? $categoryImage ?? $system->fields['banner'] ?? '';
+    /**
+     * Get exam by slug
+     */
+    public function getExamPreviewMetadata(Exam $exam): array
+    {
+        // Generate meta tags for SEO and social sharing
+        $system = app('system');
+        $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
+        $pageTitle = $exam->meta_title ?? ($exam->title.' | '.$siteName);
+        $pageDescription = $exam->meta_description ?? $exam->short_description ?? $exam->description ?? 'Professional certification exam';
+        $pageKeywords = $exam->meta_keywords ?? ($exam->title.', certification exam, professional test, '.($system->fields['keywords'] ?? 'LMS'));
+        $ogTitle = $exam->og_title ?? $exam->title;
+        $ogDescription = $exam->og_description ?? $pageDescription;
 
-      return [
-         'metaTitle' => $fullTitle,
-         'metaDescription' => $pageDescription,
-         'metaKeywords' => $pageKeywords,
-         'ogTitle' => $ogTitle,
-         'ogDescription' => $pageDescription,
-         'ogImage' => $ogImage,
-         'ogUrl' => $siteUrl,
-         'ogType' => 'website',
-         'twitterCard' => 'summary_large_image',
-         'twitterTitle' => $ogTitle,
-         'twitterDescription' => $pageDescription,
-         'twitterImage' => $ogImage,
-      ];
-   }
+        // Prioritize exam images: thumbnail > banner > system banner
+        $examImage = $exam->thumbnail ?? $exam->banner ?? $system->fields['banner'] ?? '';
+        $siteUrl = request()->url();
+
+        return [
+            'metaTitle' => $pageTitle,
+            'metaDescription' => $pageDescription,
+            'metaKeywords' => $pageKeywords,
+            'ogTitle' => $ogTitle,
+            'ogDescription' => $ogDescription,
+            'ogImage' => $examImage,
+            'ogUrl' => $siteUrl,
+            'ogType' => 'article',
+            'twitterCard' => 'summary_large_image',
+            'twitterTitle' => $ogTitle,
+            'twitterDescription' => $ogDescription,
+            'twitterImage' => $examImage,
+        ];
+    }
+
+    /**
+     * Get category exams metadata
+     */
+    public function getCategoryExamsMetadata(?ExamCategory $category, LengthAwarePaginator|Collection $exams): array
+    {
+        // Generate meta tags for SEO and social sharing
+        $system = app('system');
+        $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
+        $siteUrl = request()->url();
+
+        // Get exam count with proper fallback
+        $totalExams = 0;
+        if ($exams instanceof LengthAwarePaginator) {
+            $totalExams = $exams->total();
+        } elseif (isset($exams->data) && is_array($exams->data)) {
+            $totalExams = count($exams->data);
+        }
+
+        // Get first exam thumbnail (prioritize over category image)
+        $firstExamImage = null;
+        if (! empty($exams->data) && is_array($exams->data) && count($exams->data) > 0) {
+            $firstExam = $exams->data[0];
+            $firstExamImage = $firstExam->thumbnail ?? $firstExam->banner ?? null;
+        }
+
+        $pageTitle = 'All Exams';
+        $pageDescription = $totalExams > 0
+            ? "Browse $totalExams+ professional certification exams from expert instructors. Test your skills with our comprehensive exam catalog."
+            : 'Browse professional certification exams from expert instructors. Test your skills with our comprehensive exam catalog.';
+        $pageKeywords = 'online exams, certification exams, professional tests, skills assessment, exam preparation';
+        $ogTitle = 'Professional Exams';
+        $categoryImage = null;
+
+        if ($category) {
+            $pageTitle = $category->title.' Exams';
+            $ogTitle = $category->title.' Exams';
+            $pageDescription = $totalExams > 0
+                ? "Explore $totalExams ".strtolower($category->title).' certification exams. Test your expertise in '.strtolower($category->title).' with industry-standard assessments.'
+                : 'Explore '.strtolower($category->title).' certification exams. Test your expertise in '.strtolower($category->title).' with industry-standard assessments.';
+            $pageKeywords = strtolower($category->title).', exams, certification, assessment, '.$category->title.' test, professional certification';
+            $categoryImage = $category->thumbnail ?? null;
+        }
+
+        $fullTitle = $pageTitle.' | '.$siteName;
+
+        // Prioritize first exam image over category image, then fallback to system banner
+        $ogImage = $firstExamImage ?? $categoryImage ?? $system->fields['banner'] ?? '';
+
+        return [
+            'metaTitle' => $fullTitle,
+            'metaDescription' => $pageDescription,
+            'metaKeywords' => $pageKeywords,
+            'ogTitle' => $ogTitle,
+            'ogDescription' => $pageDescription,
+            'ogImage' => $ogImage,
+            'ogUrl' => $siteUrl,
+            'ogType' => 'website',
+            'twitterCard' => 'summary_large_image',
+            'twitterTitle' => $ogTitle,
+            'twitterDescription' => $pageDescription,
+            'twitterImage' => $ogImage,
+        ];
+    }
 }

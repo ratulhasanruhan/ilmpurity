@@ -1,3 +1,6 @@
+import { Head, router } from '@inertiajs/react';
+import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import {
    AlertDialog,
    AlertDialogAction,
@@ -11,9 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import Footer from '@/layouts/footer';
 import Main from '@/layouts/main';
-import { Head, router } from '@inertiajs/react';
-import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import examAttempts from '@/routes/exam-attempts';
 import AttemptNavbar from './partials/attempt-navbar';
 import QuestionNavigator from './partials/question-navigator';
 import QuestionRenderer from './partials/question-renderer';
@@ -23,60 +24,73 @@ interface Props {
    attempt: ExamAttempt;
 }
 
+function loadExamDraftFromStorage(attemptId: number): {
+   answers: Record<number, any>;
+   marked: Set<number>;
+} {
+   if (typeof window === 'undefined') {
+      return { answers: {}, marked: new Set() };
+   }
+
+   const raw = localStorage.getItem(`exam-attempt-${attemptId}`);
+
+   if (!raw) {
+      return { answers: {}, marked: new Set() };
+   }
+
+   try {
+      const parsed = JSON.parse(raw);
+
+      return {
+         answers: parsed.answers || {},
+         marked: new Set(parsed.marked || []),
+      };
+   } catch (error) {
+      console.error('Failed to load saved answers:', error);
+
+      return { answers: {}, marked: new Set() };
+   }
+}
+
 const TakeExam = ({ attempt }: Props) => {
    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-   const [answers, setAnswers] = useState<Record<number, any>>({});
-   const [markedQuestions, setMarkedQuestions] = useState<Set<number>>(new Set());
+   const [answers, setAnswers] = useState<Record<number, any>>(
+      () => loadExamDraftFromStorage(attempt.id).answers,
+   );
+   const [markedQuestions, setMarkedQuestions] = useState<Set<number>>(
+      () => loadExamDraftFromStorage(attempt.id).marked,
+   );
    const [showSubmitDialog, setShowSubmitDialog] = useState(false);
    const [isSubmitting, setIsSubmitting] = useState(false);
-   const answersRef = useRef<Record<number, any>>({});
-   const submittingRef = useRef(false);
+   const [fallbackAttemptStartMs] = useState(() => Date.now());
 
-   const durationSeconds = ((attempt.exam.duration_hours || 0) * 60 + (attempt.exam.duration_minutes || 0)) * 60;
-   const attemptStart = attempt.start_time ? new Date(attempt.start_time).getTime() : Date.now();
-   const effectiveDuration = durationSeconds > 0 ? durationSeconds : 60 * 60;
-   const computedDeadline = attempt.expires_at
-      ? attempt.expires_at
+   const durationSeconds =
+      ((attempt.exam.duration_hours || 0) * 60 +
+         (attempt.exam.duration_minutes || 0)) *
+      60;
+   const attemptStart = attempt.start_time
+      ? new Date(attempt.start_time).getTime()
+      : fallbackAttemptStartMs;
+
+   const effectiveDuration = durationSeconds > 0 ? durationSeconds : 60 * 60; // default to 1 hour when not configured
+   const computedDeadline = attempt.end_time
+      ? attempt.end_time
       : new Date(attemptStart + effectiveDuration * 1000).toISOString();
 
    const questions = attempt.exam.questions || [];
    const currentQuestion = questions[currentQuestionIndex];
    const answeredQuestions = new Set(Object.keys(answers).map(Number));
 
-   useEffect(() => {
-      answersRef.current = answers;
-   }, [answers]);
-
-   // Restore answers saved on the server, then any newer local copy.
-   useEffect(() => {
-      const fromServer: Record<number, any> = {};
-      (attempt.attempt_answers || []).forEach((item) => {
-         fromServer[item.exam_question_id] = {
-            ...(item.answer_data || {}),
-            id: item.id,
-         };
-      });
-
-      const savedAnswers = localStorage.getItem(`exam-attempt-${attempt.id}`);
-      if (savedAnswers) {
-         try {
-            const parsed = JSON.parse(savedAnswers);
-            const merged = { ...fromServer, ...(parsed.answers || {}) };
-            Object.entries(fromServer).forEach(([id, value]) => {
-               if (value?.file_path) {
-                  merged[Number(id)] = value;
-               }
-            });
-            setAnswers(merged);
-            setMarkedQuestions(new Set(parsed.marked || []));
-            return;
-         } catch (error) {
-            console.error('Failed to load saved answers:', error);
-         }
-      }
-
-      setAnswers(fromServer);
-   }, [attempt.id]);
+   const saveToLocalStorage = useCallback(() => {
+      localStorage.setItem(
+         `exam-attempt-${attempt.id}`,
+         JSON.stringify({
+            answers,
+            marked: Array.from(markedQuestions),
+            lastSaved: new Date().toISOString(),
+         }),
+      );
+   }, [attempt.id, answers, markedQuestions]);
 
    // Auto-save answers to localStorage every 30 seconds
    useEffect(() => {
@@ -85,7 +99,7 @@ const TakeExam = ({ attempt }: Props) => {
       }, 30000);
 
       return () => clearInterval(interval);
-   }, [answers, markedQuestions]);
+   }, [saveToLocalStorage]);
 
    // Warn before leaving page
    useEffect(() => {
@@ -95,36 +109,29 @@ const TakeExam = ({ attempt }: Props) => {
       };
 
       window.addEventListener('beforeunload', handleBeforeUnload);
-      return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+
+      return () =>
+         window.removeEventListener('beforeunload', handleBeforeUnload);
    }, []);
 
-   const saveToLocalStorage = () => {
-      localStorage.setItem(
-         `exam-attempt-${attempt.id}`,
-         JSON.stringify({
-            answers,
-            marked: Array.from(markedQuestions),
-            lastSaved: new Date().toISOString(),
-         }),
-      );
-   };
-
    const saveAnswerToBackend = async (questionId: number, answer: any) => {
-      await router.post(
-         route('exam-attempts.answer', attempt.id),
-         {
-            question_id: questionId,
-            answer_data: answer,
-         },
-         {
-            preserveScroll: true,
-            preserveState: true,
-         },
-      );
+      // await router.post(
+      //    examAttempts.answer.url(attempt.id),
+      //    {
+      //       question_id: questionId,
+      //       answer_data: answer,
+      //    },
+      //    {
+      //       preserveScroll: true,
+      //       preserveState: true,
+      //    },
+      // );
    };
 
    const handleAnswerChange = (answer: any) => {
-      if (!currentQuestion) return;
+      if (!currentQuestion) {
+         return;
+      }
 
       setAnswers((prev) => ({
          ...prev,
@@ -148,30 +155,24 @@ const TakeExam = ({ attempt }: Props) => {
       }
    };
 
-   const handleSubmit = (answersToSubmit = answersRef.current) => {
-      if (submittingRef.current) return;
-      submittingRef.current = true;
+   const handleSubmit = async () => {
       setIsSubmitting(true);
       saveToLocalStorage();
 
-      const formattedAnswers = Object.entries(answersToSubmit)
-         .filter(([, value]) => value)
-         .map(([questionId, value]) => ({
+      const formattedAnswers = Object.entries(answers).map(
+         ([questionId, value]) => ({
             exam_question_id: Number(questionId),
             answer_data: value,
-         }));
+         }),
+      );
 
       router.post(
-         route('exam-attempts.submit', attempt.id),
+         examAttempts.submit(attempt.id),
          {
             exam_attempt_id: attempt.id,
             answers: formattedAnswers,
          },
          {
-            onError: (errors) => {
-               console.log(errors);
-               submittingRef.current = false;
-            },
             onSuccess: () => {
                localStorage.removeItem(`exam-attempt-${attempt.id}`);
             },
@@ -185,16 +186,19 @@ const TakeExam = ({ attempt }: Props) => {
    // Keyboard shortcuts
    useEffect(() => {
       const handleKeyPress = (e: KeyboardEvent) => {
-         if (e.key === 'ArrowRight' && currentQuestionIndex < questions.length - 1) {
-            handleNext();
-         } else if (e.key === 'ArrowLeft' && currentQuestionIndex > 0) {
-            handlePrevious();
+         if (e.key === 'ArrowRight') {
+            setCurrentQuestionIndex((i) =>
+               i < questions.length - 1 ? i + 1 : i,
+            );
+         } else if (e.key === 'ArrowLeft') {
+            setCurrentQuestionIndex((i) => (i > 0 ? i - 1 : i));
          }
       };
 
       window.addEventListener('keydown', handleKeyPress);
+
       return () => window.removeEventListener('keydown', handleKeyPress);
-   }, [currentQuestionIndex, questions.length]);
+   }, [questions.length]);
 
    const unansweredCount = questions.length - answeredQuestions.size;
 
@@ -203,7 +207,10 @@ const TakeExam = ({ attempt }: Props) => {
          <Head title={`Taking: ${attempt.exam.title}`} />
 
          <main className="flex min-h-screen flex-col justify-between overflow-x-hidden">
-            <AttemptNavbar attempt={attempt} questionIndex={currentQuestionIndex} />
+            <AttemptNavbar
+               attempt={attempt}
+               questionIndex={currentQuestionIndex}
+            />
 
             <div className="container py-12">
                <div className="space-y-4">
@@ -212,16 +219,15 @@ const TakeExam = ({ attempt }: Props) => {
                      <div className="space-y-4 lg:col-span-3">
                         {/* Timer */}
                         <TimerComponent
+                           key={`${attempt.id}-${computedDeadline}`}
                            attempt={attempt}
                            endTime={computedDeadline}
                            questionIndex={currentQuestionIndex}
-                           onTimeUp={() => handleSubmit(answersRef.current)}
                         />
 
                         {/* Question */}
                         {currentQuestion && (
                            <QuestionRenderer
-                              attemptId={attempt.id}
                               question={currentQuestion}
                               questionNumber={currentQuestionIndex + 1}
                               answer={answers[currentQuestion.id as number]}
@@ -231,7 +237,11 @@ const TakeExam = ({ attempt }: Props) => {
 
                         {/* Navigation */}
                         <div className="flex items-center justify-between rounded-lg bg-white p-4 shadow">
-                           <Button onClick={handlePrevious} disabled={currentQuestionIndex === 0} variant="outline">
+                           <Button
+                              onClick={handlePrevious}
+                              disabled={currentQuestionIndex === 0}
+                              variant="outline"
+                           >
                               <ChevronLeft className="mr-2 h-4 w-4" />
                               Previous
                            </Button>
@@ -247,7 +257,10 @@ const TakeExam = ({ attempt }: Props) => {
                                  <ChevronRight className="ml-2 h-4 w-4" />
                               </Button>
                            ) : (
-                              <Button onClick={() => setShowSubmitDialog(true)} variant="default">
+                              <Button
+                                 onClick={() => setShowSubmitDialog(true)}
+                                 variant="default"
+                              >
                                  Submit Exam
                               </Button>
                            )}
@@ -268,7 +281,10 @@ const TakeExam = ({ attempt }: Props) => {
                </div>
 
                {/* Submit Confirmation Dialog */}
-               <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
+               <AlertDialog
+                  open={showSubmitDialog}
+                  onOpenChange={setShowSubmitDialog}
+               >
                   <AlertDialogContent>
                      <AlertDialogHeader>
                         <AlertDialogTitle className="flex items-center gap-2">
@@ -276,27 +292,41 @@ const TakeExam = ({ attempt }: Props) => {
                            Submit Exam?
                         </AlertDialogTitle>
                         <AlertDialogDescription className="space-y-3">
-                           <p>Are you sure you want to submit your exam? This action cannot be undone.</p>
+                           <p>
+                              Are you sure you want to submit your exam? This
+                              action cannot be undone.
+                           </p>
                            {unansweredCount > 0 && (
                               <div className="rounded-lg bg-yellow-50 p-3">
                                  <p className="text-sm font-semibold text-yellow-800">
-                                    Warning: You have {unansweredCount} unanswered question{unansweredCount > 1 ? 's' : ''}!
+                                    Warning: You have {unansweredCount}{' '}
+                                    unanswered question
+                                    {unansweredCount > 1 ? 's' : ''}!
                                  </p>
                               </div>
                            )}
                            <div className="text-sm">
                               <p>
-                                 <strong>Answered:</strong> {answeredQuestions.size} / {questions.length}
+                                 <strong>Answered:</strong>{' '}
+                                 {answeredQuestions.size} / {questions.length}
                               </p>
                               <p>
-                                 <strong>Marked for review:</strong> {markedQuestions.size}
+                                 <strong>Marked for review:</strong>{' '}
+                                 {markedQuestions.size}
                               </p>
                            </div>
                         </AlertDialogDescription>
                      </AlertDialogHeader>
                      <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => setShowSubmitDialog(false)}>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleSubmit} disabled={isSubmitting}>
+                        <AlertDialogCancel
+                           onClick={() => setShowSubmitDialog(false)}
+                        >
+                           Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                           onClick={handleSubmit}
+                           disabled={isSubmitting}
+                        >
                            {isSubmitting ? 'Submitting...' : 'Yes, Submit Exam'}
                         </AlertDialogAction>
                      </AlertDialogFooter>

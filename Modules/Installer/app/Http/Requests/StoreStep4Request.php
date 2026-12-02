@@ -15,7 +15,7 @@ class StoreStep4Request extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255',
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => ['required', 'confirmed', 'min:8', 'max:20'], // Rules\Password::defaults()
         ];
     }
 

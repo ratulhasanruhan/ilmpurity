@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Enums\TeachingType;
+use App\Enums\SystemType;
 use App\Models\Setting;
 use Illuminate\Database\Seeder;
 
@@ -16,19 +16,20 @@ class SettingsSeeder extends Seeder
         $settings = [
             [
                 'type' => 'system',
-                'sub_type' => TeachingType::COLLABORATIVE->value,
+                'sub_type' => SystemType::COLLABORATIVE->value,
                 'title' => 'System Settings',
                 'fields' => [
-                    'name' => 'Ilmpurity',
-                    'title' => 'Ilmpurity',
-                    'keywords' => 'Ilmpurity, LMS, Learning Management System, Courses, IPF Academy',
-                    'description' => 'Ilmpurity is the learning platform of IPF Academy. Discover courses, build skills, and learn with ilm, purity, and falah.',
-                    'logo_dark' => '/logo.png',
-                    'logo_light' => '/logo-white.png',
-                    'favicon' => '/favicon.png',
+                    'name' => 'Mentor Learning Management System',
+                    'title' => 'Mentor Learning Management System',
+                    'keywords' => 'LMS, Learning Management System, Courses, Mentor, LMS',
+                    'description' => 'Transform your learning journey with Mentor LMS - a comprehensive online learning platform connecting expert instructors with passionate learners. Discover courses, build skills, and achieve your goals.',
+                    'logo_dark' => '/assets/icons/logo-dark.png',
+                    'logo_light' => '/assets/icons/logo-light.png',
+                    'favicon' => '/favicon.ico',
                     'banner' => '/banner.png',
-                    'author' => 'IPF Academy',
-                    'slogan' => 'Ilm • Purity • Falah',
+                    'auth_banner' => '/assets/auth/lms-illustration.png',
+                    'author' => 'UiLib',
+                    'slogan' => 'A course based video CMS',
                     'email' => 'admin@yourdomain.com',
                     'phone' => '+123 45 678 9201',
                     'selling_tax' => 5,
@@ -36,105 +37,13 @@ class SettingsSeeder extends Seeder
                     'instructor_revenue' => 70,
                     'global_style' => '',
                     'direction' => 'none',
+                    'font_family' => 'inter',
                     'language_selector' => true,
+                    'frontend' => true,
                     'theme' => 'system',
                 ],
             ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'paypal',
-                'title' => 'Paypal Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => true,
-                    'currency' => 'USD',
-                    'sandbox_client_id' => '',
-                    'sandbox_secret_key' => '',
-                    'production_client_id' => '',
-                    'production_secret_key' => '',
-                ],
-            ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'stripe',
-                'title' => 'Stripe Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => true,
-                    'currency' => 'USD',
-                    'test_public_key' => '',
-                    'test_secret_key' => '',
-                    'live_public_key' => '',
-                    'live_secret_key' => '',
-                    'webhook_secret' => '',
-                ],
-            ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'mollie',
-                'title' => 'Mollie Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => true,
-                    'currency' => 'USD',
-                    'test_api_key' => '',
-                    'live_api_key' => '',
-                ],
-            ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'paystack',
-                'title' => 'Paystack Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => true,
-                    'currency' => 'USD',
-                    'test_public_key' => '',
-                    'test_secret_key' => '',
-                    'live_public_key' => '',
-                    'live_secret_key' => '',
-                ],
-            ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'sslcommerz',
-                'title' => 'SSLCommerz Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => true,
-                    'currency' => 'BDT',
-                    'store_id' => '',
-                    'store_password' => '',
-                ],
-            ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'eps',
-                'title' => 'EPS Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => false,
-                    'currency' => 'BDT',
-                    'username' => '',
-                    'password' => '',
-                    'hashkey' => '',
-                    'merchant_id' => '',
-                    'store_id' => '',
-                    'device_type_id' => 1,
-                ],
-            ],
-            [
-                'type' => 'payment',
-                'sub_type' => 'razorpay',
-                'title' => 'Razorpay Settings',
-                'fields' => [
-                    'active' => false,
-                    'test_mode' => true,
-                    'currency' => 'INR',
-                    'api_key' => '',
-                    'api_secret' => '',
-                ],
-            ],
+
             [
                 'type' => 'smtp',
                 'sub_type' => null,
@@ -147,7 +56,7 @@ class SettingsSeeder extends Seeder
                     'mail_password' => '',
                     'mail_encryption' => 'ssl',
                     'mail_from_address' => '',
-                    'mail_from_name' => 'Ilmpurity',
+                    'mail_from_name' => 'Mentor LMS',
                 ],
             ],
             [
@@ -156,9 +65,9 @@ class SettingsSeeder extends Seeder
                 'title' => 'Google Auth',
                 'fields' => [
                     'active' => false,
-                    'client_id' => "",
-                    'client_secret' => "",
-                    'redirect' => "http://localhost:8000/auth/google/callback",
+                    'client_id' => '',
+                    'client_secret' => '',
+                    'redirect' => 'http://localhost:8000/auth/google/callback',
                 ],
             ],
             [
@@ -167,8 +76,8 @@ class SettingsSeeder extends Seeder
                 'title' => 'Google Recaptcha',
                 'fields' => [
                     'active' => false,
-                    'site_key' => "",
-                    'secret_key' => "",
+                    'site_key' => '',
+                    'secret_key' => '',
                 ],
             ],
             [
@@ -177,11 +86,23 @@ class SettingsSeeder extends Seeder
                 'title' => 'Storage Settings',
                 'fields' => [
                     'storage_driver' => 'local',
+
                     'aws_access_key_id' => '',
                     'aws_secret_access_key' => '',
                     'aws_default_region' => 'us-east-1',
                     'aws_bucket' => '',
                     'aws_use_path_style_endpoint' => false,
+
+                    'r2_access_key_id' => '',
+                    'r2_secret_access_key' => '',
+                    'r2_bucket' => '',
+                    'r2_endpoint' => '',
+                    'r2_public_url' => '',
+                    'r2_region' => 'auto',
+
+                    'bunny_library_id' => '',
+                    'bunny_api_key' => '',
+                    'bunny_token_auth_key' => '',
                 ],
             ],
             [
@@ -198,10 +119,37 @@ class SettingsSeeder extends Seeder
                     'zoom_sdk_client_secret' => '',
                 ],
             ],
+            [
+                'type' => 'meta_pixel',
+                'sub_type' => null,
+                'title' => 'Meta Pixel Settings',
+                'fields' => [
+                    'pixel_enabled' => false,
+                    'pixel_id' => '',
+                    'capi_enabled' => false,
+                    'access_token' => '',
+                    'test_event_code' => '',
+                ],
+            ],
+            [
+                'type' => 'google_analytics',
+                'sub_type' => null,
+                'title' => 'Google Analytics Settings',
+                'fields' => [
+                    'analytics_enabled' => false,
+                    'measurement_id' => '',
+                    'mp_enabled' => false,
+                    'api_secret' => '',
+                    'debug_mode' => false,
+                ],
+            ],
         ];
 
         foreach ($settings as $setting) {
-            Setting::create($setting);
-        };
+            Setting::firstOrCreate([
+                'type' => $setting['type'],
+                'sub_type' => $setting['sub_type'],
+            ], $setting);
+        }
     }
 }

@@ -1,7 +1,9 @@
+import { router } from '@inertiajs/react';
+import { AlertTriangle, Clock } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { AlertTriangle, Clock } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import examAttempts from '@/routes/exam-attempts';
 
 interface Props {
    endTime: string;
@@ -10,34 +12,38 @@ interface Props {
    questionIndex: number;
 }
 
-const TimerComponent = ({ endTime, onTimeUp, attempt, questionIndex }: Props) => {
-   const [timeLeft, setTimeLeft] = useState<number>(0);
-   const [isWarning, setIsWarning] = useState(false);
-   const onTimeUpRef = useRef(onTimeUp);
-   const submittedRef = useRef(false);
+function getSecondsRemaining(endTime: string): number {
+   if (!endTime) {
+      return 0;
+   }
+
+   const end = new Date(endTime).getTime();
+
+   if (Number.isNaN(end)) {
+      return 0;
+   }
+
+   const difference = end - Date.now();
+
+   return Math.max(0, Math.floor(difference / 1000));
+}
+
+const TimerComponent = ({
+   endTime,
+   onTimeUp,
+   attempt,
+   questionIndex,
+}: Props) => {
+   const [timeLeft, setTimeLeft] = useState(() => getSecondsRemaining(endTime));
+   const [isWarning, setIsWarning] = useState(() => {
+      const remaining = getSecondsRemaining(endTime);
+
+      return remaining <= 300 && remaining > 0;
+   });
 
    useEffect(() => {
-      onTimeUpRef.current = onTimeUp;
-   }, [onTimeUp]);
-
-   useEffect(() => {
-      const calculateTimeLeft = () => {
-         if (!endTime) {
-            return 0;
-         }
-         const end = new Date(endTime).getTime();
-         if (Number.isNaN(end)) {
-            return 0;
-         }
-         const now = new Date().getTime();
-         const difference = end - now;
-         return Math.max(0, Math.floor(difference / 1000));
-      };
-
-      setTimeLeft(calculateTimeLeft());
-
       const interval = setInterval(() => {
-         const remaining = calculateTimeLeft();
+         const remaining = getSecondsRemaining(endTime);
          setTimeLeft(remaining);
 
          // Warning at 5 minutes
@@ -45,15 +51,20 @@ const TimerComponent = ({ endTime, onTimeUp, attempt, questionIndex }: Props) =>
             setIsWarning(true);
          }
 
-         if (remaining === 0 && !submittedRef.current) {
-            submittedRef.current = true;
+         // Auto-submit when time is up
+         if (remaining === 0) {
             clearInterval(interval);
-            onTimeUpRef.current?.();
+
+            if (onTimeUp) {
+               onTimeUp();
+            } else {
+               router.post(examAttempts.submit(attempt.id));
+            }
          }
       }, 1000);
 
       return () => clearInterval(interval);
-   }, [endTime]);
+   }, [endTime, attempt.id, onTimeUp]);
 
    const formatTime = (seconds: number) => {
       const hours = Math.floor(seconds / 3600);
@@ -68,11 +79,20 @@ const TimerComponent = ({ endTime, onTimeUp, attempt, questionIndex }: Props) =>
          <CardContent className="p-4">
             <div className="flex items-center justify-between">
                <h6 className="flex items-center gap-2">
-                  {isWarning ? <AlertTriangle className="text-destructive h-5 w-5" /> : <Clock className="h-5 w-5 text-gray-600" />}
-                  <span className="font-semibold text-gray-700">Time Remaining</span>
+                  {isWarning ? (
+                     <AlertTriangle className="h-5 w-5 text-destructive" />
+                  ) : (
+                     <Clock className="h-5 w-5 text-gray-600" />
+                  )}
+                  <span className="font-semibold text-gray-700">
+                     Time Remaining
+                  </span>
                </h6>
 
-               <Badge variant={isWarning ? 'destructive' : 'secondary'} className="font-mono text-lg">
+               <Badge
+                  variant={isWarning ? 'destructive' : 'secondary'}
+                  className="font-mono text-lg"
+               >
                   {formatTime(timeLeft)}
                </Badge>
             </div>
@@ -81,7 +101,10 @@ const TimerComponent = ({ endTime, onTimeUp, attempt, questionIndex }: Props) =>
             </p>
 
             {isWarning && (
-               <p className="text-destructive mt-2 text-sm">Less than 5 minutes remaining! The exam will auto-submit when time runs out.</p>
+               <p className="mt-2 text-sm text-destructive">
+                  Less than 5 minutes remaining! The exam will auto-submit when
+                  time runs out.
+               </p>
             )}
          </CardContent>
       </Card>

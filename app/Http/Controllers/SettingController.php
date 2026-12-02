@@ -2,34 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Auth\UpdateGoogleAuthSettingsRequest;
 use App\Http\Requests\FooterItemRequest;
 use App\Http\Requests\NavbarItemRequest;
 use App\Http\Requests\StoreCustomPageRequest;
 use App\Http\Requests\UpdateAuthRequest;
 use App\Http\Requests\UpdateCustomPageRequest;
+use App\Http\Requests\UpdateGoogleAnalyticsRequest;
 use App\Http\Requests\UpdateInstructorProfileRequest;
-use App\Http\Requests\UpdatePaymentGatewayRequest;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use App\Services\SettingsService;
+use App\Http\Requests\UpdateMetaPixelRequest;
 use App\Http\Requests\UpdateSmtpSettingsRequest;
 use App\Http\Requests\UpdateStorageRequest;
-use App\Http\Requests\UpdateWhatsappSettingsRequest;
 use App\Http\Requests\UpdateZoomConfigRequest;
-use App\Services\WhatsAppService;
-use App\Models\Page;
-use App\Services\InstructorService;
-use App\Services\StudentService;
-use Illuminate\Support\Facades\Auth;
-use Modules\Updater\Models\Backup;
 use App\Models\Footer;
 use App\Models\FooterItem;
 use App\Models\Navbar;
 use App\Models\NavbarItem;
-use App\Models\Setting;
-use Illuminate\Support\Facades\Log;
+use App\Services\InstructorService;
+use App\Services\SettingsService;
+use App\Services\SiteTranslationService;
+use App\Services\StudentService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class SettingController extends Controller
 {
@@ -37,7 +33,7 @@ class SettingController extends Controller
         private StudentService $studentService,
         private SettingsService $settingsService,
         private InstructorService $instructorService,
-        private WhatsAppService $whatsAppService
+        private SiteTranslationService $siteTranslationService,
     ) {}
 
     /**
@@ -46,11 +42,11 @@ class SettingController extends Controller
     public function account(Request $request)
     {
         $instructor = null;
-        if (!$request->tab || $request->tab === 'profile-update') {
+        if (! $request->tab || $request->tab === 'profile-update') {
             $instructor = $this->instructorService->getInstructorByUserId(Auth::user()->id);
         }
 
-        return Inertia::render('dashboard/settings/account', compact('instructor'));
+        return Inertia::render('dashboard/settings/account', ['instructor' => $instructor, 'tab' => $request->tab]);
     }
 
     /**
@@ -72,7 +68,25 @@ class SettingController extends Controller
     {
         $system = $this->settingsService->getSetting(['type' => 'system']);
 
-        return Inertia::render('dashboard/settings/system/index', compact('system'));
+        // Captured before the overlay below so the edit form always has the
+        // real (default-locale) source text for the translatable fields to
+        // submit back, even while a translated locale is being viewed —
+        // otherwise saving the (non-translatable) sections underneath would
+        // silently overwrite the English source with the translated copy,
+        // since system_update replaces the whole `fields` column.
+        $systemDefaultFields = $system
+            ? Arr::only($system->fields, SiteTranslationService::SYSTEM_SETTING_FIELDS)
+            : [];
+
+        // This is a page-level prop, so it shadows the already-translated
+        // `system` shared by HandleInertiaRequests — without this, the
+        // Website Information tab would silently show English regardless
+        // of the selected locale, unlike every other reader of app('system').
+        if ($system) {
+            $this->siteTranslationService->applyToSystemSettings($system);
+        }
+
+        return Inertia::render('dashboard/settings/system/index', compact('system', 'systemDefaultFields'));
     }
 
     /**
@@ -86,12 +100,49 @@ class SettingController extends Controller
     }
 
     /**
+     * Get system setting (SEO/branding) translations for a locale.
+     */
+    public function system_translations(string $locale)
+    {
+        $system = $this->settingsService->getSetting(['type' => 'system']);
+
+        return response()->json([
+            'translations' => $system
+                ? $this->siteTranslationService->getMap(SiteTranslationService::SYSTEM_SETTING, $locale)
+                : [],
+        ]);
+    }
+
+    /**
+     * Save system setting (SEO/branding) translations for a locale.
+     */
+    public function system_translations_update(Request $request, string $locale)
+    {
+        $system = $this->settingsService->getSetting(['type' => 'system']);
+
+        if (! $system) {
+            return back()->withErrors(['error' => 'System settings not found']);
+        }
+
+        $translations = $request->validate(['translations' => 'present|array'])['translations'];
+
+        foreach ($translations as &$item) {
+            $item['translatable_id'] = $system->id;
+        }
+        unset($item);
+
+        $this->siteTranslationService->saveMap(SiteTranslationService::SYSTEM_SETTING, $locale, $translations);
+
+        return back()->with('success', 'Website translations saved successfully');
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function pages(Request $request)
     {
         $home = $this->settingsService->getSetting(['type' => 'home_page']);
-        $pages = Page::with('sections')->get();
+        $pages = $this->settingsService->getAllPagesWithSections();
 
         return Inertia::render('dashboard/settings/pages/index', compact('home', 'pages'));
     }
@@ -118,25 +169,14 @@ class SettingController extends Controller
             'sub_type' => 'required|string|in:collaborative,administrative',
         ]);
 
-        $page = Page::where('type', $request->sub_type)->first();
-        $system = Setting::where('type', 'system')->first();
-        $homePage = Setting::where('type', 'home_page')->first();
-
-        $system->update(['sub_type' => $request->sub_type]);
-        $homePage->update([
-            'fields' => [
-                'page_id' => $page->id,
-                'page_name' => $page->name,
-                'page_slug' => $page->slug,
-            ],
-        ]);
+        $this->settingsService->updateSystemType($request->sub_type);
 
         return back()->with('success', 'System type has been updated successfully');
     }
 
     public function custom_pages_edit(Request $request, string $id)
     {
-        $page = Page::find($id);
+        $page = $this->settingsService->getPageById($id);
 
         return Inertia::render('dashboard/settings/pages/update', compact('page'));
     }
@@ -189,28 +229,9 @@ class SettingController extends Controller
     public function storage_update(UpdateStorageRequest $request, string $id)
     {
         $this->settingsService->storageUpdate($request->validated(), $id);
+        Artisan::call('config:clear');
 
         return back()->with('success', 'Storage settings updated successfully');
-    }
-
-    /**
-     * Display a listing of the resource.
-     */
-    public function payment(Request $request)
-    {
-        $payments = $this->settingsService->getSettings(['type' => 'payment']);
-
-        return Inertia::render('dashboard/settings/payment', compact('payments'));
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function payment_update(UpdatePaymentGatewayRequest $request, string $id)
-    {
-        $this->settingsService->paymentUpdate($request->validated(), $id);
-
-        return back()->with('success', 'Payment gateway settings updated successfully');
     }
 
     /**
@@ -264,56 +285,12 @@ class SettingController extends Controller
     {
         Artisan::call('optimize:clear');
 
-        return redirect(route('system.update.seeder'));
+        return redirect(route('system.update-seeder'));
     }
 
     /**
      * Display a listing of the resource.
      */
-    public function whatsapp(Request $request)
-    {
-        $whatsapp = $this->settingsService->getSetting(['type' => 'whatsapp']);
-
-        if (!$whatsapp) {
-            $whatsapp = Setting::create([
-                'type' => 'whatsapp',
-                'sub_type' => null,
-                'title' => 'WhatsApp Settings',
-                'fields' => [
-                    'active' => false,
-                    'provider' => 'meta',
-                    'send_mode' => 'text',
-                    'phone_number_id' => '',
-                    'access_token' => '',
-                    'api_url' => '',
-                    'template_name' => '',
-                    'template_language' => 'en',
-                    'message_template' => 'Hello {name}, this is your scheduled reminder from {app}.',
-                ],
-            ]);
-        }
-
-        return Inertia::render('dashboard/settings/whatsapp', compact('whatsapp'));
-    }
-
-    public function whatsapp_update(UpdateWhatsappSettingsRequest $request, string $id)
-    {
-        $this->settingsService->whatsappUpdate($request->validated(), $id);
-
-        return back()->with('success', 'WhatsApp settings updated successfully.');
-    }
-
-    public function whatsapp_test(Request $request)
-    {
-        $request->validate([
-            'test_phone' => ['required', 'regex:/^\+?[0-9]{10,15}$/'],
-        ]);
-
-        $result = $this->whatsAppService->sendTest($request->string('test_phone'), $request->user());
-
-        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
-    }
-
     public function live_class(Request $request)
     {
         $liveClass = $this->settingsService->getSetting(['type' => 'live_class']);
@@ -336,6 +313,46 @@ class SettingController extends Controller
     }
 
     /**
+     * Display a listing of the resource.
+     */
+    public function meta_pixel(Request $request)
+    {
+        $metaPixel = $this->settingsService->getSetting(['type' => 'meta_pixel']);
+
+        return Inertia::render('dashboard/settings/meta-pixel', compact('metaPixel'));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function meta_pixel_update(UpdateMetaPixelRequest $request, string $id)
+    {
+        $this->settingsService->metaPixelUpdate($request->validated(), $id);
+
+        return back()->with('success', 'Meta Pixel settings updated successfully.');
+    }
+
+    /**
+     * Display a listing of the resource.
+     */
+    public function google_analytics(Request $request)
+    {
+        $googleAnalytics = $this->settingsService->getSetting(['type' => 'google_analytics']);
+
+        return Inertia::render('dashboard/settings/google-analytics', compact('googleAnalytics'));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function google_analytics_update(UpdateGoogleAnalyticsRequest $request, string $id)
+    {
+        $this->settingsService->googleAnalyticsUpdate($request->validated(), $id);
+
+        return back()->with('success', 'Google Analytics settings updated successfully.');
+    }
+
+    /**
      * Store a new navbar item.
      */
     public function navbar_items_store(NavbarItemRequest $request, Navbar $navbar)
@@ -345,7 +362,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Navbar item created successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to create navbar item: ' . $e->getMessage());
+            return back()->with('error', 'Failed to create navbar item: '.$e->getMessage());
         }
     }
 
@@ -359,7 +376,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Navbar item updated successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to update navbar item: ' . $e->getMessage());
+            return back()->with('error', 'Failed to update navbar item: '.$e->getMessage());
         }
     }
 
@@ -373,7 +390,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Navbar item deleted successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to delete navbar item: ' . $e->getMessage());
+            return back()->with('error', 'Failed to delete navbar item: '.$e->getMessage());
         }
     }
 
@@ -387,7 +404,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Navbar items reordered successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to reorder navbar items: ' . $e->getMessage());
+            return back()->with('error', 'Failed to reorder navbar items: '.$e->getMessage());
         }
     }
 
@@ -401,7 +418,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Footer item created successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to create footer item: ' . $e->getMessage());
+            return back()->with('error', 'Failed to create footer item: '.$e->getMessage());
         }
     }
 
@@ -415,7 +432,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Footer item updated successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to update footer item: ' . $e->getMessage());
+            return back()->with('error', 'Failed to update footer item: '.$e->getMessage());
         }
     }
 
@@ -429,7 +446,7 @@ class SettingController extends Controller
 
             return back()->with('success', 'Footer item deleted successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to delete footer item: ' . $e->getMessage());
+            return back()->with('error', 'Failed to delete footer item: '.$e->getMessage());
         }
     }
 
@@ -443,7 +460,51 @@ class SettingController extends Controller
 
             return back()->with('success', 'Footer items reordered successfully');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to reorder footer items: ' . $e->getMessage());
+            return back()->with('error', 'Failed to reorder footer items: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Get navbar item translations for a locale.
+     */
+    public function navbar_translations(string $locale)
+    {
+        return response()->json([
+            'translations' => $this->siteTranslationService->getMap(SiteTranslationService::NAVBAR_ITEM, $locale),
+        ]);
+    }
+
+    /**
+     * Save navbar item translations for a locale.
+     */
+    public function navbar_translations_update(Request $request, string $locale)
+    {
+        $translations = $request->validate(['translations' => 'present|array'])['translations'];
+
+        $this->siteTranslationService->saveMap(SiteTranslationService::NAVBAR_ITEM, $locale, $translations);
+
+        return back()->with('success', 'Navbar translations saved successfully');
+    }
+
+    /**
+     * Get footer item translations for a locale.
+     */
+    public function footer_translations(string $locale)
+    {
+        return response()->json([
+            'translations' => $this->siteTranslationService->getMap(SiteTranslationService::FOOTER_ITEM, $locale),
+        ]);
+    }
+
+    /**
+     * Save footer item translations for a locale.
+     */
+    public function footer_translations_update(Request $request, string $locale)
+    {
+        $translations = $request->validate(['translations' => 'present|array'])['translations'];
+
+        $this->siteTranslationService->saveMap(SiteTranslationService::FOOTER_ITEM, $locale, $translations);
+
+        return back()->with('success', 'Footer translations saved successfully');
     }
 }

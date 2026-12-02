@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\JobCircularRequest;
 use App\Models\JobCircular;
 use App\Services\JobCircularService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Http\RedirectResponse;
 
 class JobCircularController extends Controller
 {
@@ -21,11 +21,12 @@ class JobCircularController extends Controller
      */
     public function index(Request $request): Response
     {
-        $statistics = $this->jobCircularService->getStatistics();
-        $jobCirculars = $this->jobCircularService->getJobCirculars($request->all());
+        $jobCirculars = $this->jobCircularService->getJobCirculars(array_merge($request->all(), [
+            'paginate' => true,
+            'select' => 'id,uuid,title,status,location,job_type,work_type,experience_level,positions_available,application_deadline',
+        ]));
 
         return Inertia::render('dashboard/job-circulars/index', [
-            'statistics' => $statistics,
             'jobCirculars' => $jobCirculars,
             'jobTypes' => JobCircular::getJobTypes(),
             'workTypes' => JobCircular::getWorkTypes(),
@@ -39,7 +40,7 @@ class JobCircularController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('dashboard/job-circulars/create', [
+        return Inertia::render('dashboard/job-circulars/create-edit', [
             'jobTypes' => JobCircular::getJobTypes(),
             'workTypes' => JobCircular::getWorkTypes(),
             'experienceLevels' => JobCircular::getExperienceLevels(),
@@ -61,7 +62,7 @@ class JobCircularController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Failed to create job circular: ' . $e->getMessage());
+                ->with('error', 'Failed to create job circular: '.$e->getMessage());
         }
     }
 
@@ -80,7 +81,7 @@ class JobCircularController extends Controller
      */
     public function edit(JobCircular $jobCircular): Response
     {
-        return Inertia::render('dashboard/job-circulars/edit', [
+        return Inertia::render('dashboard/job-circulars/create-edit', [
             'jobCircular' => $jobCircular,
             'jobTypes' => JobCircular::getJobTypes(),
             'workTypes' => JobCircular::getWorkTypes(),
@@ -103,7 +104,7 @@ class JobCircularController extends Controller
         } catch (\Exception $e) {
             return back()
                 ->withInput()
-                ->with('error', 'Failed to update job circular: ' . $e->getMessage());
+                ->with('error', 'Failed to update job circular: '.$e->getMessage());
         }
     }
 
@@ -120,7 +121,7 @@ class JobCircularController extends Controller
                 ->with('success', 'Job circular deleted successfully.');
         } catch (\Exception $e) {
             return back()
-                ->with('error', 'Failed to delete job circular: ' . $e->getMessage());
+                ->with('error', 'Failed to delete job circular: '.$e->getMessage());
         }
     }
 
@@ -138,7 +139,7 @@ class JobCircularController extends Controller
                 ->with('success', "Job circular {$statusMessage} successfully.");
         } catch (\Exception $e) {
             return back()
-                ->with('error', 'Failed to toggle job status: ' . $e->getMessage());
+                ->with('error', 'Failed to toggle job status: '.$e->getMessage());
         }
     }
 }

@@ -1,1 +1,2 @@
-export const safeQuestion = (answer: ExamAttemptAnswer) => answer.exam_question ?? ({} as ExamQuestion);
+export const safeQuestion = (answer: ExamAttemptAnswer) =>
+   answer.exam_question ?? ({} as ExamQuestion);

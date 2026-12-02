@@ -14,11 +14,13 @@ class FooterSeeder extends Seeder
     public function run(): void
     {
         // Create footer
-        $footer = Footer::create([
-            'active' => true,
-            'slug' => 'footer_1',
-            'title' => 'Footer 1',
-        ]);
+        $footer = Footer::firstOrCreate(
+            ['slug' => 'footer_1'],
+            [
+                'active' => true,
+                'title' => 'Footer 1',
+            ]
+        );
 
         // Create footer items
         $footerItems = [
@@ -85,10 +87,13 @@ class FooterSeeder extends Seeder
         ];
 
         foreach ($footerItems as $itemData) {
-            FooterItem::create([
-                'footer_id' => $footer->id,
-                ...$itemData,
-            ]);
+            FooterItem::firstOrCreate(
+                [
+                    'footer_id' => $footer->id,
+                    'slug' => $itemData['slug'],
+                ],
+                $itemData
+            );
         }
     }
 }

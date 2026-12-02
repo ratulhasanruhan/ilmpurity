@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +19,7 @@ class JobCircularRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array|string>
+     * @return array<string, ValidationRule|array|string>
      */
     public function rules(): array
     {
@@ -53,8 +54,6 @@ class JobCircularRequest extends FormRequest
 
     /**
      * Get custom messages for validator errors.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -95,8 +94,6 @@ class JobCircularRequest extends FormRequest
 
     /**
      * Get custom attributes for validator errors.
-     *
-     * @return array
      */
     public function attributes(): array
     {
@@ -136,7 +133,7 @@ class JobCircularRequest extends FormRequest
         if ($this->has('skills_required') && is_array($this->input('skills_required'))) {
             $this->merge([
                 'skills_required' => array_filter($this->input('skills_required'), function ($skill) {
-                    return !empty(trim($skill));
+                    return ! empty(trim($skill));
                 }),
             ]);
         }

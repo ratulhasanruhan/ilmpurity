@@ -5,49 +5,57 @@ namespace App\Services;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use App\Models\Course\Course;
-use App\Models\Course\CourseEnrollment;
-use App\Models\Course\SectionLesson;
-use App\Models\PaymentHistory;
-use App\Models\PayoutHistory;
-
+use Modules\Billing\Models\PaymentHistory;
+use Modules\Billing\Models\PayoutHistory;
+use Modules\Course\Models\Course;
+use Modules\Course\Models\CourseEnrollment;
+use Modules\Course\Models\SectionLesson;
 
 class DashboardService extends MediaService
 {
     public function getDashboard(User $user, $currentYear)
     {
-        $isInstructor = $user->role === 'instructor' ? true : false;
+        $isAdmin = $user->role === 'admin';
+        $isInstructor = $user->role === 'instructor';
 
-        $courses_ids = Course::query()
+        // Fetch only IDs — no need for full model hydration
+        $courses_ids = Course::withoutGlobalScopes()
+            ->select('id')
             ->when($isInstructor && $user->instructor_id, function ($query) use ($user) {
                 return $query->where('instructor_id', $user->instructor_id);
             })
-            ->get()
             ->pluck('id')
             ->toArray();
 
-        // Basic statistics
+        // Basic statistics — courses count comes free from the IDs array
         $statistics = [
-            'courses' => Course::whereIn('id', $courses_ids)->count(),
-            'lessons' =>  SectionLesson::whereIn('course_id', $courses_ids)->count(),
-            'enrollments' =>  CourseEnrollment::whereIn('course_id', $courses_ids)->count(),
-            'students' =>  CourseEnrollment::whereIn('course_id', $courses_ids)->distinct('user_id')->count('user_id'),
-            'instructors' => User::where('role', 'instructor')->count(),
+            'courses' => count($courses_ids),
+            'lessons' => SectionLesson::whereIn('course_id', $courses_ids)->count(),
+            'enrollments' => CourseEnrollment::whereIn('course_id', $courses_ids)->count(),
+            'students' => CourseEnrollment::whereIn('course_id', $courses_ids)->distinct('user_id')->count('user_id'),
+            'instructors' => $isAdmin ? User::instructors()->count() : 0,
         ];
 
+        // Whitelist the revenue column to prevent SQL injection from $user->role
+        $revenueColumn = match ($user->role) {
+            'admin' => 'admin_revenue',
+            'instructor' => 'instructor_revenue',
+            default => 'platform_revenue',
+        };
+
         // Revenue for current year (monthly breakdown)
+        // groupByRaw is used instead of groupBy('month') to avoid ONLY_FULL_GROUP_BY
+        // strict mode failures on shared hosting MySQL servers.
         $yearlyRevenue = PaymentHistory::query()
-            ->selectRaw('MONTH(created_at) as month, SUM(' . $user->role . '_revenue) as revenue')
+            ->selectRaw("MONTH(created_at) as month, SUM({$revenueColumn}) as revenue")
             ->whereYear('created_at', $currentYear)
             ->where('purchase_type', Course::class)
             ->whereIn('purchase_id', $courses_ids)
-            ->groupBy('month')
-            ->orderBy('month')
+            ->groupByRaw('MONTH(created_at)')
+            ->orderByRaw('MONTH(created_at)')
             ->get()
             ->keyBy('month')
-            ->map(function ($item) {
-                return $item->revenue;
-            })
+            ->map(fn ($item) => $item->revenue)
             ->toArray();
 
         // Fill in missing months with zero revenue
@@ -60,11 +68,10 @@ class DashboardService extends MediaService
         // Course status distribution
         $courseStatusDistribution = $this->getCourseStatusDistribution($courses_ids);
 
-        // Pending withdrawal requests
-        $pendingWithdrawals = PayoutHistory::with('user')
-            ->when($isInstructor, function ($query) use ($user) {
-                return $query->where('user_id', $user->id);
-            })
+        // Pending withdrawal requests — only columns the UI renders
+        $pendingWithdrawals = PayoutHistory::with(['user:id,name,email,photo'])
+            ->select('id', 'user_id', 'amount', 'status', 'payout_method', 'created_at', 'updated_at')
+            ->when($isInstructor, fn ($q) => $q->where('user_id', $user->id))
             ->where('status', 'pending')
             ->orderBy('created_at', 'desc')
             ->limit(5)
@@ -80,7 +87,8 @@ class DashboardService extends MediaService
 
     public function getCourseStatusDistribution($courses_ids)
     {
-        $distribution = Course::select('status', DB::raw('count(*) as count'))
+        $distribution = Course::withoutGlobalScopes()
+            ->select('status', DB::raw('count(*) as count'))
             ->whereIn('id', $courses_ids)
             ->groupBy('status')
             ->get()
@@ -116,7 +124,7 @@ class DashboardService extends MediaService
         // Ensure all status types are included
         $allStatuses = ['Approved', 'Upcoming', 'Pending', 'Private', 'Draft'];
         foreach ($allStatuses as $status) {
-            if (!isset($distribution[$status])) {
+            if (! isset($distribution[$status])) {
                 $distribution[$status] = 0;
             }
         }

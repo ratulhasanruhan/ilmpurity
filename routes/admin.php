@@ -1,18 +1,13 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\InstructorController;
-use App\Http\Controllers\SettingController;
-use App\Http\Controllers\Course\CategoryChildController;
-use App\Http\Controllers\Course\CourseCategoryController;
-use App\Http\Controllers\Course\CourseController;
-use App\Http\Controllers\Course\CourseCouponController;
-use App\Http\Controllers\Course\CourseEnrollmentController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\JobCircularController;
 use App\Http\Controllers\NewsletterController;
-use App\Http\Controllers\PayoutController;
+use App\Http\Controllers\PluginController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UsersController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,89 +24,81 @@ Route::prefix('dashboard')->group(function () {
     // users
     Route::resource('users', UsersController::class)->only(['index', 'update']);
 
-    // Category
-    Route::resource('courses/categories', CourseCategoryController::class)->only(['index', 'store', 'destroy'])->names('categories');
-    Route::post('courses/categories/update/{category}', [CourseCategoryController::class, 'update'])->name('categories.update');
-    Route::post('courses/categories/sort', [CourseCategoryController::class, 'sort'])->name('categories.sort');
-    Route::resource('courses/category-child', CategoryChildController::class)->only(['store', 'update', 'destroy'])->names('category-child');
-    Route::post('courses/category-child/sort', [CategoryChildController::class, 'sort'])->name('category-child.sort');
-
-    // course
-    Route::delete('courses/{id}', [CourseController::class, 'destroy'])->name('courses.destroy');
-
-    // exam coupon
-    Route::resource('courses/course/coupons', CourseCouponController::class)->only(['index', 'store', 'update', 'destroy'])->names('course-coupons');
-
     // instructor
-    Route::middleware('checkCourseCreation')->group(function () {
+    Route::middleware('collaborative')->group(function () {
         Route::get('instructors/applications', [InstructorController::class, 'applications'])->name('instructors.applications');
-        Route::put('instructors/status/{id}', [InstructorController::class, 'status'])->name('instructors.status')->middleware('smtpConfig', 'checkSmtp');
+        Route::put('instructors/status/{id}', [InstructorController::class, 'status'])->name('instructors.status')->middleware('smtpConfig');
         Route::resource('instructors', InstructorController::class)->except(['show', 'update']);
     });
 
-    // course enrolment
-    Route::resource('enrollments', CourseEnrollmentController::class)->only(['create', 'destroy']);
-
     // notification
     Route::resource('newsletters', NewsletterController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::post('newsletters/send', [NewsletterController::class, 'newsletter_send'])->name('newsletters.send')->middleware('smtpConfig', 'checkSmtp');
-
-    // payout
-    Route::middleware('checkCourseCreation')->prefix('payouts')->group(function () {
-        Route::get('request', [PayoutController::class, 'request_index'])->name('payouts.request.index');
-        Route::get('history', [PayoutController::class, 'history_index'])->name('payouts.history.index');
-    });
+    Route::post('newsletters/send', [NewsletterController::class, 'newsletter_send'])->name('newsletters.send')->middleware('smtpConfig');
 
     // job circulars
     Route::resource('job-circulars', JobCircularController::class)->except(['show']);
     Route::put('job-circulars/{job_circular}/toggle-status', [JobCircularController::class, 'toggleStatus'])->name('job-circulars.toggle-status');
 
     // settings
-    Route::controller(SettingController::class)->group(function () {
-        Route::get('settings/auth0', 'auth0')->name('settings.auth0');
-        Route::post('settings/auth0/{id}', 'auth0_update')->name('settings.auth0.update');
+    Route::controller(SettingController::class)->prefix('settings')->group(function () {
+        Route::get('auth0', 'auth0')->name('auth0.index');
+        Route::post('auth0/{id}', 'auth0_update')->name('auth0.update');
 
-        Route::get('settings/system', 'system')->name('settings.system');
-        Route::post('settings/system/{id}', 'system_update')->name('settings.system.update');
+        Route::get('system', 'system')->name('system.index');
+        Route::post('system/{id}', 'system_update')->name('system.update');
+        Route::get('system/translations/{locale}', 'system_translations')->name('system.translations');
+        Route::put('system/translations/{locale}', 'system_translations_update')->name('system.translations.update');
 
-        Route::get('settings/pages', 'pages')->name('settings.pages');
-        Route::post('settings/home-page/{id}', 'home_pages_update')->name('settings.home-page.update');
-        Route::post('settings/system-type', 'system_type_update')->name('settings.system-type.update');
+        Route::get('pages', 'pages')->name('pages.index');
+        Route::post('home-page/{id}', 'home_pages_update')->name('home-page.update');
+        Route::post('system-type', 'system_type_update')->name('system-type.update');
 
-        Route::get('settings/custom-page/{id}', 'custom_pages_edit')->name('settings.custom-page.edit');
-        Route::post('settings/custom-page', 'custom_pages_store')->name('settings.custom-page.store');
-        Route::put('settings/custom-page/{id}', 'custom_pages_update')->name('settings.custom-page.update');
-        Route::delete('settings/custom-page/{id}', 'custom_pages_destroy')->name('settings.custom-page.destroy');
+        Route::get('custom-page/{id}', 'custom_pages_edit')->name('custom-page.edit');
+        Route::post('custom-page', 'custom_pages_store')->name('custom-page.store');
+        Route::put('custom-page/{id}', 'custom_pages_update')->name('custom-page.update');
+        Route::delete('custom-page/{id}', 'custom_pages_destroy')->name('custom-page.destroy');
 
-        Route::get('settings/storage', 'storage')->name('settings.storage');
-        Route::post('settings/storage/{id}', 'storage_update')->name('settings.storage.update');
+        Route::get('storage', 'storage')->name('storage.index');
+        Route::post('storage/{id}', 'storage_update')->name('storage.update');
 
-        Route::get('settings/payment', 'payment')->name('settings.payment');
-        Route::post('settings/payment/{id}', 'payment_update')->name('settings.payment.update');
+        Route::get('smtp', 'smtp')->name('smtp.index');
+        Route::post('smtp/{id}', 'smtp_update')->name('smtp.update');
 
-        Route::get('settings/smtp', 'smtp')->name('settings.smtp');
-        Route::post('settings/smtp/{id}', 'smtp_update')->name('settings.smtp.update');
+        Route::get('maintenance', 'maintenance')->name('maintenance.index');
 
-        Route::get('settings/whatsapp', 'whatsapp')->name('settings.whatsapp');
-        Route::post('settings/whatsapp/{id}', 'whatsapp_update')->name('settings.whatsapp.update');
-        Route::post('settings/whatsapp-test', 'whatsapp_test')->name('settings.whatsapp.test');
+        Route::get('live-class', 'live_class')->name('live-class.index');
+        Route::post('live-class/{id}', 'live_class_update')->name('live-class.update');
 
-        Route::get('settings/maintenance', 'maintenance')->name('settings.maintenance');
+        Route::get('meta-pixel', 'meta_pixel')->name('meta-pixel.index');
+        Route::post('meta-pixel/{id}', 'meta_pixel_update')->name('meta-pixel.update');
 
-        Route::get('settings/live-class', 'live_class')->name('settings.live-class');
-        Route::post('settings/live-class/{id}', 'live_class_update')->name('settings.live-class.update');
+        Route::get('google-analytics', 'google_analytics')->name('google-analytics.index');
+        Route::post('google-analytics/{id}', 'google_analytics_update')->name('google-analytics.update');
+
+        // plugins
+        Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
+        Route::post('plugins', [PluginController::class, 'store'])->name('plugins.store');
+        Route::put('plugins/{module}/toggle', [PluginController::class, 'toggle'])->name('plugins.toggle');
+        Route::put('plugins/core/{module}/toggle', [PluginController::class, 'toggleCore'])->name('plugins.core.toggle');
+        Route::post('plugins/{module}/seeder', [PluginController::class, 'seeder'])->name('plugins.seeder');
 
         // Navbar management routes
-        Route::post('settings/navbar/{navbar}/items', 'navbar_items_store')->name('settings.navbar.items.store');
-        Route::put('settings/navbar-items/{item}', 'navbar_items_update')->name('settings.navbar.items.update');
-        Route::delete('settings/navbar-items/{item}', 'navbar_items_destroy')->name('settings.navbar.items.destroy');
-        Route::post('settings/navbar-items/reorder', 'navbar_items_reorder')->name('settings.navbar.items.reorder');
+        Route::post('navbar/{navbar}/items', 'navbar_items_store')->name('navbar.items.store');
+        Route::put('navbar-items/{item}', 'navbar_items_update')->name('navbar.items.update');
+        Route::delete('navbar-items/{item}', 'navbar_items_destroy')->name('navbar.items.destroy');
+        Route::post('navbar-items/reorder', 'navbar_items_reorder')->name('navbar.items.reorder');
 
         // Footer management routes
-        Route::post('settings/footer/{footer}/items', 'footer_items_store')->name('settings.footer.items.store');
-        Route::put('settings/footer-items/{item}', 'footer_items_update')->name('settings.footer.items.update');
-        Route::delete('settings/footer-items/{item}', 'footer_items_destroy')->name('settings.footer.items.destroy');
-        Route::post('settings/footer-items/reorder', 'footer_items_reorder')->name('settings.footer.items.reorder');
+        Route::post('footer/{footer}/items', 'footer_items_store')->name('footer.items.store');
+        Route::put('footer-items/{item}', 'footer_items_update')->name('footer.items.update');
+        Route::delete('footer-items/{item}', 'footer_items_destroy')->name('footer.items.destroy');
+        Route::post('footer-items/reorder', 'footer_items_reorder')->name('footer.items.reorder');
+
+        // Navbar/footer translation routes
+        Route::get('navbar/translations/{locale}', 'navbar_translations')->name('navbar.translations');
+        Route::put('navbar/translations/{locale}', 'navbar_translations_update')->name('navbar.translations.update');
+        Route::get('footer/translations/{locale}', 'footer_translations')->name('footer.translations');
+        Route::put('footer/translations/{locale}', 'footer_translations_update')->name('footer.translations.update');
     });
 
     // customize home page sections
@@ -120,5 +107,3 @@ Route::prefix('dashboard')->group(function () {
         Route::post('update/{id}', 'update_section')->name('page.section.update');
     });
 });
-
-Route::get('/demo/{slug}', [HomeController::class, 'demo'])->name('home.demo');

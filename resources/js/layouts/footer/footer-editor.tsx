@@ -1,158 +1,184 @@
+import { Form, useForm, router } from '@inertiajs/react';
+import {
+   ArrowUpDown,
+   AtSign,
+   Copyright,
+   CreditCard,
+   Edit,
+   Globe,
+   Image,
+   Link2,
+   List,
+   MessageCircle,
+   Plus,
+   Share2,
+   Trash2,
+   X,
+} from 'lucide-react';
+import { useState } from 'react';
 import DataSortModal from '@/components/data-sort-modal';
 import DeleteModal from '@/components/inertia/delete-modal';
 import Switch from '@/components/switch';
 import Tabs from '@/components/tabs';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+   Dialog,
+   DialogContent,
+   DialogDescription,
+   DialogFooter,
+   DialogHeader,
+   DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { router, useForm } from '@inertiajs/react';
 import {
-   ArrowUpDown,
-   Copyright,
-   CreditCard,
-   Edit,
-   Facebook,
-   Github,
-   Instagram,
-   Linkedin,
-   List,
-   Plus,
-   Share2,
-   Trash2,
-   Twitter,
-   X,
-   Youtube,
-} from 'lucide-react';
-import React, { useState } from 'react';
+   Select,
+   SelectContent,
+   SelectItem,
+   SelectTrigger,
+   SelectValue,
+} from '@/components/ui/select';
+import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import footerItems from '@/routes/footer/items';
 
-interface FooterItemForm {
+interface FooterItemFormState {
    type: string;
-   slug: string;
-   title: string;
-   active: boolean;
    items: any[];
    sort: number;
-   [key: string]: any;
+   active: boolean;
 }
 
 const FooterEditor = ({ footer }: { footer: Footer }) => {
-   const footerItems = footer.footer_items;
+   const footerItemsList = footer.footer_items;
    const [activeType, setActiveType] = useState<string>('list');
    const [editingItem, setEditingItem] = useState<FooterItem | null>(null);
    const [isFormOpen, setIsFormOpen] = useState(false);
+   const [formKey, setFormKey] = useState(0);
 
-   const { data, setData, post, put, processing } = useForm<FooterItemForm>({
+   const { data, setData } = useForm<FooterItemFormState>({
       type: 'list',
-      slug: '',
-      title: '',
       items: [],
-      active: true,
       sort: 0,
+      active: true,
    });
 
    // Filter items by type
-   const filteredItems = footerItems.filter((item) => item.type === activeType);
+   const filteredItems = footerItemsList.filter(
+      (item) => item.type === activeType,
+   );
 
    const openCreateForm = (type: string) => {
       setEditingItem(null);
+      setFormKey((k) => k + 1);
       setData({
          type,
-         slug: '',
-         title: '',
          items: [],
+         sort: Math.max(...footerItemsList.map((item) => item.sort), 0) + 1,
          active: true,
-         sort: Math.max(...footerItems.map((item) => item.sort), 0) + 1,
       });
       setIsFormOpen(true);
    };
 
    const openEditForm = (item: FooterItem) => {
       setEditingItem(item);
+      setFormKey((k) => k + 1);
       setData({
          type: item.type,
-         slug: item.slug,
-         title: item.title,
-         active: item.active,
          items: Array.isArray(item.items) ? item.items : [],
          sort: item.sort,
+         active: item.active,
       });
       setIsFormOpen(true);
    };
 
-   const handleSubmit = (e: React.FormEvent) => {
-      e.preventDefault();
-
-      if (editingItem) {
-         // Update existing item
-         put(`/dashboard/settings/footer-items/${editingItem.id}`, {
-            onSuccess: () => {
-               setIsFormOpen(false);
-               router.reload({ only: ['footer'] });
-            },
-         });
-      } else {
-         // Create new item
-         post(`/dashboard/settings/footer/${footer.id}/items`, {
-            onSuccess: () => {
-               setIsFormOpen(false);
-               router.reload({ only: ['footer'] });
-            },
-         });
-      }
-   };
-
    // Helper functions for different item types
    const addListItem = () => {
-      setData((prev) => ({ ...prev, items: [...prev.items, { title: '', url: '' }] }));
+      setData('items', [...data.items, { title: '', url: '' }]);
    };
 
-   const updateListItem = (index: number, field: 'title' | 'url', value: string) => {
+   const updateListItem = (
+      index: number,
+      field: 'title' | 'url',
+      value: string,
+   ) => {
       const updatedItems = [...data.items];
       updatedItems[index] = { ...updatedItems[index], [field]: value };
-      setData((prev) => ({ ...prev, items: updatedItems }));
+      setData('items', updatedItems);
    };
 
    const removeListItem = (index: number) => {
-      const updatedItems = data.items.filter((_: any, i: number) => i !== index);
-      setData((prev) => ({ ...prev, items: updatedItems }));
+      setData(
+         'items',
+         data.items.filter((_: any, i: number) => i !== index),
+      );
    };
 
    const addSocialMediaItem = () => {
-      setData((prev) => ({ ...prev, items: [...prev.items, { title: '', url: '', icon: 'facebook' }] }));
+      setData('items', [
+         ...data.items,
+         { title: '', url: '', icon: 'facebook' },
+      ]);
    };
 
-   const updateSocialMediaItem = (index: number, field: 'title' | 'url' | 'icon', value: string) => {
+   const updateSocialMediaItem = (
+      index: number,
+      field: 'title' | 'url' | 'icon',
+      value: string,
+   ) => {
       const updatedItems = [...data.items];
       updatedItems[index] = { ...updatedItems[index], [field]: value };
-      setData((prev) => ({ ...prev, items: updatedItems }));
+      setData('items', updatedItems);
    };
 
    const addPaymentMethodItem = () => {
-      setData((prev) => ({ ...prev, items: [...prev.items, { image: '' }] }));
+      setData('items', [...data.items, { image: '' }]);
    };
 
    const updatePaymentMethodItem = (index: number, value: string) => {
       const updatedItems = [...data.items];
       updatedItems[index] = { image: value };
-      setData((prev) => ({ ...prev, items: updatedItems }));
+      setData('items', updatedItems);
    };
 
    const removeDynamicItem = (index: number) => {
-      const updatedItems = data.items.filter((_: any, i: number) => i !== index);
-      setData((prev) => ({ ...prev, items: updatedItems }));
+      setData(
+         'items',
+         data.items.filter((_: any, i: number) => i !== index),
+      );
    };
 
    const socialMediaIcons = [
-      { value: 'facebook', label: 'Facebook', icon: <Facebook className="h-4 w-4" /> },
-      { value: 'twitter', label: 'Twitter', icon: <Twitter className="h-4 w-4" /> },
-      { value: 'instagram', label: 'Instagram', icon: <Instagram className="h-4 w-4" /> },
-      { value: 'linkedin', label: 'LinkedIn', icon: <Linkedin className="h-4 w-4" /> },
-      { value: 'github', label: 'GitHub', icon: <Github className="h-4 w-4" /> },
-      { value: 'youtube', label: 'YouTube', icon: <Youtube className="h-4 w-4" /> },
+      {
+         value: 'facebook',
+         label: 'Facebook',
+         icon: <Globe className="h-4 w-4" />,
+      },
+      {
+         value: 'twitter',
+         label: 'Twitter',
+         icon: <MessageCircle className="h-4 w-4" />,
+      },
+      {
+         value: 'instagram',
+         label: 'Instagram',
+         icon: <Image className="h-4 w-4" />,
+      },
+      {
+         value: 'linkedin',
+         label: 'LinkedIn',
+         icon: <Link2 className="h-4 w-4" />,
+      },
+      {
+         value: 'github',
+         label: 'GitHub',
+         icon: <AtSign className="h-4 w-4" />,
+      },
+      {
+         value: 'youtube',
+         label: 'YouTube',
+         icon: <Globe className="h-4 w-4" />,
+      },
    ];
 
    return (
@@ -161,21 +187,56 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
          <Tabs value={activeType} onValueChange={setActiveType}>
             <div className="mb-6 flex flex-col justify-between gap-6 md:flex-row md:items-center">
                <TabsList className="grid h-auto grid-cols-2 sm:h-10 sm:grid-cols-4">
-                  <TabsTrigger value="list" className="flex h-8 cursor-pointer items-center gap-2">
+                  <TabsTrigger
+                     value="list"
+                     className="flex h-8 cursor-pointer items-center gap-2"
+                  >
                      <List className="h-4 w-4" />
-                     List ({footerItems.filter((item) => item.type === 'list').length})
+                     List (
+                     {
+                        footerItemsList.filter((item) => item.type === 'list')
+                           .length
+                     }
+                     )
                   </TabsTrigger>
-                  <TabsTrigger value="social_media" className="flex h-8 cursor-pointer items-center gap-2">
+                  <TabsTrigger
+                     value="social_media"
+                     className="flex h-8 cursor-pointer items-center gap-2"
+                  >
                      <Share2 className="h-4 w-4" />
-                     Social ({footerItems.filter((item) => item.type === 'social_media').length})
+                     Social (
+                     {
+                        footerItemsList.filter(
+                           (item) => item.type === 'social_media',
+                        ).length
+                     }
+                     )
                   </TabsTrigger>
-                  <TabsTrigger value="payment_methods" className="flex h-8 cursor-pointer items-center gap-2">
+                  <TabsTrigger
+                     value="payment_methods"
+                     className="flex h-8 cursor-pointer items-center gap-2"
+                  >
                      <CreditCard className="h-4 w-4" />
-                     Payment ({footerItems.filter((item) => item.type === 'payment_methods').length})
+                     Payment (
+                     {
+                        footerItemsList.filter(
+                           (item) => item.type === 'payment_methods',
+                        ).length
+                     }
+                     )
                   </TabsTrigger>
-                  <TabsTrigger value="copyright" className="flex h-8 cursor-pointer items-center gap-2">
+                  <TabsTrigger
+                     value="copyright"
+                     className="flex h-8 cursor-pointer items-center gap-2"
+                  >
                      <Copyright className="h-4 w-4" />
-                     Copyright ({footerItems.filter((item) => item.type === 'copyright').length})
+                     Copyright (
+                     {
+                        footerItemsList.filter(
+                           (item) => item.type === 'copyright',
+                        ).length
+                     }
+                     )
                   </TabsTrigger>
                </TabsList>
 
@@ -184,18 +245,24 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                      title="Footer Items"
                      data={filteredItems}
                      handler={
-                        <Button variant="outline" className="flex items-center gap-2">
+                        <Button
+                           variant="outline"
+                           className="flex items-center gap-2"
+                        >
                            <ArrowUpDown className="h-4 w-4" />
                            Reorder
                         </Button>
                      }
                      onOrderChange={(newOrder, setOpen) => {
                         router.post(
-                           route('settings.footer.items.reorder'),
+                           footerItems.reorder(),
                            {
                               sortedData: newOrder,
                            },
-                           { preserveScroll: true, onSuccess: () => setOpen && setOpen(false) },
+                           {
+                              preserveScroll: true,
+                              onSuccess: () => setOpen && setOpen(false),
+                           },
                         );
                      }}
                      renderContent={(item) => (
@@ -203,15 +270,20 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                            <p>{item.title}</p>
 
                            <div className="flex items-center space-x-2">
-                              <Label htmlFor="active">Active</Label>
+                              <Label htmlFor="active" className="mb-0">
+                                 Active
+                              </Label>
                               <Switch
                                  id="active"
                                  defaultChecked={item.active}
                                  onCheckedChange={(checked) => {
-                                    router.put(`/dashboard/settings/navbar-items/${item.id}`, {
-                                       ...(item as any),
-                                       active: checked,
-                                    });
+                                    router.put(
+                                       `/dashboard/settings/navbar-items/${item.id}`,
+                                       {
+                                          ...(item as any),
+                                          active: checked,
+                                       },
+                                    );
                                  }}
                               />
                            </div>
@@ -219,9 +291,15 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                      )}
                   />
 
-                  <Button onClick={() => openCreateForm(activeType)} className="flex items-center gap-2">
+                  <Button
+                     onClick={() => openCreateForm(activeType)}
+                     className="flex items-center gap-2"
+                  >
                      <Plus className="h-4 w-4" />
-                     Add <span className="capitalize">{activeType.replace('_', ' ')}</span>
+                     Add{' '}
+                     <span className="capitalize">
+                        {activeType.replace('_', ' ')}
+                     </span>
                   </Button>
                </div>
             </div>
@@ -231,24 +309,36 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                {filteredItems.length > 0 ? (
                   <div className="space-y-4">
                      {filteredItems.map((item) => (
-                        <div key={item.id} className="bg-muted rounded-lg p-3">
+                        <div key={item.id} className="rounded-lg bg-muted p-3">
                            <div className="flex items-center gap-3">
                               <List className="h-4 w-4" />
                               <div className="flex-1">
                                  <div className="font-medium">{item.title}</div>
-                                 <div className="text-muted-foreground text-sm">
-                                    {item.items && Array.isArray(item.items) ? `${item.items.length} items` : '0 items'}
+                                 <div className="text-sm text-muted-foreground">
+                                    {item.items && Array.isArray(item.items)
+                                       ? `${item.items.length} items`
+                                       : '0 items'}
                                  </div>
                               </div>
                               <div className="flex gap-2">
-                                 <Button variant="secondary" size="icon" className="h-8 w-8" onClick={() => openEditForm(item)}>
+                                 <Button
+                                    variant="secondary"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => openEditForm(item)}
+                                 >
                                     <Edit className="h-3 w-3" />
                                  </Button>
                                  <DeleteModal
-                                    routePath={route('settings.footer.items.destroy', item.id)}
+                                    routePath={footerItems.destroy.url(
+                                       Number(item.id),
+                                    )}
                                     actionComponent={
-                                       <Button variant="ghost" className="bg-destructive/8 hover:bg-destructive/6 h-8 w-8">
-                                          <Trash2 className="text-destructive h-3 w-3" />
+                                       <Button
+                                          variant="ghost"
+                                          className="h-8 w-8 bg-destructive/8 hover:bg-destructive/6"
+                                       >
+                                          <Trash2 className="h-3 w-3 text-destructive" />
                                        </Button>
                                     }
                                  />
@@ -256,20 +346,31 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                            </div>
                            {item.items && Array.isArray(item.items) && (
                               <div className="mt-2 ml-8 space-y-1">
-                                 {(item.items as any[]).map((subItem: any, idx: number) => (
-                                    <div key={idx} className="text-muted-foreground flex items-center gap-2 text-sm">
-                                       <span>•</span>
-                                       <span>{subItem.title}</span>
-                                       {subItem.url && <span className="text-muted-foreground/60">({subItem.url})</span>}
-                                    </div>
-                                 ))}
+                                 {(item.items as any[]).map(
+                                    (subItem: any, idx: number) => (
+                                       <div
+                                          key={idx}
+                                          className="flex items-center gap-2 text-sm text-muted-foreground"
+                                       >
+                                          <span>•</span>
+                                          <span>{subItem.title}</span>
+                                          {subItem.url && (
+                                             <span className="text-muted-foreground/60">
+                                                ({subItem.url})
+                                             </span>
+                                          )}
+                                       </div>
+                                    ),
+                                 )}
                               </div>
                            )}
                         </div>
                      ))}
                   </div>
                ) : (
-                  <div className="text-muted-foreground py-8 text-center">No list items found. Click "Add List" to create one.</div>
+                  <div className="py-8 text-center text-muted-foreground">
+                     No list items found. Click "Add List" to create one.
+                  </div>
                )}
             </TabsContent>
 
@@ -278,24 +379,36 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                {filteredItems.length > 0 ? (
                   <div className="space-y-4">
                      {filteredItems.map((item) => (
-                        <div key={item.id} className="bg-muted rounded-lg p-3">
+                        <div key={item.id} className="rounded-lg bg-muted p-3">
                            <div className="flex items-center gap-3">
                               <Share2 className="h-4 w-4" />
                               <div className="flex-1">
                                  <div className="font-medium">{item.title}</div>
-                                 <div className="text-muted-foreground text-sm">
-                                    {item.items && Array.isArray(item.items) ? `${item.items.length} social links` : '0 social links'}
+                                 <div className="text-sm text-muted-foreground">
+                                    {item.items && Array.isArray(item.items)
+                                       ? `${item.items.length} social links`
+                                       : '0 social links'}
                                  </div>
                               </div>
                               <div className="flex gap-2">
-                                 <Button variant="secondary" size="icon" className="h-8 w-8" onClick={() => openEditForm(item)}>
+                                 <Button
+                                    variant="secondary"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => openEditForm(item)}
+                                 >
                                     <Edit className="h-3 w-3" />
                                  </Button>
                                  <DeleteModal
-                                    routePath={route('settings.footer.items.destroy', item.id)}
+                                    routePath={footerItems.destroy.url(
+                                       Number(item.id),
+                                    )}
                                     actionComponent={
-                                       <Button variant="ghost" className="bg-destructive/8 hover:bg-destructive/6 h-8 w-8">
-                                          <Trash2 className="text-destructive h-3 w-3" />
+                                       <Button
+                                          variant="ghost"
+                                          className="h-8 w-8 bg-destructive/8 hover:bg-destructive/6"
+                                       >
+                                          <Trash2 className="h-3 w-3 text-destructive" />
                                        </Button>
                                     }
                                  />
@@ -305,8 +418,9 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                      ))}
                   </div>
                ) : (
-                  <div className="text-muted-foreground py-8 text-center">
-                     No social media sections found. Click "Add Social Media" to create one.
+                  <div className="py-8 text-center text-muted-foreground">
+                     No social media sections found. Click "Add Social Media" to
+                     create one.
                   </div>
                )}
             </TabsContent>
@@ -316,24 +430,36 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                {filteredItems.length > 0 ? (
                   <div className="space-y-4">
                      {filteredItems.map((item) => (
-                        <div key={item.id} className="bg-muted rounded-lg p-3">
+                        <div key={item.id} className="rounded-lg bg-muted p-3">
                            <div className="flex items-center gap-3">
                               <CreditCard className="h-4 w-4" />
                               <div className="flex-1">
                                  <div className="font-medium">{item.title}</div>
-                                 <div className="text-muted-foreground text-sm">
-                                    {item.items && Array.isArray(item.items) ? `${item.items.length} payment methods` : '0 payment methods'}
+                                 <div className="text-sm text-muted-foreground">
+                                    {item.items && Array.isArray(item.items)
+                                       ? `${item.items.length} payment methods`
+                                       : '0 payment methods'}
                                  </div>
                               </div>
                               <div className="flex gap-2">
-                                 <Button variant="secondary" size="icon" className="h-8 w-8" onClick={() => openEditForm(item)}>
+                                 <Button
+                                    variant="secondary"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => openEditForm(item)}
+                                 >
                                     <Edit className="h-3 w-3" />
                                  </Button>
                                  <DeleteModal
-                                    routePath={route('settings.footer.items.destroy', item.id)}
+                                    routePath={footerItems.destroy.url(
+                                       Number(item.id),
+                                    )}
                                     actionComponent={
-                                       <Button variant="ghost" className="bg-destructive/8 hover:bg-destructive/6 h-8 w-8">
-                                          <Trash2 className="text-destructive h-3 w-3" />
+                                       <Button
+                                          variant="ghost"
+                                          className="h-8 w-8 bg-destructive/8 hover:bg-destructive/6"
+                                       >
+                                          <Trash2 className="h-3 w-3 text-destructive" />
                                        </Button>
                                     }
                                  />
@@ -343,7 +469,10 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                      ))}
                   </div>
                ) : (
-                  <div className="text-muted-foreground py-8 text-center">No payment methods found. Click "Add Payment Methods" to create one.</div>
+                  <div className="py-8 text-center text-muted-foreground">
+                     No payment methods found. Click "Add Payment Methods" to
+                     create one.
+                  </div>
                )}
             </TabsContent>
 
@@ -352,24 +481,33 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                {filteredItems.length > 0 ? (
                   <div className="space-y-4">
                      {filteredItems.map((item) => (
-                        <div key={item.id} className="bg-muted rounded-lg p-3">
+                        <div key={item.id} className="rounded-lg bg-muted p-3">
                            <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-3">
                                  <Copyright className="h-4 w-4" />
                                  <div className="flex-1">
-                                    <div className="font-medium">{item.title}</div>
+                                    <div className="font-medium">
+                                       {item.title}
+                                    </div>
                                  </div>
                               </div>
                               <div className="flex items-center space-x-2">
-                                 <Button variant="secondary" size="icon" className="h-8 w-8" onClick={() => openEditForm(item)}>
+                                 <Button
+                                    variant="secondary"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => openEditForm(item)}
+                                 >
                                     <Edit className="h-3 w-3" />
                                  </Button>
-                                 <Label htmlFor="active">Active</Label>
+                                 <Label htmlFor="active" className="mb-0">
+                                    Active
+                                 </Label>
                                  <Switch
                                     id="active"
                                     checked={item.active}
                                     onCheckedChange={(checked) => {
-                                       router.put(`/dashboard/settings/footer-items/${item.id}`, {
+                                       router.put(footerItems.update(item.id), {
                                           ...(item as any),
                                           active: checked,
                                        });
@@ -381,7 +519,10 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
                      ))}
                   </div>
                ) : (
-                  <div className="text-muted-foreground py-8 text-center">No copyright text found. Click "Add Copyright" to create one.</div>
+                  <div className="py-8 text-center text-muted-foreground">
+                     No copyright text found. Click "Add Copyright" to create
+                     one.
+                  </div>
                )}
             </TabsContent>
          </Tabs>
@@ -391,174 +532,299 @@ const FooterEditor = ({ footer }: { footer: Footer }) => {
             <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
                <DialogHeader>
                   <DialogTitle>
-                     {editingItem ? 'Edit' : 'Create'} {data.type.charAt(0).toUpperCase() + data.type.slice(1).replace('_', ' ')} Item
+                     {editingItem ? 'Edit' : 'Create'}{' '}
+                     {data.type.charAt(0).toUpperCase() +
+                        data.type.slice(1).replace('_', ' ')}{' '}
+                     Item
                   </DialogTitle>
                   <DialogDescription>
-                     {editingItem ? 'Update the details of this footer item.' : 'Add a new footer item to your footer.'}
+                     {editingItem
+                        ? 'Update the details of this footer item.'
+                        : 'Add a new footer item to your footer.'}
                   </DialogDescription>
                </DialogHeader>
 
-               <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                     <Label>Status</Label>
-                     <Select
-                        value={data.active ? 'Active' : 'Inactive'}
-                        onValueChange={(value) => setData((prev) => ({ ...prev, active: value === 'Active' }))}
-                     >
-                        <SelectTrigger>
-                           <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                           <SelectItem value="Active">Active</SelectItem>
-                           <SelectItem value="Inactive">Inactive</SelectItem>
-                        </SelectContent>
-                     </Select>
-                  </div>
+               <Form
+                  key={formKey}
+                  {...(editingItem
+                     ? footerItems.update.form(Number(editingItem.id))
+                     : footerItems.store.form(Number(footer.id)))}
+                  transform={(formData) => ({
+                     ...formData,
+                     items: data.items,
+                     active: data.active,
+                  })}
+                  options={{ preserveScroll: true }}
+                  className="space-y-4"
+                  onSuccess={() => {
+                     setIsFormOpen(false);
+                  }}
+               >
+                  {({ processing }) => (
+                     <>
+                        <input type="hidden" name="type" value={data.type} />
+                        <input
+                           type="hidden"
+                           name="sort"
+                           value={String(data.sort)}
+                        />
 
-                  <div>
-                     <Label htmlFor="title">Title</Label>
-                     <Input
-                        id="title"
-                        value={data.title}
-                        onChange={(e) => setData((prev) => ({ ...prev, title: e.target.value }))}
-                        placeholder="Enter title"
-                        required
-                     />
-                  </div>
-
-                  <div>
-                     <Label htmlFor="slug">Slug</Label>
-                     <Input
-                        id="slug"
-                        value={data.slug}
-                        onChange={(e) => setData((prev) => ({ ...prev, slug: e.target.value }))}
-                        placeholder="Enter unique slug"
-                        required
-                     />
-                  </div>
-
-                  {/* List Items */}
-                  {data.type === 'list' && (
-                     <div>
-                        <div className="mb-2 flex items-center justify-between">
-                           <Label>List Items</Label>
-                           <Button type="button" variant="outline" size="sm" onClick={addListItem}>
-                              <Plus className="mr-1 h-3 w-3" />
-                              Add Item
-                           </Button>
+                        <div>
+                           <Label>Status</Label>
+                           <Select
+                              value={data.active ? '1' : '0'}
+                              onValueChange={(value) =>
+                                 setData('active', value === '1')
+                              }
+                           >
+                              <SelectTrigger>
+                                 <SelectValue placeholder="Select status" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                 <SelectItem value="1">Active</SelectItem>
+                                 <SelectItem value="0">Inactive</SelectItem>
+                              </SelectContent>
+                           </Select>
                         </div>
-                        <div className="max-h-48 space-y-2 overflow-y-auto">
-                           {data.items.map((item, index) => (
-                              <div key={index} className="flex items-center gap-2 rounded border p-2">
-                                 <Input
-                                    value={item.title || ''}
-                                    onChange={(e) => updateListItem(index, 'title', e.target.value)}
-                                    placeholder="Title"
-                                    className="flex-1"
-                                 />
-                                 <Input
-                                    value={item.url || ''}
-                                    onChange={(e) => updateListItem(index, 'url', e.target.value)}
-                                    placeholder="URL (optional)"
-                                    className="flex-1"
-                                 />
-                                 <Button type="button" variant="ghost" size="sm" onClick={() => removeListItem(index)}>
-                                    <X className="h-3 w-3" />
+
+                        <div>
+                           <Label htmlFor="title">Title</Label>
+                           <Input
+                              id="title"
+                              name="title"
+                              defaultValue={editingItem?.title ?? ''}
+                              placeholder="Enter title"
+                              required
+                           />
+                        </div>
+
+                        <div>
+                           <Label htmlFor="slug">Slug</Label>
+                           <Input
+                              id="slug"
+                              name="slug"
+                              defaultValue={editingItem?.slug ?? ''}
+                              placeholder="Enter unique slug"
+                              required
+                           />
+                        </div>
+
+                        {/* List Items */}
+                        {data.type === 'list' && (
+                           <div>
+                              <div className="mb-2 flex items-center justify-between">
+                                 <Label>List Items</Label>
+                                 <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={addListItem}
+                                 >
+                                    <Plus className="mr-1 h-3 w-3" />
+                                    Add Item
                                  </Button>
                               </div>
-                           ))}
-                        </div>
-                     </div>
-                  )}
+                              <div className="max-h-48 space-y-2 overflow-y-auto">
+                                 {data.items.map((item, index) => (
+                                    <div
+                                       key={index}
+                                       className="flex items-center gap-2 rounded border p-2"
+                                    >
+                                       <Input
+                                          value={item.title || ''}
+                                          onChange={(e) =>
+                                             updateListItem(
+                                                index,
+                                                'title',
+                                                e.target.value,
+                                             )
+                                          }
+                                          placeholder="Title"
+                                          className="flex-1"
+                                       />
+                                       <Input
+                                          value={item.url || ''}
+                                          onChange={(e) =>
+                                             updateListItem(
+                                                index,
+                                                'url',
+                                                e.target.value,
+                                             )
+                                          }
+                                          placeholder="URL (optional)"
+                                          className="flex-1"
+                                       />
+                                       <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => removeListItem(index)}
+                                       >
+                                          <X className="h-3 w-3" />
+                                       </Button>
+                                    </div>
+                                 ))}
+                              </div>
+                           </div>
+                        )}
 
-                  {/* Social Media Items */}
-                  {data.type === 'social_media' && (
-                     <div>
-                        <div className="mb-2 flex items-center justify-between">
-                           <Label>Social Media Links</Label>
-                           <Button type="button" variant="outline" size="sm" onClick={addSocialMediaItem}>
-                              <Plus className="mr-1 h-3 w-3" />
-                              Add Social Link
-                           </Button>
-                        </div>
-                        <div className="max-h-48 space-y-2 overflow-y-auto">
-                           {data.items.map((item, index) => (
-                              <div key={index} className="flex items-center gap-2 rounded border p-2">
-                                 <Input
-                                    value={item.title || ''}
-                                    onChange={(e) => updateSocialMediaItem(index, 'title', e.target.value)}
-                                    placeholder="Platform name"
-                                    className="flex-1"
-                                 />
-                                 <Input
-                                    value={item.url || ''}
-                                    onChange={(e) => updateSocialMediaItem(index, 'url', e.target.value)}
-                                    placeholder="Profile URL"
-                                    className="flex-1"
-                                 />
-                                 <Select value={item.icon || 'facebook'} onValueChange={(value) => updateSocialMediaItem(index, 'icon', value)}>
-                                    <SelectTrigger className="w-32">
-                                       <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                       {socialMediaIcons.map((icon) => (
-                                          <SelectItem key={icon.value} value={icon.value}>
-                                             <div className="flex items-center gap-2">
-                                                {icon.icon}
-                                                {icon.label}
-                                             </div>
-                                          </SelectItem>
-                                       ))}
-                                    </SelectContent>
-                                 </Select>
-                                 <Button type="button" variant="ghost" size="sm" onClick={() => removeDynamicItem(index)}>
-                                    <X className="h-3 w-3" />
+                        {/* Social Media Items */}
+                        {data.type === 'social_media' && (
+                           <div>
+                              <div className="mb-2 flex items-center justify-between">
+                                 <Label>Social Media Links</Label>
+                                 <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={addSocialMediaItem}
+                                 >
+                                    <Plus className="mr-1 h-3 w-3" />
+                                    Add Social Link
                                  </Button>
                               </div>
-                           ))}
-                        </div>
-                     </div>
-                  )}
+                              <div className="max-h-48 space-y-2 overflow-y-auto">
+                                 {data.items.map((item, index) => (
+                                    <div
+                                       key={index}
+                                       className="flex items-center gap-2 rounded border p-2"
+                                    >
+                                       <Input
+                                          value={item.title || ''}
+                                          onChange={(e) =>
+                                             updateSocialMediaItem(
+                                                index,
+                                                'title',
+                                                e.target.value,
+                                             )
+                                          }
+                                          placeholder="Platform name"
+                                          className="flex-1"
+                                       />
+                                       <Input
+                                          value={item.url || ''}
+                                          onChange={(e) =>
+                                             updateSocialMediaItem(
+                                                index,
+                                                'url',
+                                                e.target.value,
+                                             )
+                                          }
+                                          placeholder="Profile URL"
+                                          className="flex-1"
+                                       />
+                                       <Select
+                                          value={item.icon || 'facebook'}
+                                          onValueChange={(value) =>
+                                             updateSocialMediaItem(
+                                                index,
+                                                'icon',
+                                                value,
+                                             )
+                                          }
+                                       >
+                                          <SelectTrigger className="w-32">
+                                             <SelectValue />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                             {socialMediaIcons.map((icon) => (
+                                                <SelectItem
+                                                   key={icon.value}
+                                                   value={icon.value}
+                                                >
+                                                   <div className="flex items-center gap-2">
+                                                      {icon.icon}
+                                                      {icon.label}
+                                                   </div>
+                                                </SelectItem>
+                                             ))}
+                                          </SelectContent>
+                                       </Select>
+                                       <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() =>
+                                             removeDynamicItem(index)
+                                          }
+                                       >
+                                          <X className="h-3 w-3" />
+                                       </Button>
+                                    </div>
+                                 ))}
+                              </div>
+                           </div>
+                        )}
 
-                  {/* Payment Method Items */}
-                  {data.type === 'payment_methods' && (
-                     <div>
-                        <div className="mb-2 flex items-center justify-between">
-                           <Label>Payment Method Images</Label>
-                           <Button type="button" variant="outline" size="sm" onClick={addPaymentMethodItem}>
-                              <Plus className="mr-1 h-3 w-3" />
-                              Add Payment Method
-                           </Button>
-                        </div>
-                        <div className="max-h-48 space-y-2 overflow-y-auto">
-                           {data.items.map((item, index) => (
-                              <div key={index} className="flex items-center gap-2 rounded border p-2">
-                                 <Input
-                                    value={item.image || ''}
-                                    onChange={(e) => updatePaymentMethodItem(index, e.target.value)}
-                                    placeholder="Image URL or path"
-                                    className="flex-1"
-                                 />
-                                 <Button type="button" variant="ghost" size="sm" onClick={() => removeDynamicItem(index)}>
-                                    <X className="h-3 w-3" />
+                        {/* Payment Method Items */}
+                        {data.type === 'payment_methods' && (
+                           <div>
+                              <div className="mb-2 flex items-center justify-between">
+                                 <Label>Payment Method Images</Label>
+                                 <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={addPaymentMethodItem}
+                                 >
+                                    <Plus className="mr-1 h-3 w-3" />
+                                    Add Payment Method
                                  </Button>
                               </div>
-                           ))}
-                        </div>
-                     </div>
+                              <div className="max-h-48 space-y-2 overflow-y-auto">
+                                 {data.items.map((item, index) => (
+                                    <div
+                                       key={index}
+                                       className="flex items-center gap-2 rounded border p-2"
+                                    >
+                                       <Input
+                                          value={item.image || ''}
+                                          onChange={(e) =>
+                                             updatePaymentMethodItem(
+                                                index,
+                                                e.target.value,
+                                             )
+                                          }
+                                          placeholder="Image URL or path"
+                                          className="flex-1"
+                                       />
+                                       <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() =>
+                                             removeDynamicItem(index)
+                                          }
+                                       >
+                                          <X className="h-3 w-3" />
+                                       </Button>
+                                    </div>
+                                 ))}
+                              </div>
+                           </div>
+                        )}
+
+                        {/* Copyright doesn't need items */}
+
+                        <DialogFooter>
+                           <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setIsFormOpen(false)}
+                           >
+                              Cancel
+                           </Button>
+                           <Button type="submit" disabled={processing}>
+                              {processing
+                                 ? 'Saving...'
+                                 : editingItem
+                                   ? 'Update'
+                                   : 'Create'}
+                           </Button>
+                        </DialogFooter>
+                     </>
                   )}
-
-                  {/* Copyright doesn't need items */}
-
-                  <DialogFooter>
-                     <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)}>
-                        Cancel
-                     </Button>
-                     <Button type="submit" disabled={processing}>
-                        {processing ? 'Saving...' : editingItem ? 'Update' : 'Create'}
-                     </Button>
-                  </DialogFooter>
-               </form>
+               </Form>
             </DialogContent>
          </Dialog>
       </div>

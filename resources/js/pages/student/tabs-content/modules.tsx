@@ -1,7 +1,11 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { getCompletedContents } from '@/lib/utils';
-import { StudentCourseProps } from '@/types/page';
 import { usePage } from '@inertiajs/react';
+import {
+   Accordion,
+   AccordionContent,
+   AccordionItem,
+   AccordionTrigger,
+} from '@/components/ui/accordion';
+import { getCompletedContents } from '@/lib/utils';
 import Lesson from '../partials/lesson';
 import Quiz from '../partials/quiz';
 
@@ -14,21 +18,38 @@ const Modules = () => {
    return (
       <>
          {modules.length > 0 ? (
-            <Accordion type="single" collapsible className="space-y-4" defaultValue={modules[0].id as string}>
+            <Accordion
+               type="single"
+               collapsible
+               className="space-y-4"
+               defaultValue={modules[0].id.toString()}
+            >
                {modules.map((section, ind) => (
-                  <AccordionItem key={section.id} value={section.id as string} className="overflow-hidden rounded-lg border">
-                     <AccordionTrigger className="[&[data-state=open]]:!bg-muted px-4 py-3 text-base hover:no-underline">
+                  <AccordionItem
+                     key={section.id}
+                     value={section.id.toString()}
+                     className="overflow-hidden rounded-lg border"
+                  >
+                     <AccordionTrigger className="px-4 py-3 text-base hover:no-underline [&[data-state=open]]:!bg-muted">
                         {ind + 1}. {section.title}
                      </AccordionTrigger>
                      <AccordionContent className="space-y-2 p-2">
                         {section.section_lessons.length > 0 ? (
                            <>
                               {section.section_lessons.map((lesson) => (
-                                 <Lesson key={lesson.id} lesson={lesson} completed={completed} />
+                                 <Lesson
+                                    key={lesson.id}
+                                    lesson={lesson}
+                                    completed={completed}
+                                 />
                               ))}
 
                               {section.section_quizzes.map((quiz) => (
-                                 <Quiz key={quiz.id} quiz={quiz} completed={completed} />
+                                 <Quiz
+                                    key={quiz.id}
+                                    quiz={quiz}
+                                    completed={completed}
+                                 />
                               ))}
                            </>
                         ) : (

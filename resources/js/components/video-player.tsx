@@ -1,5 +1,11 @@
-import Plyr from 'plyr-react';
-import 'plyr-react/plyr.css';
+import { lazy, Suspense, useEffect, useState } from 'react';
+
+// Plyr accesses `document` at module level, which crashes Node.js during SSR.
+// Split into two files:
+//   video-player.tsx       — SSR-safe lazy wrapper (this file, safe to import anywhere)
+//   video-player-plyr.tsx  — actual Plyr implementation, only loaded in the browser
+
+const PlyrVideoPlayer = lazy(() => import('./video-player-plyr'));
 
 interface Props {
    source: {
@@ -14,71 +20,29 @@ interface Props {
 }
 
 const VideoPlayer = ({ source, translate }: Props) => {
-   // Common Plyr options for all video types
-   const plyrOptions = {
-      controls: ['play-large', 'play', 'progress', 'current-time', 'duration', 'mute', 'volume', 'settings', 'fullscreen'],
-      settings: ['quality', 'speed'],
-      speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
-      resetOnEnd: true,
-      keyboard: { focused: true, global: true },
-      displayDuration: true,
-      tooltips: { controls: true, seek: true },
-      i18n: {
-         restart: 'Restart',
-         rewind: 'Rewind {seektime}s',
-         play: 'Play',
-         pause: 'Pause',
-         forward: 'Forward {seektime}s',
-         played: 'Played',
-         buffered: 'Buffered',
-         currentTime: 'Current time',
-         duration: 'Duration',
-         volume: 'Volume',
-         toggleMute: 'Toggle Mute',
-         toggleCaptions: 'Toggle Captions',
-         toggleFullscreen: 'Toggle Fullscreen',
-      },
-   };
+   // `mounted` is false during SSR — return the fallback immediately so
+   // React never tries to resolve the lazy import in Node.js.
+   const [mounted, setMounted] = useState(false);
 
-   // Process the source for YouTube URLs
-   const processedSource = (() => {
-      const src = source.sources[0]?.src;
-      if (!src) return null;
+   useEffect(() => {
+      setTimeout(() => {
+         setMounted(true);
+      }, 0);
+   }, []);
 
-      // Check if it's a YouTube URL
-      const isYouTube = src.includes('youtube.com') || src.includes('youtu.be');
-      if (!isYouTube) return source;
+   const fallback = (
+      <div className="aspect-video w-full animate-pulse rounded-lg bg-gray-200" />
+   );
 
-      // Extract video ID from YouTube URL
-      const getYouTubeId = (url: string) => {
-         const regExp = /^.*(youtu.be\/|v\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-         const match = url.match(regExp);
-         return match && match[2].length === 11 ? match[2] : null;
-      };
-
-      const videoId = getYouTubeId(src);
-      if (!videoId) return null;
-
-      return {
-         type: 'video' as const,
-         sources: [
-            {
-               src: videoId,
-               provider: 'youtube' as const,
-            },
-         ],
-      };
-   })();
-
-   if (!processedSource) {
-      return (
-         <div className="flex h-full items-center justify-center">
-            <p>{translate?.frontend?.no_video_available || "No video available"}</p>
-         </div>
-      );
+   if (!mounted) {
+      return fallback;
    }
 
-   return <Plyr options={plyrOptions} source={processedSource} />;
+   return (
+      <Suspense fallback={fallback}>
+         <PlyrVideoPlayer source={source} translate={translate} />
+      </Suspense>
+   );
 };
 
 export default VideoPlayer;

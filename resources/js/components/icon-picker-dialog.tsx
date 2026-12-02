@@ -1,6 +1,11 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useLang } from '@/hooks/use-lang';
 import { useState } from 'react';
+import {
+   Dialog,
+   DialogContent,
+   DialogHeader,
+   DialogTitle,
+} from '@/components/ui/dialog';
+import { useLang } from '@/hooks/use-lang';
 import IconPicker from './icon-picker';
 import { Input } from './ui/input';
 import { ScrollArea } from './ui/scroll-area';
@@ -13,13 +18,26 @@ interface IconPickerDialogProps {
    onSelect: (icon: string) => void;
 }
 
-const IconPickerDialog = ({ onSelect, value, name, placeholder }: IconPickerDialogProps) => {
+const IconPickerDialog = ({
+   onSelect,
+   value,
+   name,
+   placeholder,
+}: IconPickerDialogProps) => {
    const [openIcon, setOpenIcon] = useState(false);
    const { dashboard } = useLang();
 
    return (
       <>
-         <Input required readOnly type="text" name={name} value={value} placeholder={placeholder || name} onClick={() => setOpenIcon(true)} />
+         <Input
+            required
+            readOnly
+            type="text"
+            name={name}
+            value={value}
+            placeholder={placeholder || name}
+            onClick={() => setOpenIcon(true)}
+         />
 
          <TooltipProvider delayDuration={0}>
             <Dialog open={openIcon} onOpenChange={setOpenIcon}>

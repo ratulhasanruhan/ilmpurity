@@ -2,12 +2,23 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ * @property string|null $title
+ * @property string|null $description
+ * @property mixed $properties
+ * @property Collection $section_lessons
+ */
 class PageSection extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia;
@@ -15,7 +26,7 @@ class PageSection extends Model implements HasMedia
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
@@ -43,11 +54,16 @@ class PageSection extends Model implements HasMedia
     ];
 
     /**
-     * Get the page that owns this section
+     * Boot the model and set up event listeners
      */
-    public function page(): BelongsTo
+    protected static function boot()
     {
-        return $this->belongsTo(Page::class, 'page_id');
+        parent::boot();
+
+        static::creating(function ($model) {
+            $maxSort = self::max('sort');
+            $model->sort = $maxSort ? (int) $maxSort + 1 : 1;
+        });
     }
 
     /**
@@ -55,20 +71,35 @@ class PageSection extends Model implements HasMedia
      */
     protected static function booted(): void
     {
-        static::creating(function ($navbarItem) {
-            if (is_null($navbarItem->sort)) {
-                $navbarItem->sort = $navbarItem->getNextSortValue();
-            }
+        static::addGlobalScope('order', function (Builder $builder) {
+            $builder->orderBy('sort', 'asc');
         });
     }
 
-    /**
-     * Get the next sort value for this navbar item
-     */
-    protected function getNextSortValue(): int
+    public function page(): BelongsTo
     {
-        $maxSort = static::query()->max('sort');
+        return $this->belongsTo(Page::class, 'page_id');
+    }
 
-        return is_null($maxSort) ? 1 : (int)$maxSort + 1;
+    // ==================== Query Scopes ====================
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('active', 1);
+    }
+
+    public function scopeOfPage(Builder $query, int $pageId): Builder
+    {
+        return $query->where('page_id', $pageId);
+    }
+
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query->orderBy('sort', 'asc');
+    }
+
+    public function scopeWithRelatedData(Builder $query): Builder
+    {
+        return $query->with('page');
     }
 }

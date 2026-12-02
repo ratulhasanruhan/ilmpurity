@@ -2,12 +2,13 @@
 
 namespace Modules\Exam\Http\Controllers;
 
-use Inertia\Inertia;
-use Illuminate\Http\Request;
-use App\Enums\CoursePricingType;
+use App\Enums\PricingType;
 use App\Http\Controllers\Controller;
+use App\Models\Instructor;
 use App\Services\UserService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Modules\Exam\Http\Requests\ExamEnrollmentRequest;
 use Modules\Exam\Services\ExamEnrollmentService;
 use Modules\Exam\Services\ExamService;
@@ -26,20 +27,28 @@ class ExamEnrollmentController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $data = array_merge(
-            $request->all(),
-            isAdmin() ? [] : (
-                $user->instructor ?
-                ['instructor_id' => $user->instructor->id] :
-                ['user_id' => $user->id])
-        );
+        $extraParams = [];
+        if (! isAdmin()) {
+            if ($user->instructor) {
+                /** @var Instructor $instructor */
+                $instructor = $user->instructor;
+                $extraParams = ['instructor_id' => $instructor->id];
+            } else {
+                $extraParams = ['user_id' => $user->id];
+            }
+        }
 
-        $prices = CoursePricingType::cases();
-        $users = $this->user->getUsers([]);
-        $exams = $this->exam->getAllExams(['status' => 'published']);
-        $enrollments = $this->examEnrollments->getEnrollments($data, true);
+        $data = array_merge($request->all(), [
+            'pagination' => true,
+            'relations' => ['exam:id,title', 'user:id,name,email,photo'],
+        ], $extraParams);
 
-        return Inertia::render('dashboard/enrollments/exams', compact('prices', 'users', 'exams', 'enrollments'));
+        $prices = PricingType::cases();
+        $users = $this->user->getUsers(['select' => 'id,name']);
+        $exams = $this->exam->getAllExams(['status' => 'published', 'select' => 'id,title']);
+        $enrollments = $this->examEnrollments->getEnrollments($data);
+
+        return Inertia::render('Exam/dashboard/enrollments/exams', compact('prices', 'users', 'exams', 'enrollments'));
     }
 
     /**

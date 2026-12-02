@@ -1,3 +1,7 @@
+import { Form } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import Breadcrumbs from '@/components/breadcrumbs';
 import Combobox from '@/components/combobox';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
@@ -6,93 +10,169 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { MediaPickerField } from '@/components/media-library/media-picker-field';
 import DashboardLayout from '@/layouts/dashboard/layout';
-import { onHandleChange } from '@/lib/inertia';
-import { SharedData } from '@/types/global';
-import { useForm } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import { store, update } from '@/routes/become-instructor';
 
 interface Props extends SharedData {
-   users: User[];
+   users?: User[];
    instructor?: Instructor;
 }
 
+function parseInstructorSkills(
+   skills: Instructor['skills'] | undefined,
+): string[] {
+   if (!skills) {
+      return [];
+   }
+
+   try {
+      const parsed = JSON.parse(skills) as unknown;
+
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+   } catch {
+      return [];
+   }
+}
+
 const CreateUpdate = ({ instructor, users, translate }: Props) => {
-   // Parse the options and answers if they're strings
-   const initialOptions = instructor?.skills ? (typeof instructor.skills === 'string' ? JSON.parse(instructor.skills) : instructor.skills) : [];
    const { dashboard, input, button } = translate;
 
-   const { data, setData, post, processing, errors, reset } = useForm({
-      user_id: '',
-      designation: instructor?.designation || '',
-      skills: initialOptions,
-      biography: instructor?.biography || '',
-      resume: null,
+   const initialSkills = parseInstructorSkills(instructor?.skills);
+
+   const [data, setData] = useState({
+      user_id: instructor?.user_id?.toString() ?? '',
+      skills: initialSkills,
    });
 
-   const handleSubmit = (e: React.FormEvent) => {
-      e.preventDefault();
+   const [createFormKey, setCreateFormKey] = useState(0);
 
-      if (instructor) {
-         post(route('become-instructor.update', { id: instructor.id }));
-      } else {
-         post(route('become-instructor.store'), {
-            onSuccess: () => {
-               reset();
-            },
-         });
-      }
-   };
+   const formDefinition = instructor
+      ? update.form(instructor.id)
+      : store.form();
 
-   const transformedUsers = users.map((user) => ({
+   const formKey = instructor
+      ? `edit-${instructor.id}-${instructor.updated_at ?? ''}`
+      : `create-${createFormKey}`;
+
+   const userOptions = (users ?? []).map((user) => ({
       value: user.id.toString(),
       label: user.name,
    }));
 
    return (
-      <Card className="p-4 sm:p-6">
-         <form onSubmit={handleSubmit} className="relative space-y-4">
-            <div>
-               <Label>{dashboard.course_instructor} *</Label>
-               <Combobox data={transformedUsers} placeholder={input.select} onSelect={(selected) => setData('user_id', selected.value)} />
-               <InputError message={errors.user_id} />
-            </div>
+      <>
+         <Breadcrumbs
+            title={instructor ? 'Edit Instructor' : 'Create Instructor'}
+            breadcrumbs={[
+               { title: 'Dashboard', href: '/dashboard' },
+               { title: 'Instructors', href: '/dashboard/instructors' },
+               { title: instructor ? 'Edit' : 'Create' },
+            ]}
+            className="mb-4"
+         />
 
-            <div>
-               <Label>{input.designation}</Label>
-               <Input type="text" name="designation" onChange={(e) => onHandleChange(e, setData)} placeholder={input.designation_placeholder} />
-               <InputError message={errors.designation} />
-            </div>
+         <Card className="p-4 sm:p-6">
+            <Form
+               key={formKey}
+               {...formDefinition}
+               transform={(formData) => ({
+                  ...formData,
+                  skills: data.skills,
+                  ...(!instructor ? { user_id: data.user_id } : {}),
+               })}
+               options={{ preserveScroll: true }}
+               onSuccess={() => {
+                  if (!instructor) {
+                     setCreateFormKey((k) => k + 1);
+                     setData({ user_id: '', skills: [] });
+                  }
+               }}
+               className="relative space-y-4"
+            >
+               {({ errors, processing }) => (
+                  <>
+                     {instructor ? (
+                        <div>
+                           <Label>{dashboard.course_instructor}</Label>
+                           <Input
+                              readOnly
+                              value={instructor.user?.name ?? ''}
+                              className="bg-muted"
+                           />
+                        </div>
+                     ) : (
+                        <div>
+                           <Label>{dashboard.course_instructor} *</Label>
+                           <Combobox
+                              data={userOptions}
+                              defaultValue={data.user_id}
+                              placeholder={input.select}
+                              onSelect={(selected) =>
+                                 setData((prev) => ({
+                                    ...prev,
+                                    user_id: selected.value,
+                                 }))
+                              }
+                           />
+                           <InputError message={errors.user_id} />
+                        </div>
+                     )}
 
-            <div>
-               <Label>{input.resume}</Label>
-               <Input readOnly type="file" name="resume" onChange={(e) => onHandleChange(e, setData)} />
-               <InputError message={errors.resume} />
-            </div>
+                     <div>
+                        <Label>{input.designation}</Label>
+                        <Input
+                           type="text"
+                           name="designation"
+                           defaultValue={instructor?.designation ?? ''}
+                           placeholder={input.designation_placeholder}
+                        />
+                        <InputError message={errors.designation} />
+                     </div>
 
-            <div>
-               <Label>{input.skills}</Label>
-               <TagInput defaultTags={data.skills} placeholder={input.skills} onChange={(values: any) => setData('skills', values)} />
-            </div>
+                     <div className="space-y-1.5">
+                        <MediaPickerField
+                           label={input.resume}
+                           name="resume"
+                           mediaUrlName="resume_media_url"
+                           accept={['documents']}
+                           defaultUrl={instructor?.resume}
+                           error={errors.resume}
+                        />
+                     </div>
 
-            <div className="pb-3">
-               <Label>{input.biography}</Label>
-               <Textarea
-                  rows={5}
-                  required
-                  name="biography"
-                  value={data.biography}
-                  onChange={(e) => onHandleChange(e, setData)}
-                  placeholder={input.biography_placeholder}
-               />
-               <InputError message={errors.biography} />
-            </div>
+                     <div>
+                        <Label>{input.skills}</Label>
+                        <TagInput
+                           defaultTags={data.skills}
+                           placeholder={input.skills}
+                           onChange={(values: string[]) =>
+                              setData((prev) => ({ ...prev, skills: values }))
+                           }
+                        />
+                        <InputError message={errors.skills} />
+                     </div>
 
-            <LoadingButton loading={processing} className="mt-2">
-               {instructor ? button.update : button.submit}
-            </LoadingButton>
-         </form>
-      </Card>
+                     <div className="pb-3">
+                        <Label>{input.biography}</Label>
+                        <Textarea
+                           rows={5}
+                           required
+                           name="biography"
+                           defaultValue={instructor?.biography ?? ''}
+                           placeholder={input.biography_placeholder}
+                        />
+                        <InputError message={errors.biography} />
+                     </div>
+
+                     <LoadingButton loading={processing}>
+                        {instructor ? button.update : button.submit}
+                     </LoadingButton>
+                  </>
+               )}
+            </Form>
+         </Card>
+      </>
    );
 };
 

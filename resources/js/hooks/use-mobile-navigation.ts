@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 
-export function useMobileNavigation() {
-    const cleanup = useCallback(() => {
-        // Remove pointer-events style from body...
-        document.body.style.removeProperty('pointer-events');
-    }, []);
+export type CleanupFn = () => void;
 
-    return cleanup;
+export function useMobileNavigation(): CleanupFn {
+   return useCallback(() => {
+      // Remove pointer-events style from body...
+      document.body.style.removeProperty('pointer-events');
+   }, []);
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateInstructorProfileRequest extends FormRequest
@@ -17,7 +18,7 @@ class UpdateInstructorProfileRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -25,6 +26,7 @@ class UpdateInstructorProfileRequest extends FormRequest
         $rules = [
             'name' => 'required|string|max:255',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg|max:1024',
+            'photo_media_url' => 'nullable|url',
             'social_links' => 'nullable',
         ];
 
@@ -36,7 +38,8 @@ class UpdateInstructorProfileRequest extends FormRequest
         $rules['skills'] = $isInstructor ? 'required' : 'nullable';
         $rules['designation'] = $isInstructor ? 'required|string|max:255' : 'nullable|string';
         $rules['biography'] = $isInstructor ? 'required|string|min:50|max:5000' : 'nullable|string';
-        $rules['resume'] = 'nullable|file|mimes:pdf,doc,docx|max:2048';
+        $rules['resume'] = 'nullable|file|mimes:pdf,doc,docx|max:3072';
+        $rules['resume_media_url'] = 'nullable|url';
 
         return $rules;
     }

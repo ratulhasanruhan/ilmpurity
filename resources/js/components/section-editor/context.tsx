@@ -1,4 +1,5 @@
-import React, { createContext, ReactNode, useContext, useState } from 'react';
+import type { ReactNode } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 
 interface SectionEditorContextType {
    section: PageSection;
@@ -12,7 +13,9 @@ interface SectionEditorContextType {
    setIsSubmit: (value: boolean) => void;
 }
 
-const SectionEditorContext = createContext<SectionEditorContextType | undefined>(undefined);
+const SectionEditorContext = createContext<
+   SectionEditorContextType | undefined
+>(undefined);
 
 interface SectionEditorProviderProps {
    children: ReactNode;
@@ -21,7 +24,12 @@ interface SectionEditorProviderProps {
    onError?: (errors: any) => void;
 }
 
-export const SectionEditorProvider: React.FC<SectionEditorProviderProps> = ({ children, section, onSuccess, onError }) => {
+export const SectionEditorProvider: React.FC<SectionEditorProviderProps> = ({
+   children,
+   section,
+   onSuccess,
+   onError,
+}) => {
    // Dialog state
    const [open, setOpen] = useState(false);
 
@@ -39,14 +47,22 @@ export const SectionEditorProvider: React.FC<SectionEditorProviderProps> = ({ ch
       setIsSubmit,
    };
 
-   return <SectionEditorContext.Provider value={contextValue}>{children}</SectionEditorContext.Provider>;
+   return (
+      <SectionEditorContext.Provider value={contextValue}>
+         {children}
+      </SectionEditorContext.Provider>
+   );
 };
 
 // Custom hook to use the context
 export const useSectionEditor = () => {
    const context = useContext(SectionEditorContext);
+
    if (context === undefined) {
-      throw new Error('useSectionEditor must be used within a SectionEditorProvider');
+      throw new Error(
+         'useSectionEditor must be used within a SectionEditorProvider',
+      );
    }
+
    return context;
 };

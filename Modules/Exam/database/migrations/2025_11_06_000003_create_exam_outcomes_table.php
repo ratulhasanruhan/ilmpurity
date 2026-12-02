@@ -6,25 +6,25 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-   /**
-    * Run the migrations.
-    */
-   public function up(): void
-   {
-      Schema::create('exam_outcomes', function (Blueprint $table) {
-         $table->id();
-         $table->foreignId('exam_id')->constrained()->onDelete('cascade');
-         $table->text('outcome')->nullable();
-         $table->integer('sort')->default(0);
-         $table->timestamps();
-      });
-   }
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('exam_outcomes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('exam_id')->constrained()->onDelete('cascade');
+            $table->text('outcome')->nullable();
+            $table->integer('sort')->default(0);
+            $table->timestamps();
+        });
+    }
 
-   /**
-    * Reverse the migrations.
-    */
-   public function down(): void
-   {
-      Schema::dropIfExists('exam_outcomes');
-   }
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('exam_outcomes');
+    }
 };

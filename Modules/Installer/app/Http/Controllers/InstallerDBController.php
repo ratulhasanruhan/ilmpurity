@@ -37,42 +37,42 @@ class InstallerDBController extends Controller
         $db_pass = session('DB_PASSWORD');
         $db_port = session('DB_PORT');
 
-        if (!$db_host) {
+        if (! $db_host) {
             return back()->with('error', 'No Host');
         }
 
-        if (!$db_name) {
+        if (! $db_name) {
             return back()->with('error', 'No database name');
         }
 
-        if (!$db_user) {
+        if (! $db_user) {
             return back()->with('error', 'No user');
         }
 
-        if (!$db_port) {
+        if (! $db_port) {
             return back()->with('error', 'No port');
         }
 
         try {
-            $db = new PDO($db_type . ':host=' . $db_host . ';port=' . $db_port . ';dbname=' . $db_name, $db_user, $db_pass, array(
+            $db = new PDO($db_type.':host='.$db_host.';port='.$db_port.';dbname='.$db_name, $db_user, $db_pass, [
                 PDO::ATTR_TIMEOUT => '5', PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_LOCAL_INFILE => true,
-            ));
+            ]);
         } catch (PDOException $e) {
-            if ($e->getCode() == '1049' && !$db_name == '') {
+            if ($e->getCode() == '1049' && ! $db_name == '') {
                 try {
-                    $db = new PDO($db_type . ':host=' . $db_host . ';port=' . $db_port . ';dbname=' . '', $db_user, $db_pass, array(
+                    $db = new PDO($db_type.':host='.$db_host.';port='.$db_port.';dbname='.'', $db_user, $db_pass, [
                         PDO::ATTR_TIMEOUT => '5', PDO::ATTR_EMULATE_PREPARES => false,
                         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_LOCAL_INFILE => true,
-                    ));
+                    ]);
                     $db->query("CREATE DATABASE IF NOT EXISTS $db_name");
 
                     session()->put('db_connection', true);
 
-                    return redirect(route('install.show-step3', ['connection_status' => true]))->with('success', 'Database ' . $db_name . ' created');
+                    return redirect(route('install.show-step3', ['connection_status' => true]))->with('success', 'Database '.$db_name.' created');
                 } catch (\Throwable $th) {
 
-                    return back()->with('error', "Failed to connect to your database.");
+                    return back()->with('error', 'Failed to connect to your database.');
                 }
             }
 

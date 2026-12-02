@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,7 +19,7 @@ class PasswordResetLinkController extends Controller
     /**
      * Show the password reset link request page.
      */
-    public function create(Request $request): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('auth/forgot-password', [
             'status' => $request->session()->get('status'),
@@ -28,7 +29,7 @@ class PasswordResetLinkController extends Controller
     /**
      * Handle an incoming password reset link request.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
@@ -36,11 +37,6 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
-        config(['app.frontend_url' => config('app.url')]);
-
-        // Password::sendResetLink(
-        //     $request->only('email')
-        // );
         $user = User::where('email', $request->email)->first();
 
         if ($user) {

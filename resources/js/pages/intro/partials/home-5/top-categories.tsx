@@ -1,7 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import CategoryCard4 from '@/components/cards/category-card-4';
 import { getPageSection } from '@/lib/page';
-import { IntroPageProps } from '@/types/page';
-import { usePage } from '@inertiajs/react';
 import Section from '../section';
 
 const TopCategories = () => {
@@ -10,12 +9,23 @@ const TopCategories = () => {
    const topCategoriesSection = getPageSection(page, 'top_categories');
 
    return (
-      <Section customize={customize} pageSection={topCategoriesSection} containerClass="py-20" contentClass="relative">
+      <Section
+         customize={customize}
+         pageSection={topCategoriesSection}
+         containerClass="py-20"
+         contentClass="relative"
+      >
          <div className="relative z-10 flex flex-col items-center justify-between gap-10 md:flex-row">
             <div className="w-full md:max-w-[360px]">
-               <p className="text-secondary-foreground mb-1 font-medium">{topCategoriesSection?.title}</p>
-               <h2 className="mb-4 text-2xl font-bold sm:text-3xl">{topCategoriesSection?.sub_title}</h2>
-               <p className="text-muted-foreground">{topCategoriesSection?.description}</p>
+               <p className="mb-1 font-medium text-secondary-foreground">
+                  {topCategoriesSection?.title}
+               </p>
+               <h2 className="mb-4 text-2xl font-bold sm:text-3xl">
+                  {topCategoriesSection?.sub_title}
+               </h2>
+               <p className="text-muted-foreground">
+                  {topCategoriesSection?.description}
+               </p>
             </div>
 
             <div className="z-10 grid w-full max-w-[800px] grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">

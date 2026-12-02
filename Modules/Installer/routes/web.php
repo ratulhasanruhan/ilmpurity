@@ -6,19 +6,8 @@ use Modules\Installer\Http\Controllers\InstallerController;
 use Modules\Installer\Http\Controllers\InstallerDBController;
 use Modules\Installer\Http\Middleware\InstallerRoutes;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
- */
-
 // Only override session driver if application is not installed
-if (!Storage::disk('public')->exists('installed') || !env('MENTOR_INSTALLED')) {
+if (! Storage::disk('public')->exists('installed') || ! env('MENTOR_INSTALLED')) {
     config(['session.driver' => 'file']);
 }
 

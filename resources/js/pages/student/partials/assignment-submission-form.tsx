@@ -1,13 +1,23 @@
+import { Form } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import ChunkedUploaderInput from '@/components/chunked-uploader-input';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
+import { MediaPickerDialog } from '@/components/media-library/media-picker-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Library, X, FileText } from 'lucide-react';
+import {
+   Select,
+   SelectContent,
+   SelectItem,
+   SelectTrigger,
+   SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useForm } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { store } from '@/routes/assignment-submissions';
 
 interface Props {
    assignment: CourseAssignment;
@@ -16,133 +26,188 @@ interface Props {
 
 const AssignmentSubmissionForm = ({ assignment, setDialogOpen }: Props) => {
    const [isSubmit, setIsSubmit] = useState(false);
-   const [isFileUploaded, setIsFileUploaded] = useState(false);
+   const [attachmentType, setAttachmentType] = useState<'url' | 'file'>('url');
+   const [uploadedFilePath, setUploadedFilePath] = useState('');
+   const [pickerOpen, setPickerOpen] = useState(false);
+   const [isMediaPicked, setIsMediaPicked] = useState(false);
 
-   const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
-      course_assignment_id: assignment.id,
-      attachment_type: 'url',
-      attachment_path: '',
-      comment: '',
-   });
+   const submitRef = useRef<(() => void) | null>(null);
 
-   // Handle submission
-   const handleSubmit = async (e: React.FormEvent) => {
-      e.preventDefault();
+   const handleSubmit = (submit: () => void) => {
+      if (attachmentType === 'url') {
+         submit();
 
-      if (data.attachment_type === 'url') {
-         submitForm();
          return;
       }
 
       setIsSubmit(true);
    };
 
-   const submitForm = () => {
-      clearErrors();
-
-      post(route('assignment.submission.store'), {
-         preserveScroll: true,
-         onSuccess: () => {
-            reset();
+   return (
+      <Form
+         {...store.form()}
+         transform={(formData) => ({
+            ...formData,
+            course_assignment_id: assignment.id,
+            attachment_type: attachmentType,
+            attachment_path: uploadedFilePath,
+         })}
+         options={{ preserveScroll: true }}
+         onSuccess={() => {
+            setAttachmentType('url');
+            setUploadedFilePath('');
             setIsSubmit(false);
             setDialogOpen(false);
-         },
-         onError: () => {
+         }}
+         onError={() => {
             setIsSubmit(false);
-         },
-      });
-   };
+         }}
+      >
+         {({ errors, processing, submit }) => {
+            submitRef.current = submit;
 
-   useEffect(() => {
-      if (data.attachment_path && isFileUploaded) {
-         submitForm();
-         setIsFileUploaded(false);
-      }
-   }, [data.attachment_path]);
+            return (
+               <div className="space-y-4">
+                  <div className="space-y-3">
+                     <Label>Submission Type *</Label>
+                     <Select
+                        required
+                        name="attachment_type"
+                        defaultValue={attachmentType}
+                        onValueChange={(type) =>
+                           setAttachmentType(type as 'url' | 'file')
+                        }
+                     >
+                        <SelectTrigger className="w-full">
+                           <SelectValue placeholder="Select Submission Type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                           <SelectItem value="url">URL Link</SelectItem>
+                           <SelectItem value="file">Upload File</SelectItem>
+                        </SelectContent>
+                     </Select>
+                     <InputError message={errors.attachment_type} />
+                  </div>
 
-   return (
-      <form onSubmit={handleSubmit} className="space-y-4">
-         {/* Submission Type Selection */}
-         <div className="space-y-3">
-            <Label>Submission Type *</Label>
-            <Select required name="attachment_type" value={data.attachment_type} onValueChange={(type) => setData('attachment_type', type)}>
-               <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select Submission Type" />
-               </SelectTrigger>
-               <SelectContent>
-                  <SelectItem value="url">URL Link</SelectItem>
-                  <SelectItem value="file">Upload File</SelectItem>
-               </SelectContent>
-            </Select>
-            <InputError message={errors.attachment_type} />
-         </div>
+                  {attachmentType === 'url' && (
+                     <div className="space-y-2">
+                        <Label htmlFor="url">URL Link *</Label>
+                        <Input
+                           id="url"
+                           type="url"
+                           name="attachment_path"
+                           placeholder="Enter URL here..."
+                           required
+                        />
+                        <InputError message={errors.attachment_path} />
+                        <p className="text-xs text-muted-foreground">
+                           Share your GitHub repository, Google Drive, or any
+                           public URL
+                        </p>
+                     </div>
+                  )}
 
-         {/* URL Input */}
-         {data.attachment_type === 'url' && (
-            <div className="space-y-2">
-               <Label htmlFor="url">URL Link *</Label>
-               <Input
-                  id="url"
-                  type="url"
-                  placeholder="Enter URL here..."
-                  value={data.attachment_path}
-                  onChange={(e) => setData('attachment_path', e.target.value)}
-                  required
-               />
-               <InputError message={errors.attachment_path} />
-               <p className="text-muted-foreground text-xs">Share your GitHub repository, Google Drive, or any public URL</p>
-            </div>
-         )}
+                  {attachmentType === 'file' && (
+                     <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                           <Label htmlFor="file">Upload File *</Label>
+                           <button
+                              type="button"
+                              onClick={() => setPickerOpen(true)}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+                           >
+                              <Library className="size-3.5" />
+                              Use From Media Library
+                           </button>
+                        </div>
+                        
+                        {isMediaPicked ? (
+                           <div className="relative inline-flex w-full items-center justify-between gap-2 rounded-md border bg-muted px-3 py-2">
+                              <div className="flex items-center gap-2 truncate">
+                                 <span className="truncate text-sm font-medium">
+                                    {uploadedFilePath}
+                                 </span>
+                              </div>
+                              <button 
+                                 type="button" 
+                                 onClick={() => {
+                                    setIsMediaPicked(false);
+                                    setUploadedFilePath('');
+                                 }} 
+                                 className="text-muted-foreground hover:text-destructive shrink-0"
+                              >
+                                 <X className="size-4" />
+                              </button>
+                           </div>
+                        ) : (
+                           <ChunkedUploaderInput
+                              isSubmit={isSubmit}
+                              additional={{ course_id: assignment.course_id }}
+                              filetype={'document'}
+                              delayUpload={true}
+                              onFileUploaded={(fileData) => {
+                                 flushSync(() => {
+                                    setUploadedFilePath(fileData.file_url ?? '');
+                                 });
+                                 submitRef.current?.();
+                              }}
+                              onError={() => {
+                                 setIsSubmit(false);
+                              }}
+                              onCancelUpload={() => {
+                                 setIsSubmit(false);
+                              }}
+                           />
+                        )}
+                        <MediaPickerDialog
+                           open={pickerOpen}
+                           onOpenChange={setPickerOpen}
+                           accept={['documents', 'compressed', 'images']}
+                           onSelect={({ url }) => {
+                              setIsMediaPicked(true);
+                              setUploadedFilePath(url);
+                           }}
+                        />
+                        <InputError message={errors.attachment_path} />
+                        <p className="mt-1 text-xs text-muted-foreground">
+                           Formats: .JPEG, .PNG, .DOC, .PDF, .ZIP (Max: 10MB)
+                        </p>
+                     </div>
+                  )}
 
-         {/* File Upload */}
-         {data.attachment_type === 'file' && (
-            <div className="space-y-2">
-               <Label htmlFor="file">Upload File *</Label>
-               <ChunkedUploaderInput
-                  isSubmit={isSubmit}
-                  courseId={assignment.course_id}
-                  filetype={'document'}
-                  delayUpload={true}
-                  onFileUploaded={(fileData) => {
-                     setIsFileUploaded(true);
-                     setData('attachment_path', fileData.file_url);
-                  }}
-                  onError={(errors) => {
-                     setIsSubmit(false);
-                  }}
-                  onCancelUpload={() => {
-                     setIsSubmit(false);
-                  }}
-               />
-               <InputError message={errors.attachment_path} />
-               <p className="text-muted-foreground mt-1 text-xs">Formats: .JPEG, .PNG, .DOC, .PDF, .ZIP (Max: 10MB)</p>
-            </div>
-         )}
+                  <div className="space-y-2">
+                     <Label htmlFor="comment">Comment (Optional)</Label>
+                     <Textarea
+                        id="comment"
+                        name="comment"
+                        placeholder="Add any notes or comments about your submission..."
+                        rows={4}
+                     />
+                     <InputError message={errors.comment} />
+                  </div>
 
-         {/* Comment */}
-         <div className="space-y-2">
-            <Label htmlFor="comment">Comment (Optional)</Label>
-            <Textarea
-               id="comment"
-               placeholder="Add any notes or comments about your submission..."
-               value={data.comment}
-               onChange={(e) => setData('comment', e.target.value)}
-               rows={4}
-            />
-            <InputError message={errors.comment} />
-         </div>
+                  <div className="flex justify-end gap-3 pt-3">
+                     <Button
+                        type="button"
+                        variant="outline"
+                        disabled={processing || isSubmit}
+                     >
+                        Cancel
+                     </Button>
 
-         {/* Submit Button */}
-         <div className="flex justify-end gap-3 pt-3">
-            <Button type="button" variant="outline" disabled={processing || isSubmit}>
-               Cancel
-            </Button>
-
-            <LoadingButton type="submit" className="gap-2" loading={processing || isSubmit}>
-               Submit Assignment
-            </LoadingButton>
-         </div>
-      </form>
+                     <LoadingButton
+                        type="button"
+                        className="gap-2"
+                        loading={processing || isSubmit}
+                        onClick={() => handleSubmit(submit)}
+                     >
+                        Submit Assignment
+                     </LoadingButton>
+                  </div>
+               </div>
+            );
+         }}
+      </Form>
    );
 };
 

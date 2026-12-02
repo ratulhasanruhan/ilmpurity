@@ -1,3 +1,16 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import {
+   GraduationCap,
+   Heart,
+   LayoutDashboard,
+   LogOut,
+   Menu,
+   SettingsIcon,
+   UserCircle,
+   X,
+} from 'lucide-react';
+import { nanoid } from 'nanoid';
+import { useEffect, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import Appearance from '@/components/appearance';
 import AppearanceToggleTab from '@/components/appearance-tabs';
@@ -5,20 +18,27 @@ import Notification from '@/components/notification';
 import SearchInput from '@/components/search-input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+   DropdownMenu,
+   DropdownMenuContent,
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getPageSection } from '@/lib/page';
+import { moduleAvailable } from '@/lib/plugin';
 import { cn } from '@/lib/utils';
-import { SharedData } from '@/types/global';
-import { Link, router, usePage } from '@inertiajs/react';
-import { GraduationCap, Heart, LayoutDashboard, LogOut, Menu, SettingsIcon, UserCircle, X } from 'lucide-react';
-import { nanoid } from 'nanoid';
-import { useEffect, useState } from 'react';
+import { dashboard, logout } from '@/routes';
+import category from '@/routes/category';
+import login from '@/routes/login';
+import register from '@/routes/register';
+import student from '@/routes/student';
 
 const LandingNavbar = () => {
    const { props } = usePage<SharedData>();
-   const { page, auth, customize } = props;
-   const navbar = getPageSection(page, 'navbar');
+   const { page, auth, customize, pluginStatuses } = props;
+   const courseEnabled = moduleAvailable(pluginStatuses, 'Course');
+   const navbar = getPageSection(page as Page, 'navbar');
 
    const user = auth.user;
    const [isSticky, setIsSticky] = useState(false);
@@ -27,6 +47,7 @@ const LandingNavbar = () => {
    useEffect(() => {
       const handleScroll = () => {
          const scrollPosition = window.scrollY;
+
          if (scrollPosition > 100) {
             setIsSticky(true);
          } else {
@@ -34,7 +55,7 @@ const LandingNavbar = () => {
          }
       };
 
-      window.addEventListener('scroll', handleScroll);
+      window.addEventListener('scroll', handleScroll, { passive: true });
 
       return () => {
          window.removeEventListener('scroll', handleScroll);
@@ -42,7 +63,12 @@ const LandingNavbar = () => {
    }, []);
 
    return (
-      <header className={cn('bg-background sticky top-0 z-50 border-b', isSticky && 'shadow-card')}>
+      <header
+         className={cn(
+            'sticky top-0 z-50 border-b bg-background',
+            isSticky && 'shadow-card',
+         )}
+      >
          <div className={cn('relative container', customize && 'section-edit')}>
             <div className="flex h-[72px] items-center justify-between">
                {/* Logo */}
@@ -54,10 +80,19 @@ const LandingNavbar = () => {
 
                {/* Desktop Navigation */}
                <nav className="hidden w-full max-w-[340px] items-center space-x-8 md:flex">
-                  <SearchInput
-                     className="[&>svg]:text-secondary-foreground md:max-w-[340px] [&>input]:h-10"
-                     onChangeValue={(value) => router.get(route('category.courses', { category: 'all', search: value }))}
-                  />
+                  {courseEnabled && (
+                     <SearchInput
+                        className="md:max-w-[340px] [&>input]:h-10 [&>svg]:text-secondary-foreground"
+                        onChangeValue={(value) =>
+                           router.get(
+                              category.courses(
+                                 { category: 'all' },
+                                 { query: { search: value } },
+                              ),
+                           )
+                        }
+                     />
+                  )}
                </nav>
 
                {/* Desktop Auth Buttons */}
@@ -65,7 +100,11 @@ const LandingNavbar = () => {
                   <div className="hidden items-center gap-3 md:flex">
                      {navbar &&
                         navbar.properties.array.map((item) => (
-                           <Link key={item.url} href={item.url} className="text-sm font-normal">
+                           <Link
+                              key={item.url}
+                              href={item.url}
+                              className="text-sm font-normal"
+                           >
                               {item.title}
                            </Link>
                         ))}
@@ -81,34 +120,62 @@ const LandingNavbar = () => {
                            <DropdownMenuTrigger className="hidden cursor-pointer outline-none md:block">
                               {user && user.photo ? (
                                  <Avatar className="h-9 w-9">
-                                    <AvatarImage src={user.photo} alt={user.name ?? ''} className="h-full w-full content-center object-cover" />
-                                    <AvatarFallback>{user.name?.charAt(0)}</AvatarFallback>
+                                    <AvatarImage
+                                       src={user.photo}
+                                       alt={user.name ?? ''}
+                                       className="h-full w-full content-center object-cover"
+                                    />
+                                    <AvatarFallback>
+                                       {user.name?.charAt(0)}
+                                    </AvatarFallback>
                                  </Avatar>
                               ) : (
-                                 <UserCircle className="text-muted-foreground h-9 w-9 rounded-full" />
+                                 <UserCircle className="h-9 w-9 rounded-full text-muted-foreground" />
                               )}
                            </DropdownMenuTrigger>
-                           <DropdownMenuContent align="end" className="hidden w-[160px] md:block">
-                              {(user.role === 'admin' || user.role === 'instructor') && (
-                                 <DropdownMenuItem className="cursor-pointer px-3" onClick={() => router.get(route('dashboard'))}>
+                           <DropdownMenuContent
+                              align="end"
+                              className="hidden w-[160px] md:block"
+                           >
+                              {(user.role === 'admin' ||
+                                 user.role === 'instructor') && (
+                                 <DropdownMenuItem
+                                    className="cursor-pointer px-3"
+                                    onClick={() => router.get(dashboard())}
+                                 >
                                     <LayoutDashboard className="mr-1 h-4 w-4" />
                                     <span>Dashboard</span>
                                  </DropdownMenuItem>
                               )}
 
-                              {(user.role === 'student' || user.role === 'instructor') &&
-                                 studentMenuItems.map(({ id, name, Icon, slug }) => (
-                                    <DropdownMenuItem
-                                       key={id}
-                                       className="cursor-pointer px-3"
-                                       onClick={() => router.get(route('student.index', { tab: slug }))}
-                                    >
-                                       <Icon className="mr-1 h-4 w-4" />
-                                       <span>{name}</span>
-                                    </DropdownMenuItem>
-                                 ))}
+                              {(user.role === 'student' ||
+                                 user.role === 'instructor') &&
+                                 studentMenuItems
+                                    .filter(
+                                       ({ slug }) =>
+                                          slug !== 'courses' || courseEnabled,
+                                    )
+                                    .map(({ id, name, Icon, slug }) => (
+                                       <DropdownMenuItem
+                                          key={id}
+                                          className="cursor-pointer px-3"
+                                          onClick={() =>
+                                             router.get(
+                                                student.index({
+                                                   tab: slug,
+                                                }),
+                                             )
+                                          }
+                                       >
+                                          <Icon className="mr-1 h-4 w-4" />
+                                          <span>{name}</span>
+                                       </DropdownMenuItem>
+                                    ))}
 
-                              <DropdownMenuItem className="cursor-pointer px-3" onClick={() => router.post('/logout')}>
+                              <DropdownMenuItem
+                                 className="cursor-pointer px-3"
+                                 onClick={() => router.post(logout())}
+                              >
                                  <LogOut className="mr-1 h-4 w-4" />
                                  <span>Log Out</span>
                               </DropdownMenuItem>
@@ -117,18 +184,34 @@ const LandingNavbar = () => {
                      </div>
                   ) : (
                      <div className="hidden items-center gap-3 md:flex">
-                        <Button asChild variant="outline" className="h-auto rounded-sm px-5 py-2.5 shadow-none">
-                           <Link href={route('register')}>Sign Up</Link>
+                        <Button
+                           asChild
+                           variant="outline"
+                           className="h-auto rounded-sm px-5 py-2.5 shadow-none"
+                        >
+                           <Link href={register.index()}>Sign Up</Link>
                         </Button>
-                        <Button asChild className="h-auto rounded-sm px-5 py-2.5 shadow-none">
-                           <Link href={route('login')}>Log In</Link>
+                        <Button
+                           asChild
+                           className="h-auto rounded-sm px-5 py-2.5 shadow-none"
+                        >
+                           <Link href={login.index()}>Log In</Link>
                         </Button>
                      </div>
                   )}
 
                   {/* Mobile Menu Button */}
-                  <Button size="icon" variant="secondary" className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-                     {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                  <Button
+                     size="icon"
+                     variant="secondary"
+                     className="md:hidden"
+                     onClick={() => setIsMenuOpen(!isMenuOpen)}
+                  >
+                     {isMenuOpen ? (
+                        <X className="h-6 w-6" />
+                     ) : (
+                        <Menu className="h-6 w-6" />
+                     )}
                   </Button>
                </div>
             </div>
@@ -137,14 +220,27 @@ const LandingNavbar = () => {
             {isMenuOpen && (
                <ScrollArea className="animate-fade-in h-[calc(100vh-72px)] border-t md:hidden">
                   <div className="flex flex-col space-y-4 py-4">
-                     <SearchInput
-                        className="[&>input]:h-10"
-                        onChangeValue={(value) => router.get(route('category.courses', { category: 'all', search: value }))}
-                     />
+                     {courseEnabled && (
+                        <SearchInput
+                           className="[&>input]:h-10"
+                           onChangeValue={(value) =>
+                              router.get(
+                                 category.courses(
+                                    { category: 'all' },
+                                    { query: { search: value } },
+                                 ),
+                              )
+                           }
+                        />
+                     )}
 
                      {navbar &&
                         navbar.properties.array.map((item) => (
-                           <Link key={item.url} href={item.url} className="text-sm font-normal">
+                           <Link
+                              key={item.url}
+                              href={item.url}
+                              className="text-sm font-normal"
+                           >
                               {item.title}
                            </Link>
                         ))}
@@ -152,33 +248,68 @@ const LandingNavbar = () => {
                      {user ? (
                         user.role === 'admin' ? (
                            <>
-                              <Link href={route('dashboard')} className="text-sm font-normal">
+                              <Link
+                                 href={dashboard()}
+                                 className="text-sm font-normal"
+                              >
                                  Dashboard
                               </Link>
-                              <Button variant="outline" onClick={() => router.post(route('logout'))}>
+                              <Button
+                                 variant="outline"
+                                 onClick={() => router.post(logout())}
+                              >
                                  Log Out
                               </Button>
                            </>
                         ) : (
                            <>
-                              {user.role === 'instructor' && props.system.sub_type === 'collaborative' && (
-                                 <Link href={route('dashboard')} className="text-sm font-normal">
-                                    Dashboard
+                              {user.role === 'instructor' &&
+                                 props.system.sub_type === 'collaborative' && (
+                                    <Link
+                                       href={dashboard()}
+                                       className="text-sm font-normal"
+                                    >
+                                       Dashboard
+                                    </Link>
+                                 )}
+                              {courseEnabled && (
+                                 <Link
+                                    href={student.index({
+                                       tab: 'courses',
+                                    })}
+                                    className="text-sm font-normal"
+                                 >
+                                    My Courses
                                  </Link>
                               )}
-                              <Link href={route('student.index', { tab: 'courses' })} className="text-sm font-normal">
-                                 My Courses
-                              </Link>
-                              <Link href={route('student.index', { tab: 'wishlist' })} className="text-sm font-normal">
+                              <Link
+                                 href={student.index({
+                                    tab: 'wishlist',
+                                 })}
+                                 className="text-sm font-normal"
+                              >
                                  Wishlist
                               </Link>
-                              <Link href={route('student.index', { tab: 'profile' })} className="text-sm font-normal">
+                              <Link
+                                 href={student.index({
+                                    tab: 'profile',
+                                 })}
+                                 className="text-sm font-normal"
+                              >
                                  My Profile
                               </Link>
-                              <Link href={route('student.index', { tab: 'settings' })} className="text-sm font-normal">
+                              <Link
+                                 href={student.index({
+                                    tab: 'settings',
+                                 })}
+                                 className="text-sm font-normal"
+                              >
                                  Settings
                               </Link>
-                              <Button variant="secondary" onClick={() => router.post(route('logout'))}>
+                              <Button
+                                 variant="secondary"
+                                 onClick={() => router.post(logout())}
+                              >
                                  Log Out
                               </Button>
                            </>
@@ -189,10 +320,10 @@ const LandingNavbar = () => {
 
                            <div className="flex flex-col space-y-2 border-t pt-4">
                               <Button variant="ghost" className="justify-start">
-                                 <Link href={route('register')}>Sign Up</Link>
+                                 <Link href={register.index()}>Sign Up</Link>
                               </Button>
-                              <Button className="bg-primary hover:bg-primary/90 justify-start">
-                                 <Link href={route('login')}>Log In</Link>
+                              <Button className="justify-start bg-primary hover:bg-primary/90">
+                                 <Link href={login.index()}>Log In</Link>
                               </Button>
                            </div>
                         </>

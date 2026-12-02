@@ -15,7 +15,7 @@ class AccountService extends MediaService
     public function updateProfile(array $data, string $id)
     {
         DB::transaction(function () use ($data, $id) {
-            $user = User::find($id);
+            $user = User::findOrFail($id);
 
             $user->name = $data['name'];
             $user->social_links = $data['social_links'];
@@ -33,15 +33,15 @@ class AccountService extends MediaService
     public function changeEmail(array $data, string $id)
     {
         DB::transaction(function () use ($data, $id) {
-            $app = app('system_settings');
-            $user = User::find($id);
+            $app = app('system');
+            $user = User::findOrFail($id);
 
             // Generate a unique token for email verification
             $token = Str::random(60);
-            $url = route('account.save-email', ['token' => $token]);
+            $url = route('change-email.save', ['token' => $token]);
 
             // Delete any existing tokens for this email
-            $reset = PasswordResetToken::where('email', $data['new_email'])->first();
+            $reset = PasswordResetToken::whereEmail($data['new_email'])->first();
             if ($reset) {
                 $reset->delete();
             }
@@ -63,17 +63,17 @@ class AccountService extends MediaService
     public function saveChangedEmail(string $token, string $id): bool
     {
         return DB::transaction(function () use ($token, $id) {
-            $user = User::find($id); // Retrieve the authenticated user
+            $user = User::findOrFail($id); // Retrieve the authenticated user
 
-            $reset = PasswordResetToken::where('token', $token)->first();
+            $reset = PasswordResetToken::whereToken($token)->first();
 
             // Validate if the reset token exists
-            if (!$reset) {
+            if (! $reset) {
                 return false;
             }
 
             // Verify the token securely
-            if (!hash_equals($reset->token, $token)) {
+            if (! hash_equals($reset->token, $token)) {
                 return false;
             }
 
@@ -86,6 +86,7 @@ class AccountService extends MediaService
             }
 
             $reset->delete(); // Delete the token after use
+
             return $within5Minutes;
         }, 5);
     }

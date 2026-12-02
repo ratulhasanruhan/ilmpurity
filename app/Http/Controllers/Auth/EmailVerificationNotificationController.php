@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateEmailRequest;
 use App\Services\AccountService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class EmailVerificationNotificationController extends Controller
 {
@@ -16,10 +16,10 @@ class EmailVerificationNotificationController extends Controller
     /**
      * Send a new email verification notification.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): SymfonyResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            return redirectIntended(route('dashboard', absolute: false));
         }
 
         $request->user()->sendEmailVerificationNotification();
@@ -45,14 +45,14 @@ class EmailVerificationNotificationController extends Controller
         $user = Auth::user();
         $saved = $this->accountService->saveChangedEmail($request->token, $user->id);
         $flash = $saved ? 'success' : 'error';
-        $message = $saved ? "New email successfully changed." : "Verification token didn't match or expire.";
+        $message = $saved ? 'New email successfully changed.' : "Verification token didn't match or expire.";
 
         if ($user->role == 'student') {
             return redirect()->route('student.index', ['tab' => 'settings'])
                 ->with($flash, $message);
         }
 
-        return redirect()->route('settings.account')
+        return redirect()->route('instructor.index')
             ->with($flash, $message);
     }
 }

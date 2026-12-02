@@ -2,13 +2,18 @@
 
 namespace App\Providers;
 
-use App\Models\Page;
+use App\Http\Middleware\PassThroughMiddleware;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Payments\PayableRegistry;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
+use Nwidart\Modules\Contracts\ActivatorInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,30 +22,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton('system_settings', function (): ?Setting {
+        $this->app->singleton(PayableRegistry::class);
+
+        $this->app->singleton('system', function (): ?Setting {
             try {
                 if (isDBConnected() && Schema::hasTable('settings')) {
                     return Setting::where('type', 'system')->first();
-                }
-
-                return null;
-            } catch (\Throwable $th) {
-                return null;
-            }
-        });
-
-        $this->app->singleton('intro_page', function (): ?Page {
-            try {
-                if (isDBConnected() && Schema::hasTable('settings')) {
-                    $home = Setting::where('type', 'home_page')->first();
-
-                    $page = Page::where('id', $home->fields['page_id'])
-                        ->with(['sections' => function ($query) {
-                            $query->orderBy('sort', 'asc');
-                        }])
-                        ->first();
-
-                    return $page;
                 }
 
                 return null;
@@ -55,29 +42,80 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureDefaults();
+        $this->registerFallbackMiddlewareAliases();
+    }
+
+    /**
+     * Keep middleware aliases owned by a disabled module resolvable, because
+     * routes in other modules may still reference them.
+     */
+    protected function registerFallbackMiddlewareAliases(): void
+    {
+        $activator = $this->app->make(ActivatorInterface::class);
+
+        foreach (config('plugins.fallback_middleware', []) as $module => $aliases) {
+            if ($activator->hasStatus($module, true)) {
+                continue;
+            }
+
+            foreach ($aliases as $alias) {
+                Route::aliasMiddleware($alias, PassThroughMiddleware::class);
+            }
+        }
+    }
+
+    /**
+     * Configure default behaviors for production-ready applications.
+     */
+    protected function configureDefaults(): void
+    {
+        Date::use(CarbonImmutable::class);
+
+        // DB::prohibitDestructiveCommands(
+        //     app()->isProduction(),
+        // );
+
+        // Password::defaults(
+        //     fn(): ?Password => app()->isProduction()
+        //         ? Password::min(12)
+        //         ->mixedCase()
+        //         ->letters()
+        //         ->numbers()
+        //         ->symbols()
+        //         ->uncompromised()
+        //         : null,
+        // );
+
         Schema::defaultStringLength(191);
 
-        ResetPassword::createUrlUsing(function (User $user, string $token) {
-            return env('FRONTEND_URL') . '/reset-password?token=' . $token . '&email=' . $user->email;
-        });
-
-        // Trust proxies when running behind a reverse proxy (e.g., Docker, nginx)
-        // This allows Laravel to correctly detect HTTPS when behind a proxy
-        if (config('app.env') !== 'local' || request()->hasHeader('X-Forwarded-Proto')) {
-            request()->setTrustedProxies(
-                ['*'],
-                \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR |
-                    \Illuminate\Http\Request::HEADER_X_FORWARDED_HOST |
-                    \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT |
-                    \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO |
-                    \Illuminate\Http\Request::HEADER_X_FORWARDED_PREFIX
-            );
+        // Fix for shared hosting missing CURL_SSLVERSION_TLSv1_2 constant
+        if (! defined('CURL_SSLVERSION_TLSv1_2')) {
+            define('CURL_SSLVERSION_TLSv1_2', 6); // 6 = TLSv1.2
         }
+
+        ResetPassword::createUrlUsing(function (User $user, string $token) {
+            return env('FRONTEND_URL').'/reset-password?token='.$token.'&email='.$user->email;
+        });
 
         // Force HTTPS scheme for URLs when accessed via HTTPS
         // This ensures assets load with the correct protocol
+        // Note: Proxy trust is now handled by App\Http\Middleware\TrustProxies
         if (request()->header('X-Forwarded-Proto') === 'https' || request()->secure()) {
             URL::forceScheme('https');
         }
+
+        // // Trust proxies when running behind a reverse proxy (e.g., Docker, nginx)
+        // // This allows Laravel to correctly detect HTTPS when behind a proxy
+        // if (config('app.env') !== 'local' || request()->hasHeader('X-Forwarded-Proto')) {
+        //     request()->setTrustedProxies(
+        //         ['*'],
+        //         \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR |
+        //             \Illuminate\Http\Request::HEADER_X_FORWARDED_HOST |
+        //             \Illuminate\Http\Request::HEADER_X_FORWARDED_PORT |
+        //             \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO |
+        //             \Illuminate\Http\Request::HEADER_X_FORWARDED_PREFIX
+        //     );
+        // }
     }
 }

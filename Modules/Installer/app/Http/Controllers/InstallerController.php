@@ -10,15 +10,16 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
-use Modules\Installer\Http\Requests\StoreStep2Request;
-use Modules\Installer\Http\Requests\StoreStep3Request;
-use Illuminate\Support\Facades\DB;
+use Modules\Frontend\Models\ProjectPage;
 use Modules\Installer\Helpers\Utils;
 use Modules\Installer\Http\Requests\StoreInstallingRequest;
+use Modules\Installer\Http\Requests\StoreStep2Request;
+use Modules\Installer\Http\Requests\StoreStep3Request;
 use Modules\Installer\Http\Requests\StoreStep4Request;
-use Illuminate\Support\Facades\Hash;
 
 class InstallerController extends Controller
 {
@@ -47,7 +48,7 @@ class InstallerController extends Controller
         ];
 
         foreach ($requirements as $item) {
-            if (!$item) {
+            if (! $item) {
                 $allValuesAreTrue = false;
                 break;
             }
@@ -55,26 +56,34 @@ class InstallerController extends Controller
 
         session()->put('requirements', $allValuesAreTrue);
 
-        return Inertia::render('installer/Step1', compact('allValuesAreTrue', 'requirements'));
+        return Inertia::render('Installer/step-1', compact('allValuesAreTrue', 'requirements'));
     }
 
     public function show_step2(Request $request)
     {
         $requirements = session('requirements');
 
-        if (is_null($requirements) || !$requirements) {
+        if (is_null($requirements) || ! $requirements) {
             session()->forget('requirements');
+
             return redirect()->route('install.index');
         }
 
         // $APP_NAME = session('APP_NAME') ?? config('app.name');
         $APP_ENV = session('APP_ENV') ?? config('app.env');
         $APP_DEBUG = session('APP_DEBUG') ?? config('app.debug');
-        $APP_KEY = $request->APP_KEY ?? (session('APP_KEY') ?? config('app.key'));
+        // Never default to whatever key is already sitting in .env: every
+        // distributable ships from the same .env.example, so falling back
+        // to config('app.key') here would pre-fill the same APP_KEY for
+        // every customer who doesn't notice and click "Generate" — a
+        // shared encryption key across unrelated installs. Generate a
+        // fresh one up front instead; the customer can still regenerate it.
+        $APP_KEY = $request->APP_KEY ?? session('APP_KEY') ?? $this->freshAppKey();
+        session()->put('APP_KEY', $APP_KEY);
         $APP_TIMEZONE = session('APP_TIMEZONE') ?? config('app.timezone');
         $APP_URL = session('APP_URL') ?? config('app.url');
 
-        return Inertia::render('installer/Step2', compact(
+        return Inertia::render('Installer/step-2', compact(
             'APP_ENV',
             'APP_DEBUG',
             'APP_KEY',
@@ -89,7 +98,7 @@ class InstallerController extends Controller
         session()->put('APP_DEBUG', $request->app_debug);
         // session()->put('APP_NAME', '"' . $request->app_name . '"');
         session()->put('APP_KEY', $request->app_key);
-        session()->put('APP_TIMEZONE', '"' . $request->app_timezone . '"');
+        session()->put('APP_TIMEZONE', '"'.$request->app_timezone.'"');
         session()->put('APP_URL', $request->app_url);
 
         return redirect()->route('install.show-step3');
@@ -97,11 +106,11 @@ class InstallerController extends Controller
 
     public function show_step3(Request $request)
     {
-        if (config("database.default") == 'mysql') {
+        if (config('database.default') == 'mysql') {
             $db = config('database.connections.mysql');
         }
 
-        $DB_CONNECTION = session('DB_CONNECTION') ?? config("database.default");
+        $DB_CONNECTION = session('DB_CONNECTION') ?? config('database.default');
         $DB_HOST = session('DB_HOST') ?? (isset($db['host']) ? $db['host'] : '');
         $DB_PORT = session('DB_PORT') ?? (isset($db['port']) ? $db['port'] : '');
         $DB_DATABASE = session('DB_DATABASE') ?? (isset($db['database']) ? $db['database'] : '');
@@ -109,7 +118,7 @@ class InstallerController extends Controller
         $DB_PASSWORD = session('DB_PASSWORD') ? str_replace('"', '', session('DB_PASSWORD')) : (isset($db['password']) ? str_replace('"', '', $db['password']) : '');
         $DB_CONNECTION_STATUS = $request->connection_status ?? false;
 
-        return Inertia::render('installer/Step3', compact(
+        return Inertia::render('Installer/step-3', compact(
             'DB_CONNECTION',
             'DB_HOST',
             'DB_PORT',
@@ -127,7 +136,7 @@ class InstallerController extends Controller
         session()->put('DB_PORT', $request->db_port);
         session()->put('DB_DATABASE', $request->db_database);
         session()->put('DB_USERNAME', $request->db_username);
-        session()->put('DB_PASSWORD', '"' . $request->db_password . '"');
+        session()->put('DB_PASSWORD', '"'.$request->db_password.'"');
 
         return redirect()->route('install.show-step4');
     }
@@ -138,7 +147,7 @@ class InstallerController extends Controller
         $EMAIL = session('EMAIL') ?? '';
         $PASSWORD = session('PASSWORD') ?? '';
 
-        return Inertia::render('installer/Step4', compact(
+        return Inertia::render('Installer/step-4', compact(
             'NAME',
             'EMAIL',
             'PASSWORD',
@@ -156,11 +165,11 @@ class InstallerController extends Controller
 
     public function show_processing()
     {
-        if (!session('db_connection')) {
+        if (! session('db_connection')) {
             return redirect(route('install.show-step3'));
         }
 
-        return Inertia::render('installer/Install');
+        return Inertia::render('Installer/install');
     }
 
     public function store_processing(StoreInstallingRequest $request)
@@ -168,14 +177,14 @@ class InstallerController extends Controller
         $NAME = session('NAME');
         $EMAIL = session('EMAIL');
         $PASSWORD = session('PASSWORD');
-        if (!$NAME || !$EMAIL || !$PASSWORD) {
+        if (! $NAME || ! $EMAIL || ! $PASSWORD) {
             return redirect(route('install.show-step4'));
         }
 
         ini_set('max_execution_time', 600);
 
         // Maintenance mode ON
-        Artisan::call('down');
+        // Artisan::call('down');
 
         try {
             // Clean the password value by removing extra quotes
@@ -183,18 +192,37 @@ class InstallerController extends Controller
 
             // Set database configuration for migration
             config(['database.default' => session('DB_CONNECTION')]);
-            config(['database.connections.' . session('DB_CONNECTION') . '.host' => session('DB_HOST')]);
-            config(['database.connections.' . session('DB_CONNECTION') . '.port' => session('DB_PORT')]);
-            config(['database.connections.' . session('DB_CONNECTION') . '.database' => session('DB_DATABASE')]);
-            config(['database.connections.' . session('DB_CONNECTION') . '.username' => session('DB_USERNAME')]);
-            config(['database.connections.' . session('DB_CONNECTION') . '.password' => $dbPassword]);
+            config(['database.connections.'.session('DB_CONNECTION').'.host' => session('DB_HOST')]);
+            config(['database.connections.'.session('DB_CONNECTION').'.port' => session('DB_PORT')]);
+            config(['database.connections.'.session('DB_CONNECTION').'.database' => session('DB_DATABASE')]);
+            config(['database.connections.'.session('DB_CONNECTION').'.username' => session('DB_USERNAME')]);
+            config(['database.connections.'.session('DB_CONNECTION').'.password' => $dbPassword]);
 
             // Reconnect to database with new configuration
             DB::purge(session('DB_CONNECTION'));
             DB::reconnect(session('DB_CONNECTION'));
 
-            // Run migrations and create storage link
-            Artisan::call('migrate:fresh', ['--seed' => true, '--force' => true]);
+            // Drop all existing tables manually — compatible with shared hosting where
+            // `db:wipe` is prohibited. Disabling FK checks prevents constraint errors.
+            DB::statement('SET FOREIGN_KEY_CHECKS=0');
+            $database = session('DB_DATABASE');
+            $tables = DB::select('SHOW TABLES');
+            $tableKey = 'Tables_in_'.$database;
+            foreach ($tables as $table) {
+                DB::statement('DROP TABLE IF EXISTS `'.$table->$tableKey.'`');
+            }
+            DB::statement('SET FOREIGN_KEY_CHECKS=1');
+
+            $exitCode = Artisan::call('migrate', ['--force' => true]);
+            if ($exitCode !== 0) {
+                throw new \Exception(Artisan::output());
+            }
+
+            $seedCode = Artisan::call('db:seed', ['--force' => true]);
+            if ($seedCode !== 0) {
+                throw new \Exception(Artisan::output());
+            }
+
             Artisan::call('storage:link');
 
             // Add or update admin user
@@ -209,14 +237,16 @@ class InstallerController extends Controller
                 ]
             );
 
-            $instructor = Instructor::create([
-                'user_id' => $admin->id,
-                'status' => 'approved',
-                'designation' => 'Administrator',
-                'skills' => json_encode(['admin']),
-                'resume' => 'https://www.sbs.ox.ac.uk/sites/default/files/2019-01/cv-template.pdf',
-                'biography' => 'Administrator of the platform to manage the platform and the users of the platform',
-            ]);
+            $instructor = Instructor::updateOrCreate(
+                ['user_id' => $admin->id],
+                [
+                    'status' => 'approved',
+                    'designation' => 'Administrator',
+                    'skills' => json_encode(['admin']),
+                    'resume' => 'https://www.sbs.ox.ac.uk/sites/default/files/2019-01/cv-template.pdf',
+                    'biography' => 'Administrator of the platform to manage the platform and the users of the platform',
+                ]
+            );
             $admin->instructor_id = $instructor->id;
             $admin->save();
 
@@ -224,6 +254,16 @@ class InstallerController extends Controller
             $page = Page::where('type', $request->course_creation)->first();
             $system = Setting::where('type', 'system')->first();
             $homePage = Setting::where('type', 'home_page')->first();
+
+            // Activate new frontend system page
+            if ($request->course_creation === 'administrative') {
+                ProjectPage::where('type', 'home')->where('status', true)->update([
+                    'status' => false,
+                ]);
+
+                $projectPage = ProjectPage::where('type', 'home')->where('slug', 'home-4')->first();
+                $projectPage->update(['status' => true]);
+            }
 
             $system->update(['sub_type' => $request->course_creation]);
             $homePage->update([
@@ -248,7 +288,7 @@ class InstallerController extends Controller
                 'DB_DATABASE' => session('DB_DATABASE'),
                 'DB_USERNAME' => session('DB_USERNAME'),
                 'DB_PASSWORD' => session('DB_PASSWORD'),
-                'MENTOR_INSTALLED' => 'true'
+                'MENTOR_INSTALLED' => 'true',
             ]);
 
             // Mark as installed
@@ -280,13 +320,13 @@ class InstallerController extends Controller
         } catch (\Exception $e) {
             Artisan::call('up');
 
-            return back()->with('error', 'Error: ' . $e->getMessage());
+            return back()->with('error', 'Error: '.$e->getMessage());
         }
     }
 
     public function finish()
     {
-        return Inertia::render('installer/Finish');
+        return Inertia::render('Installer/finish');
     }
 
     public function refresh(Request $request)
@@ -300,11 +340,20 @@ class InstallerController extends Controller
 
     public function generateAppKey()
     {
-        Artisan::call('key:generate', ['--show' => true]);
-        $output = (Artisan::output());
-        $output = substr($output, 0, -2);
+        $output = $this->freshAppKey();
 
         // return Inertia::render('', compact('APP_KEY'))
         return redirect()->route('install.show-step2', ['APP_KEY' => $output]);
+    }
+
+    /**
+     * Generate a new, random APP_KEY value (base64:...), independent of
+     * whatever is currently sitting in .env.
+     */
+    private function freshAppKey(): string
+    {
+        Artisan::call('key:generate', ['--show' => true]);
+
+        return substr(Artisan::output(), 0, -2);
     }
 }

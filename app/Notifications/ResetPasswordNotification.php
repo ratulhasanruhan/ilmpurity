@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -36,7 +35,7 @@ class ResetPasswordNotification extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url(route('password.reset', [
+        $url = url(route('reset-password.index', [
             'token' => $this->token,
             'email' => $notifiable->getEmailForPasswordReset(),
         ], false));
@@ -46,7 +45,7 @@ class ResetPasswordNotification extends Notification
             ->view('mail.reset-password', [
                 'url' => $url,
                 'user' => $notifiable,
-                'count' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire')
+                'count' => config('auth.passwords.'.config('auth.defaults.passwords').'.expire'),
             ]);
     }
 

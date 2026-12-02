@@ -8,33 +8,33 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExamOutcome extends BaseModel
 {
-   use HasFactory;
+    use HasFactory;
 
-   protected $fillable = [
-      'exam_id',
-      'outcome',
-      'sort'
-   ];
+    protected $fillable = [
+        'exam_id',
+        'outcome',
+        'sort',
+    ];
 
-   protected $casts = [
-      'sort' => 'integer',
-   ];
+    protected $casts = [
+        'sort' => 'integer',
+    ];
 
-   /**
-    * The "booted" method of the model.
-    */
-   protected static function booted(): void
-   {
-      static::creating(function (ExamOutcome $outcome) {
-         // Handle sort
-         if (is_null($outcome->sort)) {
-            $outcome->sort = static::getNextSortValue();
-         }
-      });
-   }
+    /**
+     * Boot the model and set up event listeners
+     */
+    protected static function boot()
+    {
+        parent::boot();
 
-   public function exam(): BelongsTo
-   {
-      return $this->belongsTo(Exam::class);
-   }
+        static::creating(function ($model) {
+            $maxSort = self::max('sort');
+            $model->sort = $maxSort ? (int) $maxSort + 1 : 1;
+        });
+    }
+
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
+    }
 }

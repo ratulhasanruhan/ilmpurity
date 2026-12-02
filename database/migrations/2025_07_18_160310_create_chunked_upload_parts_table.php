@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('etag'); // S3 ETag for the part
             $table->bigInteger('size')->default(0); // Size of this chunk in bytes
             $table->timestamps();
-            
+
             // Create composite index for faster lookups
             $table->unique(['upload_id', 'part_number']);
         });

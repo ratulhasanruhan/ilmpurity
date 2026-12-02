@@ -22,6 +22,7 @@ interface SystemFields {
    logo_light: string;
    favicon: string | null;
    banner: string | null;
+   auth_banner: string | null;
    author: string;
    slogan: string;
    email: string;
@@ -34,8 +35,10 @@ interface SystemFields {
    footer_link: string;
    global_style: string;
    direction: string;
+   font_family: string;
    language_selector: boolean;
    theme: Appearance;
+   frontend: boolean;
 }
 
 interface GoogleAuthFields {
@@ -63,12 +66,21 @@ interface SmtpFields {
 }
 
 interface StorageFields {
-   storage_driver: 'local' | 's3';
+   storage_driver: 'local' | 's3' | 'r2' | 'bunny';
    aws_access_key_id: string;
    aws_secret_access_key: string;
    aws_default_region: string;
    aws_bucket: string;
    aws_use_path_style_endpoint: boolean;
+   r2_access_key_id: string;
+   r2_secret_access_key: string;
+   r2_bucket: string;
+   r2_endpoint: string;
+   r2_public_url: string;
+   r2_region: string;
+   bunny_library_id: string;
+   bunny_api_key: string;
+   bunny_token_auth_key: string;
 }
 
 // Start Payment Gateway Fields
@@ -101,15 +113,6 @@ interface SSLCommerzFields extends PaymentFields {
    store_password: string;
 }
 
-interface EpsFields extends PaymentFields {
-   username: string;
-   password: string;
-   hashkey: string;
-   merchant_id: string;
-   store_id: string;
-   device_type_id: number;
-}
-
 interface StripeFields extends PaymentFields {
    webhook_secret: string;
    live_public_key: string;
@@ -133,6 +136,22 @@ interface ZoomConfigFields {
    zoom_web_sdk: boolean;
    zoom_sdk_client_id: string;
    zoom_sdk_client_secret: string;
+}
+
+interface MetaPixelFields {
+   pixel_enabled: boolean;
+   pixel_id: string;
+   capi_enabled: boolean;
+   access_token: string;
+   test_event_code: string;
+}
+
+interface GoogleAnalyticsFields {
+   analytics_enabled: boolean;
+   measurement_id: string;
+   mp_enabled: boolean;
+   api_secret: string;
+   debug_mode: boolean;
 }
 
 interface ApplicationBackup extends TableCommon {
@@ -181,6 +200,7 @@ interface FooterItem extends TableCommon {
 }
 
 interface JobCircular extends TableCommon {
+   uuid: string;
    title: string;
    slug: string;
    description: string;
@@ -194,7 +214,12 @@ interface JobCircular extends TableCommon {
    contact_email: string;
    skills_required: string[];
    positions_available: number;
-   job_type: 'full-time' | 'part-time' | 'contract' | 'internship' | 'freelance';
+   job_type:
+      | 'full-time'
+      | 'part-time'
+      | 'contract'
+      | 'internship'
+      | 'freelance';
    work_type: 'on-site' | 'remote' | 'hybrid';
    status: 'draft' | 'active' | 'closed';
    formatted_salary: string;

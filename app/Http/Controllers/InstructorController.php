@@ -6,22 +6,30 @@ use App\Http\Requests\StoreInstructorRequest;
 use App\Http\Requests\UpdateInstructorRequest;
 use App\Http\Requests\UpdateInstructorStatusRequest;
 use App\Models\Instructor;
-use App\Models\User;
 use App\Services\InstructorService;
-use Inertia\Inertia;
+use App\Services\UserService;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class InstructorController extends Controller
 {
-    public function __construct(protected InstructorService $instructorService) {}
+    public function __construct(
+        protected UserService $userService,
+        protected InstructorService $instructorService,
+    ) {}
 
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $data = [...$request->all(), 'status' => 'approved'];
-        $instructors = $this->instructorService->getInstructors($data);
+        $instructors = $this->instructorService->getInstructors(array_merge($request->all(), [
+            'paginate' => true,
+            'courses_count' => true,
+            'status' => 'approved',
+            'relations' => ['user:id,name,email,photo'],
+            'select' => 'id,user_id,status',
+        ]));
 
         return Inertia::render('dashboard/instructors/index', compact('instructors'));
     }
@@ -31,7 +39,7 @@ class InstructorController extends Controller
      */
     public function create()
     {
-        $users = User::where('role', 'student')->get();
+        $users = $this->userService->getUsers(['select' => 'id,name']);
 
         return Inertia::render('dashboard/instructors/create-update', compact('users'));
     }
@@ -54,15 +62,15 @@ class InstructorController extends Controller
         $instructor = $this->instructorService->getInstructorProfile($id);
 
         // Generate meta tags for SEO and social sharing
-        $system = app('system_settings');
-        $siteName = $system->fields['name'] ?? 'Ilmpurity';
+        $system = app('system');
+        $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
         $siteUrl = request()->url();
 
-        $pageTitle = $instructor->user->name . ' - Expert Instructor | ' . $siteName;
-        $pageDescription = "Learn from " . $instructor->user->name . ", an expert instructor with " . count($instructor->courses) . " courses and " . $instructor->total_enrollments_count . " students. Average rating: " . ($instructor->total_average_rating ? number_format($instructor->total_average_rating, 1) : 'New') . " stars.";
-        $pageKeywords = $instructor->user->name . ', instructor, online courses, ' . ($system->fields['keywords'] ?? 'learning, education') . ', teacher, expert';
+        $pageTitle = $instructor->user->name.' - Expert Instructor | '.$siteName;
+        $pageDescription = 'Learn from '.$instructor->user->name.', an expert instructor with '.count($instructor->courses).' courses and '.$instructor->enrollments_count.' students. Average rating: '.($instructor->average_rating ? number_format($instructor->average_rating, 1) : 'New').' stars.';
+        $pageKeywords = $instructor->user->name.', instructor, online courses, '.($system->fields['keywords'] ?? 'learning, education').', teacher, expert';
         $instructorImage = $instructor->user->photo ?? '';
-        $ogTitle = $instructor->user->name . ' - Expert Instructor';
+        $ogTitle = $instructor->user->name.' - Expert Instructor';
 
         return Inertia::render('instructors/show', compact('instructor'))->withViewData([
             'metaTitle' => $pageTitle,
@@ -85,7 +93,7 @@ class InstructorController extends Controller
      */
     public function edit(Instructor $instructor)
     {
-        $instructor->with(['user']);
+        $instructor->load('user:id,name');
 
         return Inertia::render('dashboard/instructors/create-update', compact('instructor'));
     }
@@ -112,11 +120,12 @@ class InstructorController extends Controller
 
     public function applications(Request $request)
     {
-        $applications = $this->instructorService->getInstructors([
-            ...$request->all(),
+        $applications = $this->instructorService->getInstructors(array_merge($request->all(), [
+            'paginate' => true,
             'status' => ['pending', 'rejected'],
-            'no_admin' => true,
-        ]);
+            'relations' => ['user:id,name,email,photo'],
+            'select' => 'id,user_id,status,resume',
+        ]));
 
         return Inertia::render('dashboard/instructors/applications', compact('applications'));
     }

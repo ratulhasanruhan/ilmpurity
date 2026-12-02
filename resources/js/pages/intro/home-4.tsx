@@ -1,4 +1,3 @@
-import { IntroPageProps } from '@/types/page';
 import { Head } from '@inertiajs/react';
 import Blogs from './partials/home-4/blogs';
 import CallToAction from './partials/home-4/call-to-action';

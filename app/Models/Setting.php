@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\MediaLibrary\HasMedia;
@@ -14,7 +16,7 @@ class Setting extends Model implements HasMedia
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'type',
@@ -35,9 +37,9 @@ class Setting extends Model implements HasMedia
     /**
      * Scope a query to only include settings of a specific type.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  Builder  $query
      * @param  string  $type
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return Builder
      */
     public function scopeOfType($query, $type)
     {
@@ -47,9 +49,9 @@ class Setting extends Model implements HasMedia
     /**
      * Scope a query to only include settings of a specific sub-type.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  Builder  $query
      * @param  string  $subType
-     * @return \Illuminate\Database\Eloquent\Builder
+     * @return Builder
      */
     public function scopeOfSubType($query, $subType)
     {
@@ -89,7 +91,7 @@ class Setting extends Model implements HasMedia
      *
      * @param  string  $type
      * @param  string|null  $subType
-     * @return \Illuminate\Database\Eloquent\Collection
+     * @return Collection
      */
     public static function getByType($type, $subType = null)
     {

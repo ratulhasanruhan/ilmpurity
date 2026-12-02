@@ -1,4 +1,3 @@
-import { SharedData } from '@/types/global';
 import { usePage } from '@inertiajs/react';
 
 export function useAuth() {

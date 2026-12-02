@@ -2,16 +2,27 @@
 
 namespace Modules\Blog\Models;
 
+use App\Models\BaseModel;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-class Blog extends Model implements HasMedia
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string $title
+ * @property string $slug
+ * @property string|null $description
+ * @property string $type
+ * @property string $status
+ */
+class Blog extends BaseModel implements HasMedia
 {
     use HasFactory, InteractsWithMedia;
 
@@ -34,6 +45,20 @@ class Blog extends Model implements HasMedia
     protected $attributes = [
         'status' => 'draft',
     ];
+
+    /**
+     * The "booted" method of the model.
+     */
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        static::creating(function (Blog $blog) {
+            if (empty($blog->uuid)) {
+                $blog->uuid = (string) Str::uuid();
+            }
+        });
+    }
 
     /**
      * Get the user that owns the blog.
@@ -96,11 +121,11 @@ class Blog extends Model implements HasMedia
      */
     public function isLikedByUser($userId = null): bool
     {
-        if (!$userId) {
-            $userId = \Illuminate\Support\Facades\Auth::id();
+        if (! $userId) {
+            $userId = Auth::id();
         }
 
-        if (!$userId) {
+        if (! $userId) {
             return false;
         }
 
@@ -115,11 +140,11 @@ class Blog extends Model implements HasMedia
      */
     public function isDislikedByUser($userId = null): bool
     {
-        if (!$userId) {
-            $userId = \Illuminate\Support\Facades\Auth::id();
+        if (! $userId) {
+            $userId = Auth::id();
         }
 
-        if (!$userId) {
+        if (! $userId) {
             return false;
         }
 
@@ -134,11 +159,11 @@ class Blog extends Model implements HasMedia
      */
     public function getUserReaction($userId = null): ?string
     {
-        if (!$userId) {
-            $userId = \Illuminate\Support\Facades\Auth::id();
+        if (! $userId) {
+            $userId = Auth::id();
         }
 
-        if (!$userId) {
+        if (! $userId) {
             return null;
         }
 
@@ -146,86 +171,32 @@ class Blog extends Model implements HasMedia
             ->where('user_id', $userId)
             ->first();
 
+        /** @var BlogLikeDislike|null $reaction */
         return $reaction ? $reaction->type : null;
-    }
-
-    /**
-     * The "booted" method of the model.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function (Blog $blog) {
-            if (empty($blog->slug)) {
-                $blog->slug = static::generateUniqueSlug($blog->title);
-            }
-        });
-
-        static::updating(function (Blog $blog) {
-            if ($blog->isDirty('title') && !$blog->isDirty('slug')) {
-                $blog->slug = static::generateUniqueSlug($blog->title);
-            }
-        });
-    }
-
-    /**
-     * Generate a unique slug for the blog.
-     */
-    public static function generateUniqueSlug(string $title): string
-    {
-        $slug = \Illuminate\Support\Str::slug($title);
-        $originalSlug = $slug;
-        $counter = 1;
-
-        while (static::where('slug', $slug)->exists()) {
-            $slug = $originalSlug . '-' . $counter;
-            $counter++;
-        }
-
-        return $slug;
     }
 
     /**
      * Scope a query to only include published blogs.
      */
-    public function scopePublished(Builder $query): void
+    public function scopePublished(Builder $query): Builder
     {
-        $query->where('status', 'published');
-    }
-
-    /**
-     * Scope a query to only include draft blogs.
-     */
-    public function scopeDraft(Builder $query): void
-    {
-        $query->where('status', 'draft');
-    }
-
-    /**
-     * Scope a query to only include archived blogs.
-     */
-    public function scopeArchived(Builder $query): void
-    {
-        $query->where('status', 'archived');
+        return $query->where('status', 'published');
     }
 
     /**
      * Scope a query to filter by author.
      */
-    public function scopeByAuthor(Builder $query, int $userId): void
+    public function scopeByAuthor(Builder $query, int $userId): Builder
     {
-        $query->where('user_id', $userId);
+        return $query->where('user_id', $userId);
     }
 
     /**
-     * Scope a query to search by title or description.
+     * Scope to filter courses by category
      */
-    public function scopeSearch(Builder $query, string $term): void
+    public function scopeInCategory(Builder $query, string $categoryId): Builder
     {
-        $query->where(function ($q) use ($term) {
-            $q->where('title', 'like', '%' . $term . '%')
-                ->orWhere('description', 'like', '%' . $term . '%')
-                ->orWhere('keywords', 'like', '%' . $term . '%');
-        });
+        return $query->where('blog_category_id', $categoryId);
     }
 
     /**
@@ -233,7 +204,7 @@ class Blog extends Model implements HasMedia
      */
     public function getExcerptAttribute(int $length = 150): string
     {
-        return \Illuminate\Support\Str::limit(strip_tags($this->description), $length);
+        return Str::limit(strip_tags($this->description), $length);
     }
 
     /**
@@ -245,7 +216,7 @@ class Blog extends Model implements HasMedia
         $wordsPerMinute = 200;
         $minutes = ceil($wordCount / $wordsPerMinute);
 
-        return $minutes . ' min read';
+        return $minutes.' min read';
     }
 
     /**

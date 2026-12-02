@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -29,34 +30,52 @@ class NavbarItem extends Model
     ];
 
     /**
-     * Get the navbar this item belongs to
-     */
-    public function navbar(): BelongsTo
-    {
-        return $this->belongsTo(Navbar::class);
-    }
-
-    /**
      * Boot the model and set up event listeners
      */
     protected static function boot()
     {
         parent::boot();
 
-        static::creating(function ($navbarItem) {
-            if (is_null($navbarItem->sort)) {
-                $navbarItem->sort = $navbarItem->getNextSortValue();
-            }
+        static::creating(function ($model) {
+            $maxSort = self::max('sort');
+            $model->sort = $maxSort ? (int) $maxSort + 1 : 1;
         });
     }
 
     /**
-     * Get the next sort value for this navbar item
+     * The "booted" method of the model.
      */
-    protected function getNextSortValue(): int
+    protected static function booted(): void
     {
-        $maxSort = self::where('navbar_id', $this->navbar_id)->max('sort');
+        static::addGlobalScope('order', function (Builder $builder) {
+            $builder->orderBy('sort', 'asc');
+        });
+    }
 
-        return $maxSort ? (int)$maxSort + 1 : 1;
+    public function navbar(): BelongsTo
+    {
+        return $this->belongsTo(Navbar::class);
+    }
+
+    // ==================== Query Scopes ====================
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('active', 1);
+    }
+
+    public function scopeOfNavbar(Builder $query, int $navbarId): Builder
+    {
+        return $query->where('navbar_id', $navbarId);
+    }
+
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query->orderBy('sort', 'asc');
+    }
+
+    public function scopeWithRelatedData(Builder $query): Builder
+    {
+        return $query->with('navbar');
     }
 }

@@ -1,52 +1,59 @@
-import CourseCard1 from '@/components/cards/course-card-1';
-import { Button } from '@/components/ui/button';
-import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import { getPageSection } from '@/lib/page';
-import { cn } from '@/lib/utils';
-import { IntroPageProps } from '@/types/page';
 import { usePage } from '@inertiajs/react';
 import Autoplay from 'embla-carousel-autoplay';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import CourseCard1 from '@/components/cards/course-card-1';
+import { Button } from '@/components/ui/button';
+import {
+   Carousel,
+   CarouselContent,
+   CarouselItem,
+} from '@/components/ui/carousel';
+import type { CarouselApi } from '@/components/ui/carousel';
+import { useCarouselSlide } from '@/hooks/use-carousel-slide';
+import { getPageSection } from '@/lib/page';
+import { cn } from '@/lib/utils';
 import Section from '../section';
 
 const TopCourses = () => {
    const { props } = usePage<IntroPageProps>();
    const { page, topCourses, customize } = props;
    const [api, setApi] = useState<CarouselApi>();
-   const [currentSlide, setCurrentSlide] = useState(0);
+   const currentSlide = useCarouselSlide(api);
    const topCoursesSection = getPageSection(page, 'top_courses');
-
-   useEffect(() => {
-      if (!api) {
-         return;
-      }
-
-      const handleSelect = () => {
-         setCurrentSlide(api.selectedScrollSnap());
-      };
-
-      api.on('select', handleSelect);
-
-      return () => {
-         api.off('select', handleSelect);
-      };
-   }, [api]);
 
    return (
       <div className="overflow-y-hidden bg-[url('/assets/images/intro/home-1/bg-line.png')] bg-cover bg-center py-20">
-         <Section customize={customize} pageSection={topCoursesSection} containerClass=" relative">
+         <Section
+            customize={customize}
+            pageSection={topCoursesSection}
+            containerClass=" relative"
+         >
             <div className="relative z-10">
                <div className="mx-auto text-center md:max-w-xl">
-                  <p className="text-secondary-foreground mb-1 font-medium">{topCoursesSection?.title}</p>
-                  <h2 className="mb-4 text-3xl font-bold sm:text-4xl">{topCoursesSection?.sub_title}</h2>
-                  <p className="text-muted-foreground">{topCoursesSection?.description}</p>
+                  <p className="mb-1 font-medium text-secondary-foreground">
+                     {topCoursesSection?.title}
+                  </p>
+                  <h2 className="mb-4 text-3xl font-bold sm:text-4xl">
+                     {topCoursesSection?.sub_title}
+                  </h2>
+                  <p className="text-muted-foreground">
+                     {topCoursesSection?.description}
+                  </p>
                </div>
 
-               <Carousel setApi={setApi} className="py-10" opts={{ align: 'start', loop: true }} plugins={[Autoplay({ delay: 3000 })]}>
+               <Carousel
+                  setApi={setApi}
+                  className="py-10"
+                  opts={{ align: 'start', loop: true }}
+                  plugins={[Autoplay({ delay: 3000 })]}
+               >
                   <CarouselContent>
                      {topCourses.map((course) => (
-                        <CarouselItem key={course.id} className="basis-full md:basis-1/2 lg:basis-1/4">
+                        <CarouselItem
+                           key={course.id}
+                           className="basis-full md:basis-1/2 lg:basis-1/4"
+                        >
                            <div className="px-1.5 py-0.5">
                               <CourseCard1 key={course.id} course={course} />
                            </div>
@@ -63,7 +70,9 @@ const TopCourses = () => {
                               key={id}
                               className={cn(
                                  'cursor-pointer rounded-full transition-all duration-200',
-                                 currentSlide === index ? 'bg-primary h-2 w-4' : 'h-2 w-2 bg-gray-300',
+                                 currentSlide === index
+                                    ? 'h-2 w-4 bg-primary'
+                                    : 'h-2 w-2 bg-gray-300',
                               )}
                               onClick={() => api.scrollTo(index)}
                            ></div>

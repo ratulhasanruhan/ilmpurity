@@ -1,13 +1,13 @@
-import { StudentDashboardProps } from '@/types/page';
 import { Head } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import MyPhysicalClasses from '@/physicalclass/components/my-physical-classes';
 import Layout from './partials/layout';
 import BecomeInstructor from './tabs-content/become-instructor';
 import MyCourses from './tabs-content/my-courses';
 import MyExams from './tabs-content/my-exams';
+import MyProducts from './tabs-content/my-products';
 import MyProfile from './tabs-content/my-profile';
 import Settings from './tabs-content/settings';
-import WhatsappReminder from './tabs-content/whatsapp';
 import Wishlist from './tabs-content/wishlist';
 
 const Index = (props: StudentDashboardProps) => {
@@ -20,12 +20,14 @@ const Index = (props: StudentDashboardProps) => {
             return <MyCourses />;
          case 'exams':
             return <MyExams />;
+         case 'products':
+            return <MyProducts />;
+         case 'physical-classes':
+            return <MyPhysicalClasses />;
          case 'wishlist':
             return <Wishlist />;
          case 'profile':
             return <MyProfile />;
-         case 'whatsapp':
-            return <WhatsappReminder />;
          case 'settings':
             return <Settings />;
          case 'instructor':
@@ -44,6 +46,8 @@ const Index = (props: StudentDashboardProps) => {
    );
 };
 
-Index.layout = (page: ReactNode & StudentDashboardProps) => <Layout children={page} tab={page.tab} />;
+Index.layout = (page: ReactNode & StudentDashboardProps) => (
+   <Layout children={page} tab={page.tab} />
+);
 
 export default Index;

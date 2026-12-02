@@ -1,22 +1,30 @@
+import { Link, usePage } from '@inertiajs/react';
 import ButtonGradientPrimary from '@/components/button-gradient-primary';
 import { getPageSection } from '@/lib/page';
 import Section from '@/pages/intro/partials/section';
-import { Link, usePage } from '@inertiajs/react';
-import { InnerPageProps } from '..';
+import type { InnerPageProps } from '..';
 
 const SuccessStatistics = () => {
    const { props } = usePage<InnerPageProps>();
-   const { customize, innerPage } = props;
-   const successStatistics = getPageSection(innerPage, 'success_statistics');
+   const { customize, page } = props;
+   const successStatistics = getPageSection(page, 'success_statistics');
 
    return (
       <div className="overflow-y-hidden bg-cover bg-center py-[120px]">
-         <Section customize={customize} pageSection={successStatistics} containerClass="relative">
+         <Section
+            customize={customize}
+            pageSection={successStatistics}
+            containerClass="relative"
+         >
             <div className="relative z-10 flex flex-col items-center justify-center gap-7 md:flex-row">
                <div className="relative w-full space-y-7 md:max-w-[384px]">
                   <div className="relative z-10 mb-6">
-                     <h1 className="text-2xl font-bold md:text-[30px]">{successStatistics?.title}</h1>
-                     <p className="text-muted-foreground mt-2">{successStatistics?.description}</p>
+                     <h1 className="text-2xl font-bold md:text-[30px]">
+                        {successStatistics?.title}
+                     </h1>
+                     <p className="mt-2 text-muted-foreground">
+                        {successStatistics?.description}
+                     </p>
                   </div>
 
                   <ButtonGradientPrimary asChild shadow={false}>
@@ -26,8 +34,12 @@ const SuccessStatistics = () => {
                   <div className="relative z-10 flex items-center justify-center gap-2.5 lg:justify-start">
                      {successStatistics?.properties.array.map((stat, index) => (
                         <div key={`item-${index}`}>
-                           <h6 className="text-2xl font-bold md:text-[30px]">{stat.count}</h6>
-                           <p className="text-muted-foreground text-sm">{stat.title}</p>
+                           <h6 className="text-2xl font-bold md:text-[30px]">
+                              {stat.count}
+                           </h6>
+                           <p className="text-sm text-muted-foreground">
+                              {stat.title}
+                           </p>
                         </div>
                      ))}
                   </div>
@@ -36,7 +48,11 @@ const SuccessStatistics = () => {
                <div className="grid grid-cols-1 gap-7 md:grid-cols-3">
                   {successStatistics?.properties.array.map((stat, index) => (
                      <div key={`item-${index}`} className="h-[400px]">
-                        <img src={stat.image} alt={stat.title} className="h-full w-full rounded-2xl object-cover object-center" />
+                        <img
+                           src={stat.image}
+                           alt={stat.title}
+                           className="h-full w-full rounded-2xl object-cover object-center"
+                        />
                      </div>
                   ))}
                </div>

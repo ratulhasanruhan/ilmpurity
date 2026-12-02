@@ -1,8 +1,7 @@
+import { usePage } from '@inertiajs/react';
 import CategoryCard1 from '@/components/cards/category-card-1';
 import { getPageSection } from '@/lib/page';
 import { getColorWithOpacity } from '@/lib/utils';
-import { IntroPageProps } from '@/types/page';
-import { usePage } from '@inertiajs/react';
 import Section from '../section';
 
 const TopCategories = () => {
@@ -22,11 +21,21 @@ const TopCategories = () => {
    ];
 
    return (
-      <Section customize={customize} pageSection={topCategoriesSection} containerClass="z-10 py-20">
-         <div className="bg-secondary/10 mx-auto mb-10 text-center md:max-w-2xl">
-            <p className="text-secondary-foreground mb-1 font-medium">{topCategoriesSection?.title}</p>
-            <h2 className="mb-4 text-3xl font-bold sm:text-4xl">{topCategoriesSection?.sub_title}</h2>
-            <p className="text-muted-foreground">{topCategoriesSection?.description}</p>
+      <Section
+         customize={customize}
+         pageSection={topCategoriesSection}
+         containerClass="z-10 py-20"
+      >
+         <div className="mx-auto mb-10 bg-secondary/10 text-center md:max-w-2xl">
+            <p className="mb-1 font-medium text-secondary-foreground">
+               {topCategoriesSection?.title}
+            </p>
+            <h2 className="mb-4 text-3xl font-bold sm:text-4xl">
+               {topCategoriesSection?.sub_title}
+            </h2>
+            <p className="text-muted-foreground">
+               {topCategoriesSection?.description}
+            </p>
          </div>
 
          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -42,7 +51,10 @@ const TopCategories = () => {
                      style={{
                         color: currentColor,
                         borderColor: getColorWithOpacity(currentColor, 0.15),
-                        backgroundColor: getColorWithOpacity(currentColor, 0.04),
+                        backgroundColor: getColorWithOpacity(
+                           currentColor,
+                           0.04,
+                        ),
                      }}
                   />
                );

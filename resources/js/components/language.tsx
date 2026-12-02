@@ -1,56 +1,85 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { SharedData } from '@/types/global';
 import { router, usePage } from '@inertiajs/react';
 import { Check, Globe } from 'lucide-react';
-import { useEffect } from 'react';
+import {
+   DropdownMenu,
+   DropdownMenuContent,
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import languages from '@/data/languages';
+import { moduleAvailable } from '@/lib/plugin';
+import change from '@/routes/change';
 import { Button } from './ui/button';
-import { Separator } from './ui/separator';
 
 const Language = () => {
    const { props } = usePage<SharedData>();
-   const { system, direction, langs, locale } = props;
+   const { system, direction, langs, locale, pluginStatuses } = props;
 
-   useEffect(() => {
-      // Update direction on <html> tag dynamically
-      document.documentElement.setAttribute('dir', direction);
-   }, [direction]);
+   // The language routes belong to the Language module, so there is nothing
+   // to switch to while it is disabled.
+   if (!moduleAvailable(pluginStatuses, 'Language')) {
+      return null;
+   }
+
+   const activeLangs = langs.filter((lang) => lang.is_active);
+   const currentLang = languages.find((lang) => lang.code === (locale ?? 'en'));
 
    const directionHandler = () => {
-      router.post(route('change.direction'), {
+      router.post(change.direction(), {
          direction: direction === 'ltr' ? 'rtl' : 'ltr',
       });
    };
 
    const langHandler = (lang: string) => {
-      router.post(route('change.lang'), { locale: lang });
+      router.post(change.lang(), { locale: lang });
    };
 
    return (
       <DropdownMenu>
-         <DropdownMenuTrigger className="cursor-pointer outline-none">
-            <Button variant="secondary" size="icon" className="relative h-9 w-9 rounded-full p-0">
-               <Globe className="!h-5 !w-5" />
+         <DropdownMenuTrigger asChild className="cursor-pointer outline-none">
+            <Button
+               size="icon"
+               variant="ghost"
+               className="relative h-10 w-10 rounded-full bg-transparent p-0 text-lg"
+            >
+               {currentLang?.flag ? (
+                  <span aria-hidden="true">{currentLang.flag}</span>
+               ) : (
+                  <Globe className="!h-5 !w-5" />
+               )}
+               <span className="sr-only">
+                  {currentLang?.name ?? 'Select language'}
+               </span>
             </Button>
          </DropdownMenuTrigger>
 
          <DropdownMenuContent align="end" className="w-[160px]">
-            {system.fields.direction === 'none' && (
+            {/* {system.fields.direction === 'none' && (
                <>
-                  <DropdownMenuItem className="cursor-pointer justify-center px-3 uppercase" onClick={directionHandler}>
+                  <DropdownMenuItem
+                     className="cursor-pointer justify-center px-3 uppercase"
+                     onClick={directionHandler}
+                  >
                      {direction === 'ltr' ? 'RTL' : 'LTR'}
                   </DropdownMenuItem>
 
                   <Separator className="my-1" />
                </>
-            )}
+            )} */}
 
-            {langs
-               .filter((lang) => lang.is_active)
-               .map((lang) => (
-                  <DropdownMenuItem key={lang.id} className="cursor-pointer px-3" onClick={() => langHandler(lang.code)}>
-                     <span>{lang.name}</span> {lang.code === locale && <Check />}
-                  </DropdownMenuItem>
-               ))}
+            {activeLangs.map((lang) => (
+               <DropdownMenuItem
+                  key={lang.id}
+                  className="cursor-pointer justify-between gap-2 px-3"
+                  onClick={() => langHandler(lang.code)}
+               >
+                  <span className="flex items-center gap-2">
+                     {lang.flag && <span aria-hidden="true">{lang.flag}</span>}
+                     {lang.name}
+                  </span>
+                  {lang.code === locale && <Check className="h-4 w-4" />}
+               </DropdownMenuItem>
+            ))}
          </DropdownMenuContent>
       </DropdownMenu>
    );

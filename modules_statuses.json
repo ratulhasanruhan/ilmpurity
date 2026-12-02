@@ -1,10 +1,13 @@
 {
-    "GoogleAuth": true,
-    "Installer": true,
-    "Updater": true,
-    "PaymentGateways": true,
     "Blog": true,
+    "Course": true,
+    "Installer": true,
     "Language": true,
-    "Certificate": true,
-    "Exam": true
+    "Frontend": true,
+    "Billing": true,
+    "Maintenance": true,
+    "Exam": true,
+    "Certification": true,
+    "Store": true,
+    "TutorBooking": true
 }

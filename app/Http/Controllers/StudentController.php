@@ -3,16 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateStudentProfileRequest;
-use App\Http\Requests\UpdateWhatsappPreferenceRequest;
-use App\Services\WhatsAppService;
-use App\Models\Course\WatchHistory;
-use App\Services\Course\CourseEnrollmentService;
-use App\Services\Course\CoursePlayerService;
-use App\Services\LiveClass\ZoomLiveService;
 use App\Services\StudentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Modules\Course\Services\CourseEnrollmentService;
+use Modules\Course\Services\CoursePlayerService;
+use Modules\Course\Services\ZoomLiveService;
 use Modules\Exam\Services\ExamAttemptService;
 use Modules\Exam\Services\ExamEnrollmentService;
 
@@ -32,9 +29,7 @@ class StudentController extends Controller
      */
     public function index(Request $request, string $tab)
     {
-        $hasVerifiedEmail = $request->user()->hasVerifiedEmail();
-
-        if ($tab !== 'courses' && !$request->user()->hasVerifiedEmail()) {
+        if ($tab !== 'courses' && ! $request->user()->hasVerifiedEmail()) {
             return redirect()
                 ->route('student.index', ['tab' => 'courses'])
                 ->with('error', 'Please verify your email address.');
@@ -46,7 +41,6 @@ class StudentController extends Controller
             ...$props,
             'tab' => $tab,
             'status' => $request->session()->get('status'),
-            'hasVerifiedEmail' => $hasVerifiedEmail,
         ]);
     }
 
@@ -56,8 +50,8 @@ class StudentController extends Controller
         $course = $this->studentService->getEnrolledCourse($id, $user);
         $props = $this->studentService->getEnrolledCourseOverview($id, $tab, $user);
         $zoomConfig = $tab === 'live_classes' ? $this->zoomLiveService->zoomConfig : null;
-        $watchHistory = $this->coursePlayerService->getWatchHistory($id, $user->id);
-        $completion = $this->coursePlayerService->calculateCompletion($course, $watchHistory);
+        $watchHistory = $this->coursePlayerService->getWatchHistory(['course_id' => $id]);
+        $completion = $course ? $this->coursePlayerService->calculateCompletion($course, $watchHistory) : null;
 
         return Inertia::render('student/course', [
             ...$props,
@@ -83,7 +77,10 @@ class StudentController extends Controller
 
         if ($tab === 'attempts' && $request->attempt) {
             $attemptId = (int) $request->attempt;
-            $props['attempt'] = $this->examAttempt->getExamAttempt($attemptId, ['user_id' => $user->id]);
+            $props['attempt'] = $this->examAttempt->getExamAttempt($attemptId, [
+                'user_id' => $user->id,
+                'relations' => ['exam', 'attempt_answers.exam_question.question_options'],
+            ]);
         }
 
         return Inertia::render('student/exam/index', [
@@ -103,12 +100,5 @@ class StudentController extends Controller
         $this->studentService->updateProfile($request->validated(), Auth::user()->id);
 
         return redirect()->back()->with('success', 'Profile updated successfully');
-    }
-
-    public function update_whatsapp(UpdateWhatsappPreferenceRequest $request, WhatsAppService $whatsApp)
-    {
-        $whatsApp->savePreference($request->user(), $request->validated());
-
-        return back()->with('success', 'WhatsApp reminder time saved.');
     }
 }

@@ -1,6 +1,12 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import type { ReactNode } from 'react';
+import {
+   Dialog,
+   DialogContent,
+   DialogHeader,
+   DialogTitle,
+   DialogTrigger,
+} from '@/components/ui/dialog';
 import { useLang } from '@/hooks/use-lang';
-import { ReactNode } from 'react';
 import { SectionEditorProvider, useSectionEditor } from './context';
 import EditorForm from './form';
 
@@ -18,7 +24,11 @@ const SectionEditor = ({ section, actionComponent }: Props) => {
 };
 
 // Separate component to use the context
-const SectionEditorContent = ({ actionComponent }: { actionComponent: ReactNode }) => {
+const SectionEditorContent = ({
+   actionComponent,
+}: {
+   actionComponent: ReactNode;
+}) => {
    const { button, frontend } = useLang();
    const { open, setOpen, isSubmit, section } = useSectionEditor();
 

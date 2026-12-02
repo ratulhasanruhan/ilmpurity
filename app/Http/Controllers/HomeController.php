@@ -2,107 +2,187 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdatePageSectionRequest;
 use App\Models\Page;
-use App\Services\Course\CourseCategoryService;
+use App\Models\Setting;
 use App\Services\JobCircularService;
 use App\Services\PageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Inertia\Inertia;
+use Modules\Course\Services\CourseCategoryService;
+use Modules\Frontend\Models\ProjectPage;
+use Modules\Frontend\Services\PageTranslationService;
 
 class HomeController extends Controller
 {
-   public function __construct(
-      protected PageService $pageService,
-      protected JobCircularService $jobCircularService,
-      protected CourseCategoryService $categoryService,
-   ) {}
+    public function __construct(
+        protected PageService $pageService,
+        protected JobCircularService $jobCircularService,
+        protected CourseCategoryService $categoryService,
+        protected PageTranslationService $pageTranslationService,
+    ) {}
 
-   public function index(Request $request)
-   {
-      $page = app('intro_page');
-      $sections = $this->pageService->getPageSections($request->all(), $page);
+    public function index(Request $request)
+    {
+        if ((bool) (app('system')->fields['frontend'] ?? false)) {
+            $page = ProjectPage::where('type', 'home')
+                ->where('status', true)
+                ->select('id', 'title', 'slug', 'content', 'type', 'description', 'banner')
+                ->first();
 
-      return Inertia::render('intro/' . $page->slug, [
-         'type' => 'intro',
-         ...$sections,
-      ]);
-   }
+            if ($page) {
+                $this->pageTranslationService->applyToPage($page);
+            }
 
-   public function demo(Request $request, string $slug)
-   {
-      $page = Page::where('slug', $slug)
-         ->with(['sections' => function ($query) {
-            $query->orderBy('sort', 'asc');
-         }])
-         ->first();
+            $system = app('system');
+            $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
+            $metaTags = [
+                'metaTitle' => $page ? ($page->title.' | '.$siteName) : $siteName,
+                'metaDescription' => $page?->description ?? $system->fields['description'] ?? '',
+                'ogTitle' => $page?->title ?? $siteName,
+                'ogDescription' => $page?->description ?? $system->fields['description'] ?? '',
+                'ogImage' => $page?->banner ?? $system->fields['banner'] ?? '',
+                'ogUrl' => request()->url(),
+                'ogType' => 'website',
+                'twitterCard' => 'summary_large_image',
+                'twitterTitle' => $page?->title ?? $siteName,
+                'twitterDescription' => $page?->description ?? $system->fields['description'] ?? '',
+                'twitterImage' => $page?->banner ?? $system->fields['banner'] ?? '',
+            ];
 
-      $sections = $this->pageService->getPageSections($request->all(), $page);
+            return Inertia::render('Frontend/index', [
+                'type' => 'home',
+                'page' => $page,
+            ])->withViewData($metaTags);
+        }
 
-      return Inertia::render('intro/' . $page->slug, [
-         'page' => $page,
-         'type' => 'demo',
-         ...$sections,
-      ]);
-   }
+        $home = Setting::where('type', 'home_page')->first();
+        $page = Page::where('id', $home->fields['page_id'])
+            ->with(['sections' => function ($query) {
+                $query->orderBy('sort', 'asc');
+            }])
+            ->first();
+        $sections = $this->pageService->getPageSections($request->all(), $page);
 
-   /**
-    * Update the specified section in storage.
-    */
-   public function update_section(UpdatePageSectionRequest $request, string $id)
-   {
-      $section = $this->pageService->updatePageSection($id, $request->validated());
+        return Inertia::render('intro/'.$page->slug, [
+            'page' => $page,
+            'type' => 'intro',
+            ...$sections,
+        ]);
+    }
 
-      return back()->with('success', "Section '{$section->name}' has been updated successfully");
-   }
+    public function demo(Request $request, string $slug)
+    {
+        if (app('system')->fields['frontend'] ?? false) {
+            return Inertia::render('404');
+        }
 
-   /**
-    * Update the specified section in storage.
-    */
-   public function sort_section(Request $request)
-   {
-      $this->pageService->sortPageSections($request->sortedData);
+        $page = $this->pageService->getPageBySlug($slug);
+        $sections = $this->pageService->getPageSections($request->all(), $page);
 
-      return back()->with('success', "Page sections is sorted successfully");
-   }
+        return Inertia::render('intro/'.$page->slug, [
+            'page' => $page,
+            'type' => 'demo',
+            ...$sections,
+        ]);
+    }
 
-   public function inner_page(Request $request)
-   {
-      $innerPages = Page::where('type', 'inner_page')->select(['slug'])->get();
-      $validSlugs = $innerPages->pluck('slug')->toArray();
+    /**
+     * Update the specified section in storage.
+     */
+    public function update_section(UpdatePageSectionRequest $request, string $id)
+    {
+        $section = $this->pageService->updatePageSection($id, $request->validated());
 
-      // Check if the requested slug exists in inner pages
-      if (!in_array($request->slug, $validSlugs)) {
-         abort(404);
-      }
+        return back()->with('success', "Section '{$section->name}' has been updated successfully");
+    }
 
-      $innerPage = $this->pageService->getCustomPageBySlug($request->slug);
-      $sections = $request->slug === 'careers' ? [] : $this->pageService->getPageSections($request->all(), $innerPage);
-      $jobCirculars = $request->slug === 'careers' ? $this->jobCircularService->getActiveJobCirculars($request->all()) : null;
+    /**
+     * Update the specified section in storage.
+     */
+    public function sort_section(Request $request)
+    {
+        $this->pageService->sortPageSections($request->sortedData);
 
-      return Inertia::render('inner/index', [
-         'innerPage' => $innerPage,
-         'jobCirculars' => $jobCirculars,
-         ...$sections
-      ]);
-   }
+        return back()->with('success', 'Page sections is sorted successfully');
+    }
 
-   public function seeder()
-   {
-      ini_set('max_execution_time', 600);
+    public function inner_page(Request $request)
+    {
+        if ((app('system')->fields['frontend'] ?? false) && $request->slug != 'careers') {
+            $page = ProjectPage::where('type', 'inner')
+                ->where('status', true)
+                ->where('slug', $request->slug)
+                ->with('project')
+                ->first();
 
-      try {
-         Artisan::call('migrate:fresh', ['--force' => true, '--seed' => true]);
+            if (! $page) {
+                return Inertia::render('404');
+            }
 
-         Artisan::call('storage:link');
+            $this->pageTranslationService->applyToPage($page);
 
-         Artisan::call('optimize:clear');
+            $system = app('system');
+            $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
+            $metaTags = [
+                'metaTitle' => $page->title.' | '.$siteName,
+                'metaDescription' => $page->description ?? $system->fields['description'] ?? '',
+                'ogTitle' => $page->title,
+                'ogDescription' => $page->description ?? $system->fields['description'] ?? '',
+                'ogImage' => $page->banner ?? $system->fields['banner'] ?? '',
+                'ogUrl' => request()->url(),
+                'ogType' => 'website',
+                'twitterCard' => 'summary_large_image',
+                'twitterTitle' => $page->title,
+                'twitterDescription' => $page->description ?? $system->fields['description'] ?? '',
+                'twitterImage' => $page->banner ?? $system->fields['banner'] ?? '',
+            ];
 
-         return back()->with('success', 'Installation completed successfully. You can now log in.');
-      } catch (\Throwable $th) {
-         return back()->with('error', 'Error: ' . $th->getMessage());
-      }
-   }
+            return Inertia::render('Frontend/index', [
+                'type' => 'inner',
+                'page' => $page,
+            ])->withViewData($metaTags);
+        }
+
+        $innerPages = $this->pageService->getActiveInnerPages();
+        $validSlugs = $innerPages->pluck('slug')->toArray();
+
+        // Check if the requested slug exists in inner pages
+        if (! in_array($request->slug, $validSlugs)) {
+            // abort(404);
+            return Inertia::render('404');
+        }
+
+        $page = $this->pageService->getCustomPageBySlug($request->slug);
+        $sections = $request->slug === 'careers' ? [] : $this->pageService->getPageSections($request->all(), $page);
+        $jobCirculars = $request->slug === 'careers' ?
+            $this->jobCircularService->getJobCirculars(array_merge($request->all(), [
+                'paginate' => true,
+                'select' => 'id,uuid,title,status,location,job_type,work_type,experience_level,positions_available,application_deadline',
+            ])) : null;
+
+        return Inertia::render('inner/index', [
+            'page' => $page,
+            'jobCirculars' => $jobCirculars,
+            ...$sections,
+        ]);
+    }
+
+    public function seeder()
+    {
+        ini_set('max_execution_time', 600);
+
+        try {
+            Artisan::call('migrate:fresh', ['--force' => true, '--seed' => true]);
+
+            Artisan::call('storage:link');
+
+            Artisan::call('optimize:clear');
+
+            return back()->with('success', 'Installation completed successfully. You can now log in.');
+        } catch (\Throwable $th) {
+            return back()->with('error', 'Error: '.$th->getMessage());
+        }
+    }
 }

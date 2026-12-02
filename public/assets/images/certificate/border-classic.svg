@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 679" width="960" height="679">
+  <defs>
+    <!-- 4-pointed star ornament, centered at origin, radius 12/5 -->
+    <symbol id="star4" viewBox="-13 -13 26 26">
+      <path d="M 0,-12 L 5,-5 L 12,0 L 5,5 L 0,12 L -5,5 L -12,0 L -5,-5 Z" fill="#c9a64e"/>
+    </symbol>
+  </defs>
+
+  <!-- Outer border: inset 16, 3px navy -->
+  <rect x="17" y="17" width="926" height="645" fill="none" stroke="#1e3a6e" stroke-width="3"/>
+
+  <!-- Inner border: inset 24, 1px gold -->
+  <rect x="25" y="25" width="910" height="629" fill="none" stroke="#c9a64e" stroke-width="1"/>
+
+  <!-- Corner star ornaments (center at 26,26 / 934,26 / 26,653 / 934,653) -->
+  <!-- x = center - 13 (half of 26px symbol size) -->
+  <use href="#star4" x="13" y="13" width="26" height="26"/>
+  <use href="#star4" x="921" y="13" width="26" height="26"/>
+  <use href="#star4" x="13" y="640" width="26" height="26"/>
+  <use href="#star4" x="921" y="640" width="26" height="26"/>
+</svg>

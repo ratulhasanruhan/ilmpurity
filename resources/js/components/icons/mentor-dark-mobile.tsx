@@ -1,8 +1,15 @@
-import { SVGAttributes } from 'react';
+import type { SVGAttributes } from 'react';
 
 const MentorDarkMobile = (props: SVGAttributes<SVGElement>) => {
    return (
-      <svg width="25" height="23" viewBox="0 0 25 23" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+      <svg
+         width="25"
+         height="23"
+         viewBox="0 0 25 23"
+         fill="none"
+         xmlns="http://www.w3.org/2000/svg"
+         {...props}
+      >
          <path
             d="M12.8452 22.7778C18.8435 22.7778 23.706 17.9027 23.706 11.8889C23.706 5.87512 18.8435 1 12.8452 1C6.84693 1 1.98438 5.87512 1.98438 11.8889C1.98438 17.9027 6.84693 22.7778 12.8452 22.7778Z"
             stroke="#00A76F"

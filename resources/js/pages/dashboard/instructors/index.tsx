@@ -1,17 +1,25 @@
+import { Link } from '@inertiajs/react';
+import type { SortingState } from '@tanstack/react-table';
+import {
+   flexRender,
+   getCoreRowModel,
+   getFilteredRowModel,
+   getSortedRowModel,
+   useReactTable,
+} from '@tanstack/react-table';
+import { Plus } from 'lucide-react';
+import * as React from 'react';
+import type { ReactNode } from 'react';
+import Breadcrumbs from '@/components/breadcrumbs';
 import TableFilter from '@/components/table/table-filter';
 import TableFooter from '@/components/table/table-footer';
 import TableHeader from '@/components/table/table-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/hooks/use-auth';
 import DashboardLayout from '@/layouts/dashboard/layout';
-import { SharedData } from '@/types/global';
-import { Link } from '@inertiajs/react';
-import { SortingState, flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table';
-import * as React from 'react';
-import { ReactNode } from 'react';
+import { create } from '@/routes/instructors';
 import TableColumn from './Partials/instructors-table-columns';
 
 interface Props extends SharedData {
@@ -35,12 +43,23 @@ const Index = (props: Props) => {
    });
 
    return (
-      <div>
-         <Link href={route('instructors.create')}>
-            <Button>{button.add_new_instructor}</Button>
-         </Link>
-
-         <Separator className="my-6" />
+      <>
+         <Breadcrumbs
+            title="Instructors"
+            breadcrumbs={[
+               { title: 'Dashboard', href: '/dashboard' },
+               { title: 'Instructors' },
+            ]}
+            action={
+               <Link href={create()}>
+                  <Button>
+                     <Plus />
+                     Add Instructor
+                  </Button>
+               </Link>
+            }
+            className="mb-4"
+         />
 
          <Card>
             <TableFilter
@@ -49,19 +68,24 @@ const Index = (props: Props) => {
                globalSearch={true}
                tablePageSizes={[10, 15, 20, 25]}
                routeName="instructors.index"
-               // Icon={<Users className="h-6 w-6 text-primary" />}
-               // exportPath={route('users.export')}
+               filterKey="instructors"
             />
 
-            <Table className="border-border border-y">
+            <Table className="border-y border-border">
                <TableHeader table={table} tableHeadClass="px-6" />
 
                <TableBody>
                   {table.getRowModel().rows.map((row) => (
-                     <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
+                     <TableRow
+                        key={row.id}
+                        data-state={row.getIsSelected() && 'selected'}
+                     >
                         {row.getVisibleCells().map((cell) => (
                            <TableCell key={cell.id} className="px-6">
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                              {flexRender(
+                                 cell.column.columnDef.cell,
+                                 cell.getContext(),
+                              )}
                            </TableCell>
                         ))}
                      </TableRow>
@@ -70,12 +94,19 @@ const Index = (props: Props) => {
             </Table>
 
             {table.getRowModel().rows?.length <= 0 && (
-               <p className="border-border w-full border-b px-6 py-10 text-center">{dashboard.no_results_found}</p>
+               <p className="w-full border-b border-border px-6 py-10 text-center">
+                  {dashboard.no_results_found}
+               </p>
             )}
 
-            <TableFooter className="p-5 sm:p-7" routeName="instructors.index" paginationInfo={props.instructors} />
+            <TableFooter
+               className="p-4 sm:p-6"
+               routeName="instructors.index"
+               paginationInfo={props.instructors}
+               paginationKey="instructors"
+            />
          </Card>
-      </div>
+      </>
    );
 };
 

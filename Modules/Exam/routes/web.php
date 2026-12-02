@@ -1,19 +1,29 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Exam\Http\Controllers\ExamController;
+use Modules\Exam\Http\Controllers\ExamAttemptController;
 use Modules\Exam\Http\Controllers\ExamCategoryController;
-use Modules\Exam\Http\Controllers\ExamQuestionController;
+use Modules\Exam\Http\Controllers\ExamController;
 use Modules\Exam\Http\Controllers\ExamCouponController;
 use Modules\Exam\Http\Controllers\ExamEnrollmentController;
-use Modules\Exam\Http\Controllers\ExamAttemptController;
+use Modules\Exam\Http\Controllers\ExamFaqController;
+use Modules\Exam\Http\Controllers\ExamOutcomeController;
+use Modules\Exam\Http\Controllers\ExamQuestionController;
+use Modules\Exam\Http\Controllers\ExamRequirementController;
+use Modules\Exam\Http\Controllers\ExamResourceController;
 use Modules\Exam\Http\Controllers\ExamReviewController;
 use Modules\Exam\Http\Controllers\ExamWishlistController;
-use Modules\Exam\Http\Controllers\ExamFaqController;
-use Modules\Exam\Http\Controllers\ExamRequirementController;
-use Modules\Exam\Http\Controllers\ExamOutcomeController;
-use Modules\Exam\Http\Controllers\ExamResourceController;
 use Modules\Exam\Http\Middleware\CheckExamEnrollMiddleware;
+
+/*
+|--------------------------------------------------------------------------
+| Public/Guest Routes (similar to course routes)
+|--------------------------------------------------------------------------
+*/
+
+// Exam browsing
+Route::get('exams/{category?}', [ExamController::class, 'category_exams'])->name('category.exams');
+Route::get('exams/details/{slug}/{id}', [ExamController::class, 'show'])->name('exams.details');
 
 /*
 |--------------------------------------------------------------------------
@@ -35,7 +45,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('dashboard')->group(function (
     Route::post('exams/exam/coupons/verify', [ExamCouponController::class, 'verify'])->name('exam-coupons.verify');
 
     // course enrolment
-    Route::delete('enrollments/exams', [ExamEnrollmentController::class, 'destroy'])->name('exam-enrollments.destroy');
+    Route::delete('exams/exam/enrollments/{id}', [ExamEnrollmentController::class, 'destroy'])->name('exam-enrollments.destroy');
 });
 
 /*
@@ -61,11 +71,13 @@ Route::middleware(['auth', 'role:instructor,admin'])->prefix('dashboard')->group
     // lesson resource route
     Route::resource('exam-resources', ExamResourceController::class)->only(['store', 'update', 'destroy']);
 
-    // Exam Attempt Review 
-    Route::post('exam-attempts/{attempt}/grade', [ExamAttemptController::class, 'grade'])->name('exam-attempts.grade');
+    // Exam Attempt Review
+    Route::get('exams/{exam_id}/attempts', [ExamAttemptController::class, 'index'])->name('exam-attempts.index');
+    Route::get('exams/{exam_id}/attempts/{id}', [ExamAttemptController::class, 'review'])->name('exam-attempts.review');
+    Route::post('exams/attempts/{attempt}/grade', [ExamAttemptController::class, 'grade'])->name('exam-attempts.grade');
 
     // course enrolment
-    Route::get('enrollments/exams', [ExamEnrollmentController::class, 'index'])->name('exam-enrollments.index');
+    Route::get('exams/exam/enrollments', [ExamEnrollmentController::class, 'index'])->name('exam-enrollments.index');
 });
 
 /*
@@ -74,15 +86,11 @@ Route::middleware(['auth', 'role:instructor,admin'])->prefix('dashboard')->group
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:student,instructor,admin'])->prefix('student')->group(function () {
-    Route::get('exam/resources/download/{id}', [ExamResourceController::class, 'download'])->name('exam-resources.download');
-
     // Exam Attempts
     Route::post('exams/{exam}/attempts/start', [ExamAttemptController::class, 'start'])->name('exam-attempts.start')->middleware(CheckExamEnrollMiddleware::class);
     Route::get('exam-attempts/{attempt}/take', [ExamAttemptController::class, 'take'])->name('exam-attempts.take');
-    Route::post('exam-attempts/{attempt}/answer', [ExamAttemptController::class, 'saveAnswer'])->name('exam-attempts.answer');
     Route::post('exam-attempts/{attempt}/submit', [ExamAttemptController::class, 'submit'])->name('exam-attempts.submit');
     Route::post('exam-attempts/{attempt}/abandon', [ExamAttemptController::class, 'abandon'])->name('exam-attempts.abandon');
-    Route::get('exam-attempt-answers/{answer}/file', [ExamAttemptController::class, 'answerFile'])->name('exam-attempts.answer-file');
 
     // Reviews
     Route::get('exams/{exam}/reviews', [ExamReviewController::class, 'index'])->name('exam-reviews.index');
@@ -94,15 +102,5 @@ Route::middleware(['auth', 'role:student,instructor,admin'])->prefix('student')-
     Route::resource('exam-wishlists', ExamWishlistController::class)->only(['store', 'destroy']);
 
     // free enrolment
-    Route::post('enrollments/exams', [ExamEnrollmentController::class, 'store'])->name('exam-enrollments.store');
+    Route::post('exams/exam/enrollments', [ExamEnrollmentController::class, 'store'])->name('exam-enrollments.store');
 });
-
-/*
-|--------------------------------------------------------------------------
-| Public/Guest Routes (similar to course routes)
-|--------------------------------------------------------------------------
-*/
-
-// Exam browsing 
-Route::get('exams/{category?}', [ExamController::class, 'category_exams'])->name('category.exams');
-Route::get('exams/details/{slug}/{id}', [ExamController::class, 'show'])->name('exams.details');

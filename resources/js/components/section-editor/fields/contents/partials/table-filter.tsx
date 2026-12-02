@@ -1,11 +1,12 @@
-import TablePageSize from '@/components/table/table-page-size';
-import debounce from '@/lib/debounce';
-import { getQueryParams } from '@/lib/route';
-import { cn } from '@/lib/utils';
-import { SharedData } from '@/types/global';
 import { router, usePage } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
+import TablePageSize from '@/components/table/table-page-size';
+import debounce from '@/lib/debounce';
+import { namedRouteUrl } from '@/lib/named-route-url';
+import { getQueryParams } from '@/lib/route';
+import { cn } from '@/lib/utils';
 
 interface Props {
    data: Pagination<any>;
@@ -16,11 +17,23 @@ interface Props {
    globalSearch: boolean;
    tablePageSizes: number[];
    routeName?: string;
+   routeParams?: Record<string, string | number>;
    className?: string;
 }
 
 const TableFilter = (props: Props) => {
-   const { Icon, data, title, component, globalSearch, tablePageSizes, routeName, className, searchKey = 'search' } = props;
+   const {
+      Icon,
+      data,
+      title,
+      component,
+      globalSearch,
+      tablePageSizes,
+      routeName,
+      routeParams,
+      className,
+      searchKey = 'search',
+   } = props;
    const page = usePage<SharedData>();
    const urlParams = getQueryParams(page.url);
    const searchRef = useRef<HTMLInputElement>(null);
@@ -28,8 +41,13 @@ const TableFilter = (props: Props) => {
    const searchHandler = debounce(async (e: any) => {
       const query = e.target.value;
 
+      if (!routeName) {
+         return;
+      }
+
       router.get(
-         route(routeName || '', {
+         namedRouteUrl(routeName, {
+            ...(routeParams || {}),
             ...urlParams,
             [searchKey]: query,
          }),
@@ -42,13 +60,21 @@ const TableFilter = (props: Props) => {
       if (urlParams[searchKey] && searchRef.current) {
          searchRef.current.focus();
       }
-   }, [props]);
+   }, [page.url, searchKey, urlParams]);
 
    return (
-      <div className={cn('items-center justify-between p-6 md:flex', className)}>
+      <div
+         className={cn('items-center justify-between p-6 md:flex', className)}
+      >
          <div className="flex items-center gap-5">
-            {Icon && <div className="bg-primary-25 flex h-10 w-10 items-center justify-center rounded-md">{Icon}</div>}
-            {title && <p className="mb-4 text-lg font-semibold md:mb-0">{title}</p>}
+            {Icon && (
+               <div className="bg-primary-25 flex h-10 w-10 items-center justify-center rounded-md">
+                  {Icon}
+               </div>
+            )}
+            {title && (
+               <p className="mb-4 text-lg font-semibold md:mb-0">{title}</p>
+            )}
          </div>
          <div className="flex items-center justify-end">
             {globalSearch && (
@@ -58,7 +84,7 @@ const TableFilter = (props: Props) => {
                      ref={searchRef}
                      placeholder="Search"
                      onChange={searchHandler}
-                     className="focus:border-primary border-border h-10 w-full rounded-md border py-[15px] pr-4 pl-12 text-sm font-normal focus:ring-0 focus:outline-0"
+                     className="h-10 w-full rounded-md border border-border py-[15px] pr-4 pl-12 text-sm font-normal focus:border-primary focus:ring-0 focus:outline-0"
                      defaultValue={urlParams[searchKey] ?? ''}
                   />
                   <Search className="absolute top-3 left-4 z-10 h-4 w-4" />
@@ -68,6 +94,7 @@ const TableFilter = (props: Props) => {
             {routeName && (
                <TablePageSize
                   routeName={routeName}
+                  routeParams={routeParams}
                   pageData={data}
                   dropdownList={tablePageSizes}
                   pageSizeKey={`${searchKey}_per_page`}

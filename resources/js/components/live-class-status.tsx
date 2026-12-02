@@ -1,8 +1,8 @@
-import { Button } from '@/components/ui/button';
-import { CoursePlayerProps } from '@/types/page';
 import { Link, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import liveClassRoutes from '@/routes/live-class';
 
 interface Props {
    courseId: string | number;
@@ -47,7 +47,10 @@ const LiveClassStatus = ({ courseId, liveClass, zoomConfig }: Props) => {
          // Check if class has ended with new time
          const classEnd = liveClass.additional_info?.end_time
             ? new Date(liveClass.additional_info.end_time)
-            : new Date(new Date(liveClass.class_date_and_time).getTime() + 60 * 60 * 1000);
+            : new Date(
+                 new Date(liveClass.class_date_and_time).getTime() +
+                    60 * 60 * 1000,
+              );
 
          // Return true if class has ended
          return newTime > classEnd;
@@ -76,7 +79,12 @@ const LiveClassStatus = ({ courseId, liveClass, zoomConfig }: Props) => {
          clearInterval(interval);
       };
    }, [liveClass.class_date_and_time, liveClass.additional_info?.end_time]);
-   const isSdkConfig = zoomConfig.zoom_web_sdk && zoomConfig.zoom_sdk_client_id && zoomConfig.zoom_sdk_client_secret ? true : false;
+   const isSdkConfig =
+      zoomConfig.zoom_web_sdk &&
+      zoomConfig.zoom_sdk_client_id &&
+      zoomConfig.zoom_sdk_client_secret
+         ? true
+         : false;
 
    // Get status color
    const getStatusColor = (status: string) => {
@@ -94,27 +102,44 @@ const LiveClassStatus = ({ courseId, liveClass, zoomConfig }: Props) => {
 
    return (
       <>
-         <span className={`rounded-full px-2 py-1 text-center text-xs font-medium capitalize ${getStatusColor(status)}`}>{status}</span>
+         <span
+            className={`rounded-full px-2 py-1 text-center text-xs font-medium capitalize ${getStatusColor(status)}`}
+         >
+            {status}
+         </span>
 
          {/* Join button - show for live classes or when about to start */}
          {status === 'live' ? (
             isSdkConfig ? (
-               <Link href={route('live-class.start', liveClass.id)}>
-                  <Button size="sm" variant={status === 'live' ? 'default' : 'outline'} className="flex w-full items-center gap-2">
+               <Link href={liveClassRoutes.start(liveClass.id)}>
+                  <Button
+                     size="sm"
+                     variant={status === 'live' ? 'default' : 'outline'}
+                     className="flex w-full items-center gap-2"
+                  >
                      <ExternalLink className="h-4 w-4" />
                      {frontend.join_class}
                   </Button>
                </Link>
             ) : (
                <a href={liveClass.additional_info.join_url} target="_blank">
-                  <Button size="sm" variant={status === 'live' ? 'default' : 'outline'} className="flex w-full items-center gap-2">
+                  <Button
+                     size="sm"
+                     variant={status === 'live' ? 'default' : 'outline'}
+                     className="flex w-full items-center gap-2"
+                  >
                      <ExternalLink className="h-4 w-4" />
                      {frontend.join_class}
                   </Button>
                </a>
             )
          ) : (
-            <Button disabled variant="outline" size="sm" className="flex w-full items-center gap-2">
+            <Button
+               disabled
+               variant="outline"
+               size="sm"
+               className="flex w-full items-center gap-2"
+            >
                <ExternalLink className="h-4 w-4" />
                {frontend.join_class}
             </Button>

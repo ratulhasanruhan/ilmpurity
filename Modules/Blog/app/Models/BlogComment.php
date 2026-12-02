@@ -3,11 +3,18 @@
 namespace Modules\Blog\Models;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property int $blog_id
+ * @property int $user_id
+ * @property int|null $parent_id
+ * @property string $content
+ */
 class BlogComment extends Model
 {
     use HasFactory;

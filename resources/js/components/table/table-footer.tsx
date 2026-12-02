@@ -1,26 +1,61 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useLang } from '@/hooks/use-lang';
-import { getQueryParams } from '@/lib/route';
-import { SharedData } from '@/types/global';
 import { router, usePage } from '@inertiajs/react';
+import {
+   ChevronLeft,
+   ChevronRight,
+   ChevronsLeft,
+   ChevronsRight,
+} from 'lucide-react';
+import {
+   DropdownMenu,
+   DropdownMenuContent,
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useLang } from '@/hooks/use-lang';
+import { namedRouteUrl } from '@/lib/named-route-url';
+import { getQueryParams } from '@/lib/route';
+import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
-import { ScrollArea } from '../ui/scroll-area';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 
 interface Props {
-   className: string;
+   className?: string;
    routeName: string;
+   isColumnView?: boolean;
+   paginationKey?: string;
    routeParams?: Record<string, string | number>;
    paginationInfo: Pagination<any>;
+   inertiaOptions?: any;
 }
 
 const TableFooter = (props: Props) => {
-   const { routeName, routeParams, className, paginationInfo } = props;
-   const { table, common } = useLang();
-   const { current_page, last_page, first_page_url, last_page_url, next_page_url, prev_page_url } = paginationInfo;
    const page = usePage<SharedData>();
+   const { table, common } = useLang();
+   const {
+      routeName,
+      routeParams,
+      className,
+      paginationInfo,
+      paginationKey,
+      isColumnView,
+      inertiaOptions,
+   } = props;
+   const {
+      current_page,
+      last_page,
+      first_page_url,
+      last_page_url,
+      next_page_url,
+      prev_page_url,
+      from,
+      to,
+      total,
+   } = paginationInfo;
    const urlParams = getQueryParams(page.url);
+   const pageKey = paginationKey ? `${paginationKey}_page` : 'page';
 
-   const dropdownList = [];
+   const dropdownList: { key: string; value: number }[] = [];
+
    if (last_page > 0) {
       for (let i = 1; i <= last_page; i++) {
          dropdownList.push({
@@ -37,11 +72,13 @@ const TableFooter = (props: Props) => {
 
    const gotoPage = (pageNumber: number) => {
       router.get(
-         route(routeName, {
+         namedRouteUrl(routeName, {
             ...(routeParams || {}),
             ...urlParams,
-            page: pageNumber,
+            [pageKey]: pageNumber,
          }),
+         {},
+         { ...(inertiaOptions || {}) },
       );
    };
 
@@ -49,110 +86,146 @@ const TableFooter = (props: Props) => {
       const pathParams = getQueryParams(path);
 
       router.get(
-         route(routeName, {
+         namedRouteUrl(routeName, {
             ...(routeParams || {}),
             ...urlParams,
             ...pathParams,
+            [pageKey]: pathParams[pageKey],
          }),
+         {},
+         { ...(inertiaOptions || {}) },
       );
    };
 
-   const menuItem = (e: number) => {
-      return `text-center py-1 ${current_page === e && 'bg-primary-50'}`;
-   };
-
    return (
-      <div className={`${className}`}>
-         <div className="mb-4 flex items-center justify-center md:hidden">
-            <span className="mr-1">
-               <strong>
-                  {current_page} {common.of} {last_page}
-               </strong>
-            </span>
-            <span className="mr-3">| {table.go_to_page}</span>
-            <DropdownMenu>
-               <DropdownMenuTrigger>
-                  <Button variant="secondary" className="hover:border-primary h-8 w-[60px] rounded-md border border-gray-200 text-gray-700">
-                     {current_page}
-                  </Button>
-               </DropdownMenuTrigger>
-               <DropdownMenuContent align="end" className="min-w-[60px]">
-                  <ScrollArea className="">
-                     {dropdownList.map((item) => (
-                        <DropdownMenuItem key={item.key} onClick={() => gotoPage(item.value)} className={menuItem(item.value)}>
-                           {item.value}
-                        </DropdownMenuItem>
-                     ))}
-                  </ScrollArea>
-               </DropdownMenuContent>
-            </DropdownMenu>
-         </div>
+      <div
+         className={cn(
+            'border-t border-border bg-card/50 p-4 sm:p-6',
+            className,
+         )}
+      >
+         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            {/* Entry stats summary */}
+            <div className="text-center text-sm text-muted-foreground sm:text-left">
+               Showing{' '}
+               <span className="font-semibold text-foreground">
+                  {from || 0}
+               </span>{' '}
+               to{' '}
+               <span className="font-semibold text-foreground">{to || 0}</span>{' '}
+               of <span className="font-semibold text-foreground">{total}</span>{' '}
+               entries
+            </div>
 
-         <div className="flex items-center justify-center">
-            <Button
-               variant="ghost"
-               disabled={!prev_page_url}
-               onClick={() => gotoRoute(first_page_url as string)}
-               className="bg-muted border-border h-8 border px-2 text-xs sm:px-3"
-            >
-               {common.first}
-            </Button>
-
-            <Button
-               variant="ghost"
-               disabled={!prev_page_url}
-               onClick={() => gotoRoute(prev_page_url as string)}
-               className="bg-muted border-border mx-3 h-8 border px-2 text-xs sm:px-3"
-            >
-               {table.previous}
-            </Button>
-
-            <div className="hidden items-center md:flex">
-               <span className="mr-1">
-                  {common.page}{' '}
-                  <strong>
-                     {current_page} {common.of} {last_page}
-                  </strong>
-               </span>
-               <span className="mr-3">| {table.go_to_page}</span>
-               <DropdownMenu>
-                  <DropdownMenuTrigger>
-                     <Button variant="ghost" className="border-border h-8 w-[60px] rounded-md border">
-                        {current_page}
+            {/* Pagination Controls */}
+            <div className="flex items-center justify-center gap-2">
+               {/* First Page */}
+               <Tooltip>
+                  <TooltipTrigger asChild>
+                     <Button
+                        size="icon"
+                        variant="outline"
+                        disabled={!prev_page_url}
+                        onClick={() => gotoRoute(first_page_url as string)}
+                        className="h-8 w-8 transition-colors disabled:opacity-40"
+                     >
+                        <ChevronsLeft className="h-4 w-4" />
                      </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-[60px]">
-                     <ScrollArea className="">
+                  </TooltipTrigger>
+                  <TooltipContent>{common.first}</TooltipContent>
+               </Tooltip>
+
+               {/* Previous Page */}
+               <Tooltip>
+                  <TooltipTrigger asChild>
+                     <Button
+                        size="icon"
+                        variant="outline"
+                        disabled={!prev_page_url}
+                        onClick={() => gotoRoute(prev_page_url as string)}
+                        className="h-8 w-8 transition-colors disabled:opacity-40"
+                     >
+                        <ChevronLeft className="h-4 w-4" />
+                     </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{table.previous}</TooltipContent>
+               </Tooltip>
+
+               {/* Page Dropdown Selector */}
+               <div className="mx-1 flex items-center gap-1.5 text-sm">
+                  <span className="text-muted-foreground">{common.page}</span>
+                  <DropdownMenu>
+                     <Tooltip>
+                        <DropdownMenuTrigger asChild>
+                           <TooltipTrigger>
+                              <Button
+                                 variant="outline"
+                                 className="h-8 min-w-[52px] px-2 font-medium transition-colors hover:bg-accent"
+                              >
+                                 {current_page}
+                              </Button>
+                           </TooltipTrigger>
+                        </DropdownMenuTrigger>
+                        <TooltipContent>Select Page</TooltipContent>
+                     </Tooltip>
+                     <DropdownMenuContent
+                        align="center"
+                        className="max-h-[200px] min-w-[65px] overflow-y-auto"
+                     >
                         {dropdownList.map((item) => (
-                           <DropdownMenuItem key={item.key} onClick={() => gotoPage(item.value)} className={menuItem(item.value)}>
+                           <DropdownMenuItem
+                              key={item.key}
+                              onClick={() => gotoPage(item.value)}
+                              className={cn(
+                                 'justify-center text-center font-medium transition-colors',
+                                 current_page === item.value &&
+                                    'bg-accent text-accent-foreground',
+                              )}
+                           >
                               {item.value}
                            </DropdownMenuItem>
                         ))}
-                     </ScrollArea>
-                  </DropdownMenuContent>
-               </DropdownMenu>
+                     </DropdownMenuContent>
+                  </DropdownMenu>
+                  <span className="text-muted-foreground">
+                     {common.of} {last_page}
+                  </span>
+               </div>
+
+               {/* Next Page */}
+               <Tooltip>
+                  <TooltipTrigger asChild>
+                     <Button
+                        size="icon"
+                        variant="outline"
+                        disabled={!next_page_url}
+                        onClick={() => gotoRoute(next_page_url as string)}
+                        className="h-8 w-8 transition-colors disabled:opacity-40"
+                     >
+                        <ChevronRight className="h-4 w-4" />
+                     </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{common.next}</TooltipContent>
+               </Tooltip>
+
+               {/* Last Page */}
+               <Tooltip>
+                  <TooltipTrigger asChild>
+                     <Button
+                        size="icon"
+                        variant="outline"
+                        disabled={!next_page_url}
+                        onClick={() => gotoRoute(last_page_url as string)}
+                        className="h-8 w-8 transition-colors disabled:opacity-40"
+                     >
+                        <ChevronsRight className="h-4 w-4" />
+                     </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{common.last}</TooltipContent>
+               </Tooltip>
             </div>
-
-            <Button
-               variant="ghost"
-               disabled={!next_page_url}
-               onClick={() => gotoRoute(next_page_url as string)}
-               className="bg-muted border-border mx-3 h-8 border px-2 text-xs sm:px-3"
-            >
-               {common.next}
-            </Button>
-
-            <Button
-               variant="ghost"
-               disabled={!next_page_url}
-               onClick={() => gotoRoute(last_page_url as string)}
-               className="bg-muted border-border h-8 border px-2 text-xs sm:px-3"
-            >
-               {common.last}
-            </Button>
          </div>
       </div>
    );
 };
-
 export default TableFooter;

@@ -1,9 +1,26 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { SharedData } from '@/types/global';
 import { router, usePage } from '@inertiajs/react';
-import { GraduationCap, Heart, LayoutDashboard, LogOut, SettingsIcon, UserCircle } from 'lucide-react';
+import {
+   CalendarClock,
+   GraduationCap,
+   Heart,
+   LayoutDashboard,
+   LogOut,
+   SettingsIcon,
+   UserCircle,
+} from 'lucide-react';
 import { nanoid } from 'nanoid';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+   DropdownMenu,
+   DropdownMenuContent,
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { moduleAvailable } from '@/lib/plugin';
+import { dashboard } from '@/routes';
+import { logout } from '@/routes';
+import student from '@/routes/student';
+import { index as tutoringBookings } from '@/routes/tutoring/bookings';
 
 const ProfileToggle = () => {
    const { props } = usePage<SharedData>();
@@ -42,17 +59,24 @@ const ProfileToggle = () => {
          <DropdownMenuTrigger className="cursor-pointer outline-none">
             {user && user.photo ? (
                <Avatar className="h-9 w-9">
-                  <AvatarImage src={user.photo} alt={user.name ?? ''} className="h-full w-full content-center object-cover" />
+                  <AvatarImage
+                     src={user.photo}
+                     alt={user.name ?? ''}
+                     className="h-full w-full content-center object-cover"
+                  />
                   <AvatarFallback>{user.name?.charAt(0)}</AvatarFallback>
                </Avatar>
             ) : (
-               <UserCircle className="text-muted-foreground h-9 w-9 rounded-full" />
+               <UserCircle className="h-9 w-9 rounded-full text-muted-foreground" />
             )}
          </DropdownMenuTrigger>
 
-         <DropdownMenuContent align="end" className="w-[160px]">
+         <DropdownMenuContent align="end" className="w-[170px]">
             {(user.role === 'admin' || user.role === 'instructor') && (
-               <DropdownMenuItem className="cursor-pointer px-3" onClick={() => router.get(route('dashboard'))}>
+               <DropdownMenuItem
+                  className="cursor-pointer px-3"
+                  onClick={() => router.get(dashboard())}
+               >
                   <LayoutDashboard className="mr-1 h-4 w-4" />
                   <span>{button.dashboard}</span>
                </DropdownMenuItem>
@@ -60,13 +84,31 @@ const ProfileToggle = () => {
 
             {(user.role === 'student' || user.role === 'instructor') &&
                studentMenuItems.map(({ id, name, Icon, slug }) => (
-                  <DropdownMenuItem key={id} className="cursor-pointer px-3" onClick={() => router.get(route('student.index', { tab: slug }))}>
+                  <DropdownMenuItem
+                     key={id}
+                     className="cursor-pointer px-3"
+                     onClick={() => router.get(student.index({ tab: slug }))}
+                  >
                      <Icon className="mr-1 h-4 w-4" />
                      <span>{name}</span>
                   </DropdownMenuItem>
                ))}
 
-            <DropdownMenuItem className="cursor-pointer px-3" onClick={() => router.post('/logout')}>
+            {(user.role === 'student' || user.role === 'instructor') &&
+               moduleAvailable(props.pluginStatuses, 'TutorBooking') && (
+                  <DropdownMenuItem
+                     className="cursor-pointer px-3"
+                     onClick={() => router.get(tutoringBookings.url())}
+                  >
+                     <CalendarClock className="mr-1 h-4 w-4" />
+                     <span>My Tutoring</span>
+                  </DropdownMenuItem>
+               )}
+
+            <DropdownMenuItem
+               className="cursor-pointer px-3"
+               onClick={() => router.post(logout())}
+            >
                <LogOut className="mr-1 h-4 w-4" />
                <span>{button.logout}</span>
             </DropdownMenuItem>

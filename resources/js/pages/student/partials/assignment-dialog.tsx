@@ -1,8 +1,13 @@
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CheckCircle } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+   Dialog,
+   DialogContent,
+   DialogHeader,
+   DialogTrigger,
+} from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AssignmentDetails from '../tabs-content/assignment-details';
 import AssignmentSubmission from '../tabs-content/assignment-submission';
 
@@ -12,11 +17,15 @@ interface Props {
 
 const AssignmentDialog = ({ assignment }: Props) => {
    const [open, setOpen] = useState(false);
-   const hasSubmission = assignment.submissions && assignment.submissions.length > 0;
+   const hasSubmission =
+      assignment.submissions && assignment.submissions.length > 0;
 
    // Check if deadline passed
    const isDeadlinePassed = (deadline: string | undefined) => {
-      if (!deadline) return false;
+      if (!deadline) {
+         return false;
+      }
+
       return new Date() > new Date(deadline);
    };
 
@@ -44,7 +53,11 @@ const AssignmentDialog = ({ assignment }: Props) => {
                      <TabsTrigger value="details" className="h-9">
                         Assignment Details
                      </TabsTrigger>
-                     <TabsTrigger value={deadlinePassed ? '' : 'submit'} className="h-9" disabled={deadlinePassed}>
+                     <TabsTrigger
+                        value={deadlinePassed ? '' : 'submit'}
+                        className="h-9"
+                        disabled={deadlinePassed}
+                     >
                         Assignment Submission
                      </TabsTrigger>
                   </TabsList>
@@ -53,13 +66,19 @@ const AssignmentDialog = ({ assignment }: Props) => {
                <div className="max-h-[calc(90vh-92px)] overflow-y-auto p-6">
                   {/* Assignment Details Tab */}
                   <TabsContent value="details" className="m-0">
-                     <AssignmentDetails assignment={assignment} deadlinePassed={deadlinePassed} />
+                     <AssignmentDetails
+                        assignment={assignment}
+                        deadlinePassed={deadlinePassed}
+                     />
                   </TabsContent>
 
                   {/* Submit Assignment Tab */}
                   {!deadlinePassed && (
                      <TabsContent value="submit" className="m-0">
-                        <AssignmentSubmission assignment={assignment} setDialogOpen={setOpen} />
+                        <AssignmentSubmission
+                           assignment={assignment}
+                           setDialogOpen={setOpen}
+                        />
                      </TabsContent>
                   )}
                </div>

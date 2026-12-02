@@ -2,30 +2,29 @@
 
 namespace Modules\Blog\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 use Modules\Blog\Http\Requests\BlogCategoryRequest;
 use Modules\Blog\Services\BlogCategoryService;
-use Inertia\Response;
-use Inertia\Inertia;
 
 class BlogCategoryController extends Controller
 {
-    function __construct(private BlogCategoryService $categoryService) {}
+    public function __construct(private BlogCategoryService $categoryService) {}
 
     /**
      * Display a listing of blog categories.
      */
     public function index(Request $request): Response
     {
-        $categories = $this->categoryService->getCategories($request->all());
-        $statistics = $this->categoryService->getCategoriesStats();
+        $categories = $this->categoryService->getCategories(array_merge($request->all(), [
+            'blogs_count' => true,
+            'select' => 'id,name,icon,slug,sort,status,description',
+        ]));
 
-        return Inertia::render('dashboard/blogs/categories', [
-            'categories' => $categories,
-            ...$statistics,
-        ]);
+        return Inertia::render('Blog/dashboard/categories', compact('categories'));
     }
 
     /**
@@ -48,7 +47,7 @@ class BlogCategoryController extends Controller
 
             return back()->with('success', 'Blog category updated successfully.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Failed to update blog category: ' . $e->getMessage());
+            return back()->with('error', 'Failed to update blog category: '.$e->getMessage());
         }
     }
 

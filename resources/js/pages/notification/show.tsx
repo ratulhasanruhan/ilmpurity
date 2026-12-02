@@ -1,27 +1,33 @@
-import TiptapRenderer from '@/components/text-editor/tiptap-renderer/client-renderer';
-import { Button } from '@/components/ui/button';
-import LandingLayout from '@/layouts/landing-layout';
 import { Link } from '@inertiajs/react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Renderer } from '@/components/rich-editor';
+import { Button } from '@/components/ui/button';
+import LandingLayout from '@/layouts/landing';
 
-const Show = ({ notification, translate }: { notification: Notification; translate: any }) => {
-   const { button } = translate;
+const Show = ({
+   notification,
+   translate,
+}: {
+   notification: Notification;
+   translate: any;
+}) => {
+   const { common } = translate;
 
    return (
       <div className="container mx-auto max-w-2xl py-12">
          <p className="font-medium capitalize">{notification.data.title}</p>
 
-         <TiptapRenderer>{notification.data.body}</TiptapRenderer>
+         <Renderer value={notification.data.body} />
 
          {notification.data.url && (
             <Link href={notification.data.url}>
-               <Button>{button.view}</Button>
+               <Button>{common.view}</Button>
             </Link>
          )}
       </div>
    );
 };
 
-Show.layout = (page: ReactNode) => <LandingLayout children={page} customizable={false} />;
+Show.layout = (page: ReactNode) => <LandingLayout children={page} />;
 
 export default Show;

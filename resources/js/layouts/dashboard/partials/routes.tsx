@@ -1,358 +1,765 @@
+import {
+   Award,
+   Book,
+   Bot,
+   Briefcase,
+   CreditCard,
+   FilePenLine,
+   Globe,
+   GraduationCap,
+   LayoutDashboard,
+   Library,
+   MapPinned,
+   Newspaper,
+   Palette,
+   School,
+   Settings,
+   ShoppingBag,
+   Users,
+} from 'lucide-react';
+import { pluginEnabled } from '@/lib/plugin';
 import { routeLastSegment } from '@/lib/route';
-import { Award, Book, Briefcase, CassetteTape, LayoutDashboard, Newspaper, Receipt, School, Settings, Users } from 'lucide-react';
+import { dashboard } from '@/routes';
+import aiAssistant from '@/routes/aiassistant';
+import auth0 from '@/routes/auth0';
+import blogs from '@/routes/blogs';
+import blogCategories from '@/routes/blogs/categories';
+import certificate from '@/routes/certificate';
+import categories from '@/routes/course-categories';
+import courseCoupons from '@/routes/course-coupons';
+import courseEnrollments from '@/routes/course-enrollments';
+import courses from '@/routes/courses';
+import examCategories from '@/routes/exam-categories';
+import examCoupons from '@/routes/exam-coupons';
+import examEnrollments from '@/routes/exam-enrollments';
+import exams from '@/routes/exams';
+import frontend from '@/routes/frontend';
+import frontendPages from '@/routes/frontend-pages';
+import googleAnalytics from '@/routes/google-analytics';
+import instructor from '@/routes/instructor';
+import instructors from '@/routes/instructors';
+import jobCirculars from '@/routes/job-circulars';
+import language from '@/routes/language';
+import liveClass from '@/routes/live-class';
+import marksheet from '@/routes/marksheet';
+import mediaLibrary from '@/routes/media-library';
+import metaPixel from '@/routes/meta-pixel';
+import newsletters from '@/routes/newsletters';
+import pages from '@/routes/pages';
+import paymentsGateways from '@/routes/payment-gateways';
+import paymentReportsOffline from '@/routes/payment-reports/offline';
+import paymentReportsOnline from '@/routes/payment-reports/online';
+import payouts from '@/routes/payouts';
+import physicalClasses from '@/routes/physical-classes';
+import plugins from '@/routes/plugins';
+import productCategories from '@/routes/product-categories';
+import productCoupons from '@/routes/product-coupons';
+import productOrders from '@/routes/product-orders';
+import products from '@/routes/products';
+import smtp from '@/routes/smtp';
+import storage from '@/routes/storage';
+import system from '@/routes/system';
+import { dashboard as tutoringAdminDashboard } from '@/routes/tutoring/admin';
+import tutoringAdminBookings from '@/routes/tutoring/admin/bookings';
+import tutoringFinance from '@/routes/tutoring/admin/finance';
+import tutoringReviews from '@/routes/tutoring/admin/reviews';
+import tutoringSettings from '@/routes/tutoring/admin/settings';
+import tutoringSubjectRequests from '@/routes/tutoring/admin/subject-requests';
+import tutoringSubjects from '@/routes/tutoring/admin/subjects';
+import tutoringTutors from '@/routes/tutoring/admin/tutors';
+import tutoringProfile from '@/routes/tutoring/profile';
+import tutoringBookings from '@/routes/tutoring/tutor/bookings';
+import tutoringEarnings from '@/routes/tutoring/tutor/earnings';
+import users from '@/routes/users';
 
-const dashboardRoutes: DashboardRoute[] = [
-   {
-      title: 'Main Menu',
-      slug: 'main-menu',
-      pages: [
-         {
-            Icon: LayoutDashboard,
-            name: 'Dashboard',
-            path: route('dashboard'),
-            slug: routeLastSegment(route('dashboard')),
-            active: true,
-            access: ['admin', 'instructor', 'collaborative', 'administrative'],
-            children: [],
-         },
-         {
-            Icon: School,
-            name: 'Courses',
-            path: '',
-            slug: 'courses',
-            active: true,
-            access: ['admin', 'instructor', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'Categories',
-                  path: route('categories.index'),
-                  slug: routeLastSegment(route('categories.index')),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Manage Courses',
-                  slug: routeLastSegment(route('courses.index')),
-                  path: route('courses.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Create Course',
-                  slug: routeLastSegment(route('courses.create')),
-                  path: route('courses.create'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Course Coupons',
-                  slug: routeLastSegment(route('course-coupons.index')),
-                  path: route('course-coupons.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-            ],
-         },
-         {
-            Icon: Book,
-            name: 'Exams',
-            path: '',
-            slug: 'exams',
-            active: true,
-            access: ['admin', 'instructor', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'Categories',
-                  slug: routeLastSegment(route('exam-categories.index')),
-                  path: route('exam-categories.index'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Manage Exams',
-                  slug: routeLastSegment(route('exams.index')),
-                  path: route('exams.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Create Exam',
-                  slug: routeLastSegment(route('exams.create')),
-                  path: route('exams.create'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Exam Coupons',
-                  slug: routeLastSegment(route('exam-coupons.index')),
-                  path: route('exam-coupons.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-            ],
-         },
-         {
-            Icon: CassetteTape,
-            name: 'Enrollments',
-            path: '',
-            slug: 'enrollments',
-            active: true,
-            access: ['admin', 'instructor', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'Course Enrollments',
-                  slug: routeLastSegment(route('course-enrollments.index')),
-                  path: route('course-enrollments.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Exam Enrollments',
-                  slug: routeLastSegment(route('exam-enrollments.index')),
-                  path: route('exam-enrollments.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-            ],
-         },
-         {
-            Icon: Users,
-            name: 'Instructors',
-            path: '',
-            slug: 'instructors',
-            active: true,
-            access: ['admin', 'collaborative'],
-            children: [
-               {
-                  name: 'Manage Instructors',
-                  slug: routeLastSegment(route('instructors.index')),
-                  path: route('instructors.index'),
-                  access: ['admin', 'collaborative'],
-               },
-               {
-                  name: 'Create Instructor',
-                  slug: routeLastSegment(route('instructors.create')),
-                  path: route('instructors.create'),
-                  access: ['admin', 'collaborative'],
-               },
-               {
-                  name: 'Applications',
-                  slug: routeLastSegment(route('instructors.applications')),
-                  path: route('instructors.applications', {
-                     status: 'pending',
-                  }),
-                  access: ['admin', 'collaborative'],
-               },
-            ],
-         },
-         {
-            Icon: Receipt,
-            name: 'Payout Report',
-            path: '',
-            slug: 'payouts',
-            active: true,
-            access: ['admin', 'collaborative'],
-            children: [
-               {
-                  name: 'Payout Request',
-                  slug: routeLastSegment(route('payouts.request.index')),
-                  path: route('payouts.request.index'),
-                  access: ['admin', 'collaborative'],
-               },
-               {
-                  name: 'Payout History',
-                  slug: routeLastSegment(route('payouts.history.index')),
-                  path: route('payouts.history.index'),
-                  access: ['admin', 'collaborative'],
-               },
-            ],
-         },
-         {
-            Icon: Receipt,
-            name: 'Payouts',
-            path: '',
-            slug: 'payouts',
-            active: true,
-            access: ['instructor', 'collaborative'],
-            children: [
-               {
-                  name: 'Withdraw',
-                  slug: routeLastSegment(route('payouts.index')),
-                  path: route('payouts.index'),
-                  access: ['instructor', 'collaborative'],
-               },
-               {
-                  name: 'Settings',
-                  slug: routeLastSegment(route('payouts.settings.index')),
-                  path: route('payouts.settings.index'),
-                  access: ['instructor', 'collaborative'],
-               },
-            ],
-         },
-         {
-            Icon: Briefcase,
-            name: 'Job Circulars',
-            path: '',
-            slug: 'job-circulars',
-            active: true,
-            access: ['admin', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'All Jobs',
-                  slug: routeLastSegment(route('job-circulars.index')),
-                  path: route('job-circulars.index'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Create Job',
-                  slug: routeLastSegment(route('job-circulars.create')),
-                  path: route('job-circulars.create'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-            ],
-         },
-         {
-            Icon: Book,
-            name: 'Blogs',
-            path: '',
-            slug: 'blogs',
-            active: true,
-            access: ['admin', 'instructor', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'Categories',
-                  slug: routeLastSegment(route('blogs.categories.index')),
-                  path: route('blogs.categories.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Create Blog',
-                  slug: routeLastSegment(route('blogs.create')),
-                  path: route('blogs.create'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Manage Blog',
-                  slug: routeLastSegment(route('blogs.index')),
-                  path: route('blogs.index'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-            ],
-         },
-         {
-            Icon: Newspaper,
-            name: 'Newsletters',
-            path: route('newsletters.index'),
-            slug: routeLastSegment(route('newsletters.index')),
-            active: true,
-            access: ['admin', 'collaborative', 'administrative'],
-            children: [],
-         },
-         {
-            Icon: Users,
-            name: 'All Users',
-            path: route('users.index'),
-            slug: routeLastSegment(route('users.index')),
-            active: true,
-            access: ['admin', 'collaborative', 'administrative'],
-            children: [],
-         },
-         {
-            Icon: Award,
-            name: 'Certificates',
-            path: '',
-            slug: 'certification',
-            active: true,
-            access: ['admin', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'Certificate',
-                  slug: routeLastSegment(route('certificate.templates.index')),
-                  path: route('certificate.templates.index'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Marksheet',
-                  slug: routeLastSegment(route('marksheet.templates.index')),
-                  path: route('marksheet.templates.index'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               // {
-               //    name: 'Create Certificate',
-               //    slug: routeLastSegment(route('certificate.templates.create')),
-               //    path: route('certificate.templates.create'),
-               //    access: ['admin', 'collaborative', 'administrative'],
-               // },
-               // {
-               //    name: 'Create Marksheet',
-               //    slug: routeLastSegment(route('marksheet.templates.create')),
-               //    path: route('marksheet.templates.create'),
-               //    access: ['admin', 'collaborative', 'administrative'],
-               // },
-            ],
-         },
-         {
-            Icon: Settings,
-            name: 'Settings',
-            path: '',
-            slug: 'settings',
-            active: true,
-            access: ['admin', 'instructor', 'collaborative', 'administrative'],
-            children: [
-               {
-                  name: 'Account',
-                  slug: routeLastSegment(route('settings.account')),
-                  path: route('settings.account'),
-                  access: ['admin', 'instructor', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'System',
-                  slug: routeLastSegment(route('settings.system')),
-                  path: route('settings.system'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Pages',
-                  slug: routeLastSegment(route('settings.pages')),
-                  path: route('settings.pages'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Storage',
-                  slug: routeLastSegment(route('settings.storage')),
-                  path: route('settings.storage'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Payment',
-                  slug: routeLastSegment(route('settings.payment')),
-                  path: route('settings.payment'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'SMTP',
-                  slug: routeLastSegment(route('settings.smtp')),
-                  path: route('settings.smtp'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'WhatsApp',
-                  slug: routeLastSegment(route('settings.whatsapp')),
-                  path: route('settings.whatsapp'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Auth',
-                  slug: routeLastSegment(route('settings.auth0')),
-                  path: route('settings.auth0'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Live Class',
-                  slug: routeLastSegment(route('settings.live-class')),
-                  path: route('settings.live-class'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-               {
-                  name: 'Translation',
-                  slug: routeLastSegment(route('language.index')),
-                  path: route('language.index'),
-                  access: ['admin', 'collaborative', 'administrative'],
-               },
-            ],
-         },
-      ],
-   },
-];
+const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
+   const { translate, pluginStatuses } = page;
+   const { button } = translate;
 
-export default dashboardRoutes;
+   const aiAssistantNavItems = pluginEnabled(pluginStatuses, 'AIAssistant')
+      ? [
+           {
+              Icon: Bot,
+              name: 'AI Assistant',
+              path: aiAssistant.index.url(),
+              slug: routeLastSegment(aiAssistant.index.url()),
+              active: true,
+              access: ['admin', 'collaborative', 'administrative'],
+              children: [],
+           },
+           {
+              Icon: Bot,
+              name: 'AI Assistant',
+              path: aiAssistant.usage.url(),
+              slug: routeLastSegment(aiAssistant.usage.url()),
+              active: true,
+              access: ['instructor', 'collaborative', 'administrative'],
+              children: [],
+           },
+        ]
+      : [];
+
+   const physicalClassNavItems = pluginEnabled(pluginStatuses, 'PhysicalClass')
+      ? [
+           {
+              Icon: MapPinned,
+              name: 'Physical Classes',
+              path: '',
+              slug: 'physical-classes',
+              active: true,
+              access: ['admin', 'collaborative', 'administrative'],
+              children: [
+                 {
+                    name: 'Manage Classes',
+                    slug: routeLastSegment(physicalClasses.manage.index.url()),
+                    path: physicalClasses.manage.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Create Class',
+                    slug: routeLastSegment(physicalClasses.manage.create.url()),
+                    path: physicalClasses.manage.create.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+              ],
+           },
+        ]
+      : [];
+
+   const tutoringNavItems = pluginEnabled(pluginStatuses, 'TutorBooking')
+      ? [
+           {
+              Icon: GraduationCap,
+              name: 'Tutoring',
+              path: '',
+              slug: 'tutoring',
+              active: true,
+              access: [
+                 'admin',
+                 'instructor',
+                 'collaborative',
+                 'administrative',
+              ],
+              children: [
+                 {
+                    name: 'My tutor profile',
+                    slug: routeLastSegment(tutoringProfile.edit.url()),
+                    path: tutoringProfile.edit.url(),
+                    access: ['admin', 'instructor', 'collaborative'],
+                 },
+                 {
+                    name: 'Bookings',
+                    slug: routeLastSegment(tutoringBookings.index.url()),
+                    path: tutoringBookings.index.url(),
+                    access: ['admin', 'instructor', 'collaborative'],
+                 },
+                 {
+                    name: 'Earnings',
+                    slug: routeLastSegment(tutoringEarnings.index.url()),
+                    path: tutoringEarnings.index.url(),
+                    access: ['admin', 'instructor', 'collaborative'],
+                 },
+                 {
+                    name: 'Overview',
+                    slug: routeLastSegment(tutoringAdminDashboard.url()),
+                    path: tutoringAdminDashboard.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'All bookings',
+                    slug: routeLastSegment(tutoringAdminBookings.index.url()),
+                    path: tutoringAdminBookings.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Tutors',
+                    slug: routeLastSegment(tutoringTutors.index.url()),
+                    path: tutoringTutors.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Subjects',
+                    slug: routeLastSegment(tutoringSubjects.index.url()),
+                    path: tutoringSubjects.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Subject requests',
+                    slug: routeLastSegment(tutoringSubjectRequests.index.url()),
+                    path: tutoringSubjectRequests.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Finance',
+                    slug: routeLastSegment(tutoringFinance.index.url()),
+                    path: tutoringFinance.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Reviews',
+                    slug: routeLastSegment(tutoringReviews.index.url()),
+                    path: tutoringReviews.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Settings',
+                    slug: routeLastSegment(tutoringSettings.edit.url()),
+                    path: tutoringSettings.edit.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+              ],
+           },
+        ]
+      : [];
+
+   // Top-level menu entries owned by a core module. They are hidden while the
+   // module is disabled (a missing status counts as enabled).
+   const coreModuleBySlug: Record<string, string> = {
+      courses: 'Course',
+      exams: 'Exam',
+      store: 'Store',
+      blogs: 'Blog',
+      frontend: 'Frontend',
+      billings: 'Billing',
+      certification: 'Certification',
+      [routeLastSegment(language.index.url())]: 'Language',
+   };
+
+   const sections = [
+      {
+         title: button.main_menu || 'Main Menu',
+         slug: 'main-menu',
+         pages: [
+            {
+               Icon: LayoutDashboard,
+               name: button.dashboard || 'Dashboard',
+               path: dashboard.url(),
+               slug: routeLastSegment(dashboard.url()),
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [],
+            },
+            {
+               Icon: School,
+               name: button.courses || 'Courses',
+               path: '',
+               slug: 'courses',
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [
+                  {
+                     name: button.categories || 'Categories',
+                     path: categories.index.url(),
+                     slug: routeLastSegment(categories.index.url()),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.manage_courses || 'Manage Courses',
+                     slug: routeLastSegment(courses.index.url()),
+                     path: courses.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: button.create_course || 'Create Course',
+                     slug: routeLastSegment(courses.create.url()),
+                     path: courses.create.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: button.course_coupons || 'Course Coupons',
+                     slug: routeLastSegment(courseCoupons.index.url()),
+                     path: courseCoupons.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.course_enrollments || 'Course Enrollments',
+                     slug: routeLastSegment(courseEnrollments.index.url()),
+                     path: courseEnrollments.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+               ],
+            },
+            {
+               Icon: Book,
+               name: button.exams || 'Exams',
+               path: '',
+               slug: 'exams',
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [
+                  {
+                     name: button.categories || 'Categories',
+                     slug: routeLastSegment(examCategories.index.url()),
+                     path: examCategories.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.manage_exams || 'Manage Exams',
+                     slug: routeLastSegment(exams.index.url()),
+                     path: exams.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: button.create_exam || 'Create Exam',
+                     slug: routeLastSegment(exams.create.url()),
+                     path: exams.create.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: button.exam_coupons || 'Exam Coupons',
+                     slug: routeLastSegment(examCoupons.index.url()),
+                     path: examCoupons.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.exam_enrollments || 'Exam Enrollments',
+                     slug: routeLastSegment(examEnrollments.index.url()),
+                     path: examEnrollments.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+               ],
+            },
+            {
+               Icon: ShoppingBag,
+               name: 'Store',
+               path: '',
+               slug: 'store',
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [
+                  {
+                     name: 'Categories',
+                     slug: routeLastSegment(productCategories.index.url()),
+                     path: productCategories.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: 'Manage Products',
+                     slug: routeLastSegment(products.index.url()),
+                     path: products.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: 'Create Product',
+                     slug: routeLastSegment(products.create.url()),
+                     path: products.create.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: 'Product Coupons',
+                     slug: routeLastSegment(productCoupons.index.url()),
+                     path: productCoupons.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: 'Orders',
+                     slug: routeLastSegment(productOrders.index.url()),
+                     path: productOrders.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+               ],
+            },
+            ...physicalClassNavItems,
+            ...tutoringNavItems,
+            {
+               Icon: FilePenLine,
+               name: button.blogs || 'Blogs',
+               path: '',
+               slug: 'blogs',
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [
+                  {
+                     name: button.categories || 'Categories',
+                     slug: routeLastSegment(blogCategories.index.url()),
+                     path: blogCategories.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.create_blog || 'Create Blog',
+                     slug: routeLastSegment(blogs.create.url()),
+                     path: blogs.create.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: button.manage_blog || 'Manage Blog',
+                     slug: routeLastSegment(blogs.index.url()),
+                     path: blogs.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+               ],
+            },
+            {
+               Icon: Palette,
+               name: button.frontend || 'Frontend',
+               path: '',
+               slug: 'frontend',
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               children: [
+                  {
+                     name: button.pages || 'Pages',
+                     path: frontendPages.index.url(),
+                     slug: routeLastSegment(frontendPages.index.url()),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.page_api || 'Page API',
+                     slug: routeLastSegment(frontend.api.url()),
+                     path: frontend.api.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+               ],
+            },
+            {
+               Icon: Briefcase,
+               name: button.job_circulars || 'Job Circulars',
+               path: '',
+               slug: 'job-circulars',
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               children: [
+                  {
+                     name: button.all_jobs || 'All Jobs',
+                     slug: routeLastSegment(jobCirculars.index.url()),
+                     path: jobCirculars.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.create_job || 'Create Job',
+                     slug: routeLastSegment(jobCirculars.create.url()),
+                     path: jobCirculars.create.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+               ],
+            },
+            {
+               Icon: Users,
+               name: button.instructors || 'Instructors',
+               path: '',
+               slug: 'instructors',
+               active: true,
+               access: ['admin', 'collaborative'],
+               children: [
+                  {
+                     name: button.applications || 'Applications',
+                     slug: routeLastSegment(instructors.applications.url()),
+                     path: instructors.applications.url({
+                        query: { status: 'pending' },
+                     }),
+                     access: ['admin', 'collaborative'],
+                  },
+                  {
+                     name: button.manage_instructors || 'Manage Instructors',
+                     slug: routeLastSegment(instructors.index.url()),
+                     path: instructors.index.url(),
+                     access: ['admin', 'collaborative'],
+                  },
+                  {
+                     name: button.create_instructor || 'Create Instructor',
+                     slug: routeLastSegment(instructors.create.url()),
+                     path: instructors.create.url(),
+                     access: ['admin', 'collaborative'],
+                  },
+               ],
+            },
+            {
+               Icon: CreditCard,
+               name: 'Billings',
+               path: '',
+               slug: 'billings',
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [
+                  {
+                     name: 'Configuration',
+                     slug: routeLastSegment(paymentsGateways.index.url()),
+                     path: paymentsGateways.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+
+                  {
+                     name: button.online_payments || 'Online Payments',
+                     slug: routeLastSegment(paymentReportsOnline.index.url()),
+                     path: paymentReportsOnline.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.offline_payments || 'Offline Payments',
+                     slug: routeLastSegment(paymentReportsOffline.index.url()),
+                     path: paymentReportsOffline.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+
+                  {
+                     name: button.payout_request || 'Payout Request',
+                     slug: routeLastSegment(payouts.request.url()),
+                     path: payouts.request.url(),
+                     access: ['admin', 'collaborative'],
+                  },
+                  {
+                     name: button.payout_history || 'Payout History',
+                     slug: routeLastSegment(payouts.history.url()),
+                     path: payouts.history.url(),
+                     access: ['admin', 'collaborative'],
+                  },
+
+                  {
+                     name: button.withdraw || 'Withdraw',
+                     slug: routeLastSegment(payouts.index.url()),
+                     path: payouts.index.url(),
+                     access: ['instructor', 'collaborative'],
+                  },
+                  {
+                     name: button.settings || 'Settings',
+                     slug: routeLastSegment(payouts.settings.index.url()),
+                     path: payouts.settings.index.url(),
+                     access: ['instructor', 'collaborative'],
+                  },
+               ],
+            },
+            {
+               Icon: Award,
+               name: button.certificate || 'Certification',
+               path: '',
+               slug: 'certification',
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               children: [
+                  {
+                     name: button.certificate || 'Certificate',
+                     slug: routeLastSegment(certificate.templates.index.url()),
+                     path: certificate.templates.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.marksheet || 'Marksheet',
+                     slug: routeLastSegment(marksheet.templates.index.url()),
+                     path: marksheet.templates.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+               ],
+            },
+            // AI Assistant routes
+            ...aiAssistantNavItems,
+            {
+               Icon: Newspaper,
+               name: button.newsletters || 'Newsletters',
+               path: newsletters.index.url(),
+               slug: routeLastSegment(newsletters.index.url()),
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               children: [],
+            },
+            {
+               Icon: Users,
+               name: button.all_users || 'All Users',
+               path: users.index.url(),
+               slug: routeLastSegment(users.index.url()),
+               active: true,
+               access: ['admin', 'collaborative', 'administrative'],
+               children: [],
+            },
+            {
+               Icon: Globe,
+               active: true,
+               name: button.translation || 'Translation',
+               slug: routeLastSegment(language.index.url()),
+               path: language.index.url(),
+               access: ['admin', 'collaborative', 'administrative'],
+               children: [],
+            },
+            {
+               Icon: Library,
+               name: button.media_library || 'Media Library',
+               path: mediaLibrary.index.url(),
+               slug: routeLastSegment(mediaLibrary.index.url()),
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [],
+            },
+            {
+               Icon: Settings,
+               name: button.settings || 'Settings',
+               path: '',
+               slug: 'settings',
+               active: true,
+               access: [
+                  'admin',
+                  'instructor',
+                  'collaborative',
+                  'administrative',
+               ],
+               children: [
+                  {
+                     name: button.account || 'Account',
+                     slug: routeLastSegment(instructor.index.url()),
+                     path: instructor.index.url(),
+                     access: [
+                        'admin',
+                        'instructor',
+                        'collaborative',
+                        'administrative',
+                     ],
+                  },
+                  {
+                     name: button.system || 'System',
+                     slug: routeLastSegment(system.index.url()),
+                     path: system.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.pages || 'Pages',
+                     slug: routeLastSegment(pages.index.url()),
+                     path: pages.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.storage || 'Storage',
+                     slug: routeLastSegment(storage.index.url()),
+                     path: storage.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.smtp || 'SMTP',
+                     slug: routeLastSegment(smtp.index.url()),
+                     path: smtp.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: 'Plugins',
+                     slug: routeLastSegment(plugins.index.url()),
+                     path: plugins.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.auth || 'Auth',
+                     slug: routeLastSegment(auth0.index.url()),
+                     path: auth0.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.live_class || 'Live Class',
+                     slug: routeLastSegment(liveClass.index.url()),
+                     path: liveClass.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.meta_pixel || 'Meta Pixel',
+                     slug: routeLastSegment(metaPixel.index.url()),
+                     path: metaPixel.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+                  {
+                     name: button.google_analytics || 'Google Analytics',
+                     slug: routeLastSegment(googleAnalytics.index.url()),
+                     path: googleAnalytics.index.url(),
+                     access: ['admin', 'collaborative', 'administrative'],
+                  },
+               ],
+            },
+         ],
+      },
+   ];
+
+   return sections.map((section) => ({
+      ...section,
+      pages: section.pages.filter((item) => {
+         const owner = coreModuleBySlug[item.slug];
+
+         return !owner || pluginEnabled(pluginStatuses, owner) !== false;
+      }),
+   }));
+};
+
+export default getDashboardRoutes;

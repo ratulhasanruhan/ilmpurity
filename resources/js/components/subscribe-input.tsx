@@ -1,9 +1,9 @@
+import { Form } from '@inertiajs/react';
 import { useLang } from '@/hooks/use-lang';
 import { cn } from '@/lib/utils';
-import { useForm } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
-import ButtonGradientPrimary from './button-gradient-primary';
+import { store as subscribesStore } from '@/routes/subscribes';
 import InputError from './input-error';
+import { Button } from './ui/button';
 
 interface SubscribeInputProps {
    className?: string;
@@ -12,34 +12,30 @@ interface SubscribeInputProps {
 
 const SubscribeInput = ({ className, buttonText }: SubscribeInputProps) => {
    const { input } = useLang();
-   const { data, setData, post, errors } = useForm({
-      email: '',
-   });
-
-   const submit: FormEventHandler = (e) => {
-      e.preventDefault();
-
-      post(route('subscribes.store'));
-   };
 
    return (
-      <form onSubmit={submit} className={cn('relative z-10', className)}>
-         <div className="bg-background text-primary flex items-center justify-between gap-2 rounded-md border border-gray-400">
-            <input
-               type="email"
-               name="email"
-               value={data.email}
-               onChange={(e) => setData('email', e.target.value)}
-               className="h-[50px] w-full px-4 focus:outline-0"
-               placeholder={input.email_placeholder}
-            />
-            <ButtonGradientPrimary type="submit" shadow={false} className="mr-1">
-               {buttonText || 'Subscribe'}
-            </ButtonGradientPrimary>
-         </div>
+      <Form
+         {...subscribesStore.form()}
+         className={cn('relative z-10', className)}
+      >
+         {({ errors }) => (
+            <>
+               <div className="flex items-center justify-between rounded-lg border border-gray-400 bg-background">
+                  <input
+                     type="email"
+                     name="email"
+                     className="h-[50px] w-full px-4 text-foreground focus:outline-0"
+                     placeholder={input.email_placeholder}
+                  />
+                  <Button type="submit" className="mr-[3px] h-11 rounded-lg">
+                     {buttonText || 'Subscribe'}
+                  </Button>
+               </div>
 
-         <InputError message={errors.email} />
-      </form>
+               <InputError message={errors.email} />
+            </>
+         )}
+      </Form>
    );
 };
 

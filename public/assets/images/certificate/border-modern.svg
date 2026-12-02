@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 679" width="960" height="679">
+  <!--
+    Replicates the CSS decorative circle:
+      position: absolute; top: -80; right: -80;
+      width: 240; height: 240; border-radius: 50%;
+      background: accent (#d1fae5); opacity: 0.5;
+    Center = (960 - 80 + 120, -80 + 120) = (1000, 40)
+    Radius = 120
+    The circle extends beyond the right edge and is clipped by the viewBox.
+  -->
+  <circle cx="1000" cy="40" r="120" fill="#d1fae5" opacity="0.5"/>
+</svg>

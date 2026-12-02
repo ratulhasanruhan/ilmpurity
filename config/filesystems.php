@@ -41,7 +41,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
@@ -56,6 +56,30 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        // R2 is S3-compatible, so it reuses the "s3" driver. Must stay
+        // registered here (not just populated at runtime) — AppConfig
+        // middleware only overwrites key/secret/region/bucket/url/endpoint
+        // on top of whatever's already here; without a 'driver' key present
+        // from the start, Storage::disk('r2') throws "Disk [r2] does not
+        // have a configured driver" regardless of what AppConfig sets,
+        // since AppConfig itself never sets 'driver'. It also never runs
+        // outside the 'web' middleware group, so this static fallback is
+        // what keeps the disk resolvable from queued jobs/console commands.
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => env('R2_REGION', 'auto'),
+            'bucket' => env('R2_BUCKET'),
+            'url' => env('R2_PUBLIC_URL'),
+            'endpoint' => env('R2_ENDPOINT'),
+            // Matches R2ClientFactory::make(), which hardcodes this same
+            // value for the raw S3Client used by the chunked-upload path.
+            'use_path_style_endpoint' => true,
             'throw' => false,
             'report' => false,
         ],

@@ -1,9 +1,19 @@
-import { SVGAttributes } from 'react';
+import type { SVGAttributes } from 'react';
 
 const TwitterX = (props: SVGAttributes<SVGElement>) => {
    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
-         <path d="M16 8C16 12.4187 12.4187 16 8 16C3.58129 16 0 12.4187 0 8C0 3.58129 3.58129 0 8 0C12.4187 0 16 3.58129 16 8Z" fill="#131414" />
+      <svg
+         width="16"
+         height="16"
+         viewBox="0 0 16 16"
+         fill="none"
+         xmlns="http://www.w3.org/2000/svg"
+         {...props}
+      >
+         <path
+            d="M16 8C16 12.4187 12.4187 16 8 16C3.58129 16 0 12.4187 0 8C0 3.58129 3.58129 0 8 0C12.4187 0 16 3.58129 16 8Z"
+            fill="#131414"
+         />
          <path
             fill-rule="evenodd"
             clip-rule="evenodd"

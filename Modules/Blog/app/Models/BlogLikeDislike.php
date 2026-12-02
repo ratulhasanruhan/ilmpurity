@@ -3,10 +3,16 @@
 namespace Modules\Blog\Models;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property string $type
+ * @property int $user_id
+ * @property int $blog_id
+ */
 class BlogLikeDislike extends Model
 {
     use HasFactory;

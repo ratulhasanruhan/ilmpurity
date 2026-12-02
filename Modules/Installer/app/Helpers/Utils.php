@@ -13,18 +13,19 @@ class Utils
     {
         try {
             DB::connection()->getPdo();
+
             return true;
         } catch (\Exception $e) {
             return false;
         }
     }
 
-    public static function changeEnv($data = array())
+    public static function changeEnv($data = [])
     {
         if (count($data) > 0) {
 
             // Read .env-file
-            $env = file_get_contents(base_path() . '/.env');
+            $env = file_get_contents(base_path().'/.env');
 
             // Split string on every " " and write into array
             $env = preg_split('/(\r\n|\n|\r)/', $env);
@@ -36,14 +37,14 @@ class Utils
                 foreach ($env as $env_key => $env_value) {
 
                     // Turn the value into an array and stop after the first split
-                    $entry = explode("=", $env_value, 2);
+                    $entry = explode('=', $env_value, 2);
 
                     // Check, if new key fits the actual .env-key
                     if ($entry[0] == $key) {
                         // If yes, overwrite it with the new one
                         if ($value !== null) {
 
-                            $env[$env_key] = $key . "=" . $value;
+                            $env[$env_key] = $key.'='.$value;
                         }
                     } else {
                         // If not, keep the old one
@@ -56,7 +57,7 @@ class Utils
             $env = implode("\n", $env);
 
             // And overwrite the .env with the new data
-            file_put_contents(base_path() . '/.env', $env);
+            file_put_contents(base_path().'/.env', $env);
 
             return true;
         } else {

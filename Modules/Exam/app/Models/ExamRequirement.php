@@ -3,7 +3,6 @@
 namespace Modules\Exam\Models;
 
 use App\Models\BaseModel;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,20 +13,23 @@ class ExamRequirement extends BaseModel
     protected $fillable = [
         'exam_id',
         'requirement',
-        'sort'
+        'sort',
     ];
 
     protected $casts = [
         'sort' => 'integer',
     ];
 
-    protected static function booted(): void
+    /**
+     * Boot the model and set up event listeners
+     */
+    protected static function boot()
     {
-        static::creating(function (ExamRequirement $requirement) {
-            // Handle sort
-            if (is_null($requirement->sort)) {
-                $requirement->sort = static::getNextSortValue();
-            }
+        parent::boot();
+
+        static::creating(function ($model) {
+            $maxSort = self::max('sort');
+            $model->sort = $maxSort ? (int) $maxSort + 1 : 1;
         });
     }
 

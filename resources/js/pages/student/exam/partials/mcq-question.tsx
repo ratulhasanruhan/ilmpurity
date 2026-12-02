@@ -1,7 +1,7 @@
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { X } from 'lucide-react';
 
 interface Props {
    question: ExamQuestion;
@@ -34,17 +34,29 @@ const McqQuestion = ({ question, answer, onAnswerChange }: Props) => {
             )}
          </div>
 
-         <RadioGroup value={selectedOption.toString()} onValueChange={handleChange}>
+         <RadioGroup
+            value={selectedOption.toString()}
+            onValueChange={handleChange}
+         >
             <div className="space-y-3">
                {question.question_options?.map((option) => (
                   <div
                      key={option.id}
                      className={`flex items-start space-x-3 rounded-lg border-2 p-4 transition-colors ${
-                        selectedOption === option.id ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300'
+                        selectedOption === option.id
+                           ? 'border-primary bg-primary/5'
+                           : 'border-gray-200 hover:border-gray-300'
                      }`}
                   >
-                     <RadioGroupItem value={option.id.toString()} id={`option-${option.id}`} className="mt-0.5" />
-                     <Label htmlFor={`option-${option.id}`} className="flex-1 cursor-pointer font-normal">
+                     <RadioGroupItem
+                        value={option.id.toString()}
+                        id={`option-${option.id}`}
+                        className="mt-0.5"
+                     />
+                     <Label
+                        htmlFor={`option-${option.id}`}
+                        className="mb-0 flex-1 cursor-pointer font-normal"
+                     >
                         {option.option_text}
                      </Label>
                   </div>

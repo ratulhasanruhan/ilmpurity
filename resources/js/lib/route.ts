@@ -1,10 +1,14 @@
 export function getQueryParams(url: string) {
    const queryString = url.split('?')[1];
-   if (!queryString) return {};
+
+   if (!queryString) {
+      return {};
+   }
 
    return Object.fromEntries(
       queryString.split('&').map((param) => {
          const [key, value] = param.split('=');
+
          return [key, decodeURIComponent(value || '')];
       }),
    );
@@ -30,7 +34,9 @@ export function getRouteSegments(url: string): string[] {
       }
 
       // Split by '/' and filter out empty strings
-      const segments = pathname.split('/').filter((segment) => segment.length > 0);
+      const segments = pathname
+         .split('/')
+         .filter((segment) => segment.length > 0);
 
       return segments;
    } catch (error) {

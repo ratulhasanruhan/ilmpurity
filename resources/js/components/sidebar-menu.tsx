@@ -1,6 +1,6 @@
+import React from 'react';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import React from 'react';
 import useScreen from '../hooks/use-screen';
 
 interface SidebarMenuProps {
@@ -9,7 +9,11 @@ interface SidebarMenuProps {
    drawerAction?: React.ReactNode;
 }
 
-const SidebarMenu = ({ children, className, drawerAction }: SidebarMenuProps) => {
+const SidebarMenu = ({
+   children,
+   className,
+   drawerAction,
+}: SidebarMenuProps) => {
    const { size } = useScreen();
    const [open, setOpen] = React.useState(false);
 
@@ -19,7 +23,10 @@ const SidebarMenu = ({ children, className, drawerAction }: SidebarMenuProps) =>
             <Sheet open={open} onOpenChange={setOpen}>
                <SheetTrigger asChild>{drawerAction}</SheetTrigger>
 
-               <SheetContent side="left" className={cn('border-border w-[220px]', className)}>
+               <SheetContent
+                  side="left"
+                  className={cn('w-[220px] border-border', className)}
+               >
                   {children}
                </SheetContent>
             </Sheet>

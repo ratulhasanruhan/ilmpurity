@@ -2,23 +2,23 @@
 
 namespace Modules\Exam\Http\Controllers;
 
-use App\Enums\CourseLevelType;
-use App\Enums\CoursePricingType;
+use App\Enums\LevelType;
+use App\Enums\PricingType;
 use App\Http\Controllers\Controller;
 use App\Services\InstructorService;
-use Modules\Exam\Models\Exam;
-use Modules\Exam\Http\Requests\ExamRequest;
-use Modules\Exam\Http\Requests\UpdateExamRequest;
-use Modules\Exam\Services\ExamService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Exam\Services\ExamCategoryService;
-use Illuminate\Http\RedirectResponse;
-use Modules\Exam\Services\ExamEnrollmentService;
-use Modules\Exam\Services\ExamReviewService;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Exam\Http\Requests\ExamRequest;
+use Modules\Exam\Http\Requests\UpdateExamRequest;
+use Modules\Exam\Models\Exam;
 use Modules\Exam\Services\ExamAttemptService;
+use Modules\Exam\Services\ExamCategoryService;
+use Modules\Exam\Services\ExamEnrollmentService;
+use Modules\Exam\Services\ExamReviewService;
+use Modules\Exam\Services\ExamService;
 use Modules\Exam\Services\ExamWishlistService;
 
 class ExamController extends Controller
@@ -38,9 +38,19 @@ class ExamController extends Controller
      */
     public function index(Request $request): Response
     {
-        $exams = $this->exam->getAllExams($request->all(), Auth::user(), true);
+        $exams = $this->exam->getAllExams(array_merge(
+            $request->all(),
+            [
+                'paginate' => true,
+                'instructor_id' => isAdmin() ? null : Auth::user()?->instructor_id,
+                'relations' => ['instructor:id,user_id', 'instructor.user:id,name,email', 'exam_category:id,title'],
+                'select' => 'id,title,slug,status,price,level,discount_price,instructor_id,exam_category_id,pricing_type',
+                'enrollments_count' => true,
+                'attempts_count' => true,
+            ]
+        ));
 
-        return Inertia::render('dashboard/exams/index', compact('exams'));
+        return Inertia::render('Exam/dashboard/exams/index', compact('exams'));
     }
 
     /**
@@ -48,33 +58,52 @@ class ExamController extends Controller
      */
     public function category_exams(Request $request, string $slug): Response
     {
-        $levels = CourseLevelType::cases();
-        $prices = CoursePricingType::cases();
-        $query = [...$request->all(), 'per_page' => 12, 'category' => $slug, 'status' => 'published'];
-
+        $levels = LevelType::cases();
+        $prices = PricingType::cases();
         $category = $slug !== 'all' ? $this->examCategory->getCategoryBySlug($slug) : null;
-        $categories = $this->examCategory->getCategories();
-        $exams = $this->exam->getAllExams($query, null, true);
+        $wishlists = $this->examWishlist->getWishlists(['select' => 'id,exam_id']);
+        $categories = $this->examCategory->getCategories(array_merge($request->all(), [
+            'default' => false,
+            'select' => 'id,title,slug',
+        ]));
+        $exams = $this->exam->getAllExams([
+            ...$request->all(),
+            'exams_per_page' => 12,
+            'category' => $category ? $category->id : 'all',
+            'status' => 'published',
+            'reviews_count' => true,
+            'average_rating' => true,
+            'enrollments_count' => true,
+            'select' => 'id,title,slug,price,pricing_type,discount_price,thumbnail',
+            'paginate' => true,
+        ]);
         $metadata = $this->exam->getCategoryExamsMetadata($category, $exams);
 
-        return Inertia::render('exams/index', [
+        return Inertia::render('Exam/exams/index', [
             'levels' => $levels,
             'prices' => $prices,
             'exams' => $exams,
             'category' => $category,
             'categories' => $categories,
+            'wishlists' => $wishlists,
         ])->withViewData($metadata);
     }
 
     /**
      * Show the form for creating a new exam
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        $categories = $this->examCategory->getCategories();
-        $instructors = $this->instructor->getInstructors(['status' => 'approved'], false);
+        $categories = $this->examCategory->getCategories(array_merge($request->all(), [
+            'default' => false,
+            'select' => 'id,title',
+        ]));
+        $instructors = $this->instructor->getInstructors([
+            'status' => 'approved',
+            'relations' => ['user:id,name'],
+        ]);
 
-        return Inertia::render('dashboard/exams/create', compact('categories', 'instructors'));
+        return Inertia::render('Exam/dashboard/exams/create', compact('categories', 'instructors'));
     }
 
     /**
@@ -82,10 +111,10 @@ class ExamController extends Controller
      */
     public function store(ExamRequest $request)
     {
-        $this->exam->createExam($request->validated());
+        $exam = $this->exam->createExam($request->validated());
 
         return redirect()
-            ->route('exams.index')
+            ->route('exams.edit', [$exam->id])
             ->with('success', 'Exam created successfully.');
     }
 
@@ -94,21 +123,30 @@ class ExamController extends Controller
      */
     public function show(Request $request, string $slug, string $id): Response|RedirectResponse
     {
-        $user = Auth::user() ? Auth::user()->id : null;
+        // validate slug
+        if (empty($slug)) {
+            return redirect()->back();
+        }
+
+        $tab = $request->tab ?? 'overview';
 
         // Get exam details
-        $tab = $request->tab ?? 'overview';
-        $exam = $this->exam->getExamPreview($id, $tab);
-        $enrollment = $this->examEnrollment->getEnrollmentByExamId($exam->id, $user);
+        $exam = $this->exam->getGuestExamById($id);
+        $enrollment = $this->examEnrollment->getExamEnrollment(['exam_id' => $exam->id, 'select' => 'id']);
         $instructor = $this->instructor->getInstructorWithStatistics($exam->instructor_id);
 
-        $reviews = $tab === 'reviews' ? $this->examReview->getExamReviews($exam->id, $request->all(), true) : null;
+        $reviews = $tab === 'reviews' ? $this->examReview->getReviews(array_merge($request->all(), [
+            'select' => 'id,user_id,rating,review,created_at',
+            'relations' => ['user:id,name,photo'],
+            'exam_id' => $exam->id,
+            'paginate' => true,
+        ])) : null;
         $reviewsStatistics = $tab === 'reviews' ? $this->examReview->getExamRatingStatistics($exam->id) : null;
 
         $metadata = $this->exam->getExamPreviewMetadata($exam);
-        $wishlist = $this->examWishlist->getExamWishlist($exam->id, $user);
+        $wishlist = $this->examWishlist->getExamWishlist(['exam_id' => $exam->id, 'select' => 'id']);
 
-        return Inertia::render('exams/show', [
+        return Inertia::render('Exam/exams/show', [
             'tab' => $tab,
             'exam' => $exam,
             'enrollment' => $enrollment,
@@ -125,51 +163,57 @@ class ExamController extends Controller
     public function edit(Request $request, Exam $exam): Response
     {
         $tab = $request->tab;
-        $user = Auth::user();
 
-        // Load exam with relationships
+        // Load exam with relationships (only columns used by the frontend)
         $exam->load([
-            'exam_category',
-            'questions.question_options',
-            'instructor.user',
-            'enrollments',
-            'reviews',
-            'faqs',
-            'requirements',
-            'outcomes',
-            'resources'
+            'instructor:id,user_id',
+            'instructor.user:id,name',
+            'faqs:id,exam_id,question,answer',
+            'requirements:id,exam_id,requirement',
+            'outcomes:id,exam_id,outcome',
+            'resources:id,exam_id,title,type,resource',
+            'questions:id,exam_id,title,description,marks,question_type,options,sort',
+            'questions.question_options:id,exam_question_id,option_text,is_correct,sort',
         ]);
 
         // Get categories and instructors
-        $categories = $this->examCategory->getCategories();
-        $instructors = isAdmin() ? $this->instructor->getInstructors(['status' => 'approved'], false) : null;
+        $categories = $this->examCategory->getCategories(array_merge($request->all(), [
+            'default' => false,
+            'select' => 'id,title,slug',
+        ]));
+        $instructors = isAdmin() ? $this->instructor->getInstructors([
+            'status' => 'approved',
+            'relations' => ['user:id,name'],
+        ]) : null;
 
         // Get attempts with pagination if on attempts tab
         $attempt = null;
         $attempts = null;
         if ($request->tab == 'attempts') {
-            $data = array_merge($request->all(), ['exam_id' => $exam->id]);
-            $attempts = $this->examAttempt->getExamAttempts($data, true);
+            $attempts = $this->examAttempt->getExamAttempts(array_merge($request->all(), [
+                'exam_id' => $exam->id,
+                'paginate' => true,
+                'relations' => ['user:id,name,email'],
+            ]));
             if ($request->review) {
-                $attempt = $this->examAttempt->getExamAttempt((int) $request->review);
-
-                // // Auto-grade the attempt if it's in submitted status
-                // if ($request->review && $attempt->status === 'submitted') {
-                //     // Auto-grade only the auto-gradable questions (not listening/short_answer)
-                //     // $this->examAttempt->autoGradeAttempt($attempt);
-                //     // Refresh the attempt to get updated data
-                //     $attempt = $this->examAttempt->getExamAttempt((int) $request->review);
-                // }
+                $attempt = $this->examAttempt->getExamAttempt((int) $request->review, [
+                    'relations' => [
+                        'attempt_answers:id,exam_attempt_id,exam_question_id,answer_data,is_correct,marks_obtained',
+                        'attempt_answers.exam_question:id,title,description,marks,question_type,options',
+                        'attempt_answers.exam_question.question_options:id,exam_question_id,option_text,is_correct',
+                    ],
+                ]);
             }
         }
 
-        return Inertia::render('dashboard/exams/update', [
+        return Inertia::render('Exam/dashboard/exams/update', [
             'tab' => $tab,
             'exam' => $exam,
             'attempt' => $attempt,
             'attempts' => $attempts,
             'categories' => $categories,
             'instructors' => $instructors,
+            'approvalStatus' => $this->exam->validateExamForApproval($exam),
         ]);
     }
 
@@ -180,7 +224,7 @@ class ExamController extends Controller
     {
         $this->exam->updateExam($exam, $request->validated());
 
-        return back()->with('success', "Exam " . $request->tab . " updated successfully");
+        return back()->with('success', 'Exam '.$request->tab.' updated successfully');
     }
 
     /**

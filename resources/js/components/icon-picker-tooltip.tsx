@@ -1,7 +1,11 @@
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DynamicIcon } from 'lucide-react/dynamic';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+   Tooltip,
+   TooltipContent,
+   TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface IconPickerTooltipProps {
    name: string;
@@ -14,7 +18,12 @@ const IconPickerTooltip = ({ name, onSelect }: IconPickerTooltipProps) => {
    return (
       <Tooltip>
          <TooltipTrigger asChild>
-            <Button size="icon" variant="outline" onClick={() => onSelect?.(name)} onMouseOver={() => setHoveredIcon(name)}>
+            <Button
+               size="icon"
+               variant="outline"
+               onClick={() => onSelect?.(name)}
+               onMouseOver={() => setHoveredIcon(name)}
+            >
                <DynamicIcon name={name as any} />
             </Button>
          </TooltipTrigger>

@@ -4,9 +4,9 @@ namespace Modules\Blog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Modules\Blog\Http\Requests\BlogLikeDislikeRequest;
 use Modules\Blog\Models\BlogLikeDislike;
-use Illuminate\Support\Facades\Auth;
 
 class BlogLikeDislikeController extends Controller
 {
@@ -29,11 +29,11 @@ class BlogLikeDislikeController extends Controller
             if ($existingReaction->type === $type) {
                 // Same reaction - remove it (toggle off)
                 $existingReaction->delete();
-                $message = ucfirst($type) . ' removed successfully.';
+                $message = ucfirst($type).' removed successfully.';
             } else {
                 // Different reaction - update it
                 $existingReaction->update(['type' => $type]);
-                $message = 'Changed to ' . $type . ' successfully.';
+                $message = 'Changed to '.$type.' successfully.';
             }
         } else {
             // No existing reaction - create new one
@@ -42,7 +42,7 @@ class BlogLikeDislikeController extends Controller
                 'user_id' => $userId,
                 'type' => $type,
             ]);
-            $message = ucfirst($type) . ' added successfully.';
+            $message = ucfirst($type).' added successfully.';
         }
 
         return back()->with('success', $message);

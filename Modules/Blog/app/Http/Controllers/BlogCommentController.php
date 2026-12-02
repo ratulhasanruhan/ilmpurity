@@ -4,9 +4,9 @@ namespace Modules\Blog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Modules\Blog\Http\Requests\BlogCommentRequest;
 use Modules\Blog\Models\BlogComment;
-use Illuminate\Support\Facades\Auth;
 
 class BlogCommentController extends Controller
 {
@@ -18,7 +18,7 @@ class BlogCommentController extends Controller
         try {
             $userId = Auth::id();
 
-            if (!$userId) {
+            if (! $userId) {
                 return back()->with('error', 'You must be logged in to comment.');
             }
 
@@ -41,7 +41,7 @@ class BlogCommentController extends Controller
         try {
             $userId = Auth::id();
 
-            if (!$userId) {
+            if (! $userId) {
                 return back()->with('error', 'You must be logged in to update comments.');
             }
 
@@ -68,7 +68,7 @@ class BlogCommentController extends Controller
         try {
             $userId = Auth::id();
 
-            if (!$userId) {
+            if (! $userId) {
                 return back()->with('error', 'You must be logged in to delete comments.');
             }
 
@@ -76,7 +76,7 @@ class BlogCommentController extends Controller
 
             // Check if user owns the comment or is admin
             $user = Auth::user();
-            if ($comment->user_id !== $userId && (!$user || !$user->hasRole('admin'))) {
+            if ($comment->user_id !== $userId && (! $user || ! $user->hasRole('admin'))) {
                 return back()->with('error', 'You can only delete your own comments.');
             }
 

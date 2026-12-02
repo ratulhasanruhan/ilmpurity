@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Builder;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Str;
 
-class JobCircular extends Model
+class JobCircular extends BaseModel
 {
     use HasFactory;
 
@@ -55,13 +55,17 @@ class JobCircular extends Model
     protected static function booted(): void
     {
         static::creating(function (JobCircular $jobCircular) {
+            if (empty($jobCircular->uuid)) {
+                $jobCircular->uuid = (string) Str::uuid();
+            }
+
             if (empty($jobCircular->slug)) {
                 $jobCircular->slug = static::generateUniqueSlug($jobCircular->title);
             }
         });
 
         static::updating(function (JobCircular $jobCircular) {
-            if ($jobCircular->isDirty('title') && !$jobCircular->isDirty('slug')) {
+            if ($jobCircular->isDirty('title') && ! $jobCircular->isDirty('slug')) {
                 $jobCircular->slug = static::generateUniqueSlug($jobCircular->title);
             }
         });
@@ -72,12 +76,12 @@ class JobCircular extends Model
      */
     public static function generateUniqueSlug(string $title): string
     {
-        $slug = \Illuminate\Support\Str::slug($title);
+        $slug = Str::slug($title);
         $originalSlug = $slug;
         $counter = 1;
 
         while (static::where('slug', $slug)->exists()) {
-            $slug = $originalSlug . '-' . $counter;
+            $slug = $originalSlug.'-'.$counter;
             $counter++;
         }
 
@@ -107,8 +111,6 @@ class JobCircular extends Model
     {
         $query->where('application_deadline', '>=', now()->format('Y-m-d'));
     }
-
-
 
     /**
      * Scope a query to filter by job type.
@@ -143,22 +145,22 @@ class JobCircular extends Model
             return 'Negotiable';
         }
 
-        if (!$this->salary_min && !$this->salary_max) {
+        if (! $this->salary_min && ! $this->salary_max) {
             return 'Not specified';
         }
 
         $currency = $this->salary_currency;
 
         if ($this->salary_min && $this->salary_max) {
-            return "{$currency} " . number_format($this->salary_min) . " - " . number_format($this->salary_max);
+            return "{$currency} ".number_format($this->salary_min).' - '.number_format($this->salary_max);
         }
 
         if ($this->salary_min) {
-            return "{$currency} " . number_format($this->salary_min) . "+";
+            return "{$currency} ".number_format($this->salary_min).'+';
         }
 
         if ($this->salary_max) {
-            return "Up to {$currency} " . number_format($this->salary_max);
+            return "Up to {$currency} ".number_format($this->salary_max);
         }
 
         return 'Not specified';
@@ -183,7 +185,7 @@ class JobCircular extends Model
         } elseif ($diffInDays === 1) {
             return 'Tomorrow';
         } else {
-            return $diffInDays . ' days left';
+            return $diffInDays.' days left';
         }
     }
 

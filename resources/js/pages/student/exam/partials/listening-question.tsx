@@ -1,9 +1,9 @@
+import { Pause, Play, Volume2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Slider } from '@/components/ui/slider';
-import { Pause, Play, Volume2, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 
 interface Props {
    question: ExamQuestion;
@@ -24,7 +24,10 @@ const ListeningQuestion = ({ question, answer, onAnswerChange }: Props) => {
 
    useEffect(() => {
       const audio = audioRef.current;
-      if (!audio) return;
+
+      if (!audio) {
+         return;
+      }
 
       const updateTime = () => setCurrentTime(audio.currentTime);
       const updateDuration = () => setDuration(audio.duration);
@@ -49,19 +52,27 @@ const ListeningQuestion = ({ question, answer, onAnswerChange }: Props) => {
 
    const togglePlay = () => {
       const audio = audioRef.current;
-      if (!audio) return;
+
+      if (!audio) {
+         return;
+      }
 
       if (isPlaying) {
          audio.pause();
       } else {
          audio.play();
       }
+
       setIsPlaying(!isPlaying);
    };
 
    const handleSeek = (value: number[]) => {
       const audio = audioRef.current;
-      if (!audio) return;
+
+      if (!audio) {
+         return;
+      }
+
       audio.currentTime = value[0];
       setCurrentTime(value[0]);
    };
@@ -80,21 +91,33 @@ const ListeningQuestion = ({ question, answer, onAnswerChange }: Props) => {
    const formatTime = (time: number) => {
       const minutes = Math.floor(time / 60);
       const seconds = Math.floor(time % 60);
+
       return `${minutes}:${seconds.toString().padStart(2, '0')}`;
    };
 
    return (
       <div className="space-y-4">
-         <p className="text-sm text-gray-600">Listen to the audio carefully and select the correct answer:</p>
+         <p className="text-sm text-gray-600">
+            Listen to the audio carefully and select the correct answer:
+         </p>
 
          {/* Audio Player */}
-         <div className="from-primary/10 to-primary/5 rounded-lg border bg-gradient-to-br p-6">
+         <div className="rounded-lg border bg-gradient-to-br from-primary/10 to-primary/5 p-6">
             <audio ref={audioRef} src={audioUrl} preload="metadata" />
 
             {/* Play/Pause Button */}
             <div className="mb-4 flex justify-center">
-               <Button onClick={togglePlay} size="lg" className="h-16 w-16 rounded-full" disabled={!audioUrl}>
-                  {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="ml-1 h-6 w-6" />}
+               <Button
+                  onClick={togglePlay}
+                  size="lg"
+                  className="h-16 w-16 rounded-full"
+                  disabled={!audioUrl}
+               >
+                  {isPlaying ? (
+                     <Pause className="h-6 w-6" />
+                  ) : (
+                     <Play className="ml-1 h-6 w-6" />
+                  )}
                </Button>
             </div>
 
@@ -119,14 +142,22 @@ const ListeningQuestion = ({ question, answer, onAnswerChange }: Props) => {
             {/* Volume Control */}
             <div className="flex items-center gap-3">
                <Volume2 className="h-4 w-4 text-gray-600" />
-               <Slider value={[volume]} max={1} step={0.1} onValueChange={(values) => setVolume(values[0])} className="w-24" />
+               <Slider
+                  value={[volume]}
+                  max={1}
+                  step={0.1}
+                  onValueChange={(values) => setVolume(values[0])}
+                  className="w-24"
+               />
             </div>
          </div>
 
          {/* Question Options */}
          <div>
             <div className="mb-3 flex items-start justify-between">
-               <p className="text-sm font-semibold text-gray-700">Select your answer:</p>
+               <p className="text-sm font-semibold text-gray-700">
+                  Select your answer:
+               </p>
                {selectedOption && (
                   <Button variant="ghost" size="sm" onClick={handleClear}>
                      <X className="mr-2 h-4 w-4" />
@@ -135,17 +166,29 @@ const ListeningQuestion = ({ question, answer, onAnswerChange }: Props) => {
                )}
             </div>
 
-            <RadioGroup value={selectedOption.toString()} onValueChange={handleChange}>
+            <RadioGroup
+               value={selectedOption.toString()}
+               onValueChange={handleChange}
+            >
                <div className="space-y-3">
                   {options.map((option) => (
                      <div
                         key={option.id}
                         className={`flex items-start space-x-3 rounded-lg border-2 p-4 transition-colors ${
-                           selectedOption === option.id ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300'
+                           selectedOption === option.id
+                              ? 'border-primary bg-primary/5'
+                              : 'border-gray-200 hover:border-gray-300'
                         }`}
                      >
-                        <RadioGroupItem value={option.id.toString()} id={`option-${option.id}`} className="mt-0.5" />
-                        <Label htmlFor={`option-${option.id}`} className="flex-1 cursor-pointer font-normal">
+                        <RadioGroupItem
+                           value={option.id.toString()}
+                           id={`option-${option.id}`}
+                           className="mt-0.5"
+                        />
+                        <Label
+                           htmlFor={`option-${option.id}`}
+                           className="mb-0 flex-1 cursor-pointer font-normal"
+                        >
                            {option.option_text}
                         </Label>
                      </div>
@@ -157,7 +200,8 @@ const ListeningQuestion = ({ question, answer, onAnswerChange }: Props) => {
          {!audioUrl && (
             <div className="rounded-lg bg-yellow-50 p-3">
                <p className="text-sm text-yellow-800">
-                  <span className="font-semibold">Note:</span> Audio file is not available for this question.
+                  <span className="font-semibold">Note:</span> Audio file is not
+                  available for this question.
                </p>
             </div>
          )}

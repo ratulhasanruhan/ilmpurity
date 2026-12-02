@@ -13,11 +13,11 @@ class ExamFaqService
 
     public function updateFaq(array $data, string $id)
     {
-        return ExamFaq::find($id)->update($data);
+        return ExamFaq::findOrFail($id)->update($data);
     }
 
     public function deleteFaq(string $id): bool
     {
-        return ExamFaq::find($id)->delete();
+        return ExamFaq::findOrFail($id)->delete();
     }
 }

@@ -1,7 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import CategoryCard3 from '@/components/cards/category-card-3';
 import { getPageSection } from '@/lib/page';
-import { IntroPageProps } from '@/types/page';
-import { usePage } from '@inertiajs/react';
 import Section from '../section';
 
 const TopCategories = () => {
@@ -10,10 +9,18 @@ const TopCategories = () => {
    const topCategoriesSection = getPageSection(page, 'top_categories');
 
    return (
-      <Section customize={customize} pageSection={topCategoriesSection} containerClass="py-20">
+      <Section
+         customize={customize}
+         pageSection={topCategoriesSection}
+         containerClass="py-20"
+      >
          <div className="relative z-10 mx-auto mb-10">
-            <h2 className="mb-4 text-3xl font-bold sm:text-4xl">{topCategoriesSection?.title}</h2>
-            <p className="text-muted-foreground">{topCategoriesSection?.description}</p>
+            <h2 className="mb-4 text-3xl font-bold sm:text-4xl">
+               {topCategoriesSection?.title}
+            </h2>
+            <p className="text-muted-foreground">
+               {topCategoriesSection?.description}
+            </p>
          </div>
 
          <div className="relative">

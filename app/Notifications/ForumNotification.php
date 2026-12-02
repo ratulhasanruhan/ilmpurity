@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -48,9 +47,9 @@ class ForumNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'title' => 'Forum Q&A: ' . $this->data['title'],
+            'title' => 'Forum Q&A: '.$this->data['title'],
             'body' => $this->data['description'],
-            'url' => config('app.url') . $this->data['url'],
+            'url' => config('app.url').$this->data['url'],
         ];
     }
 }

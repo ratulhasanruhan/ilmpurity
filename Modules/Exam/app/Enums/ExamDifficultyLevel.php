@@ -4,18 +4,18 @@ namespace Modules\Exam\Enums;
 
 enum ExamDifficultyLevel: string
 {
-   case BEGINNER = 'beginner';
-   case INTERMEDIATE = 'intermediate';
-   case ADVANCED = 'advanced';
-   case EXPERT = 'expert';
+    case BEGINNER = 'beginner';
+    case INTERMEDIATE = 'intermediate';
+    case ADVANCED = 'advanced';
+    case EXPERT = 'expert';
 
-   public function getLabel(): string
-   {
-      return match ($this) {
-         self::BEGINNER => 'Beginner',
-         self::INTERMEDIATE => 'Intermediate',
-         self::ADVANCED => 'Advanced',
-         self::EXPERT => 'Expert',
-      };
-   }
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::BEGINNER => 'Beginner',
+            self::INTERMEDIATE => 'Intermediate',
+            self::ADVANCED => 'Advanced',
+            self::EXPERT => 'Expert',
+        };
+    }
 }

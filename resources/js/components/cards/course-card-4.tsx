@@ -1,7 +1,8 @@
+import { Link } from '@inertiajs/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Link } from '@inertiajs/react';
+import studentCourse from '@/routes/student/course';
 
 interface Props {
    className?: string;
@@ -16,7 +17,7 @@ const CourseCard4 = ({ enrollment, className }: Props) => {
          <CardHeader className="p-0">
             <Link
                className="p-2 pb-0"
-               href={route('student.course.show', {
+               href={studentCourse.show({
                   id: course.id,
                   tab: 'modules',
                })}
@@ -39,21 +40,29 @@ const CourseCard4 = ({ enrollment, className }: Props) => {
             <div className="mb-3 flex items-center gap-2">
                <div className="flex items-center gap-2">
                   <Avatar className="h-5 w-5">
-                     <AvatarImage src={course.instructor.user.photo || ''} alt={course.instructor.user.name} className="object-cover" />
+                     <AvatarImage
+                        src={course.instructor.user.photo || ''}
+                        alt={course.instructor.user.name}
+                        className="object-cover"
+                     />
                      <AvatarFallback>IM</AvatarFallback>
                   </Avatar>
 
-                  <p className="text-xs font-medium">{course.instructor.user.name}</p>
+                  <p className="text-xs font-medium">
+                     {course.instructor.user.name}
+                  </p>
                </div>
             </div>
 
             <Link
-               href={route('student.course.show', {
+               href={studentCourse.show({
                   id: course.id,
                   tab: 'modules',
                })}
             >
-               <p className="hover:text-secondary-foreground text-sm font-semibold">{course.title}</p>
+               <p className="text-sm font-semibold hover:text-secondary-foreground">
+                  {course.title}
+               </p>
             </Link>
          </CardContent>
       </Card>

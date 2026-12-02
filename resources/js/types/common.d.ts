@@ -1,5 +1,5 @@
 interface TableCommon {
-   id: number | string;
+   id: number;
    created_at: string;
    updated_at: string;
 }

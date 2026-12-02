@@ -1,4 +1,12 @@
-import { Circle, CircleCheck, File, FileText, Image, Lock, Video } from 'lucide-react';
+import {
+   Circle,
+   CircleCheck,
+   File,
+   FileText,
+   Image,
+   Lock,
+   Video,
+} from 'lucide-react';
 
 type Props =
    | {
@@ -19,7 +27,8 @@ type Props =
      };
 
 const LessonIcons = (props: Props) => {
-   const { type, lesson, dripContent, isCompleted, isCurrentLesson, isNext } = props;
+   const { type, lesson, dripContent, isCompleted, isCurrentLesson, isNext } =
+      props;
 
    return (
       <div className="flex items-center gap-2">
@@ -28,7 +37,15 @@ const LessonIcons = (props: Props) => {
                {isCompleted ? (
                   <CircleCheck className="h-4 w-4" />
                ) : dripContent ? (
-                  <>{!isCurrentLesson ? <Circle className="h-4 w-4" /> : isNext ? <Circle className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</>
+                  <>
+                     {!isCurrentLesson ? (
+                        <Circle className="h-4 w-4" />
+                     ) : isNext ? (
+                        <Circle className="h-4 w-4" />
+                     ) : (
+                        <Lock className="h-4 w-4" />
+                     )}
+                  </>
                ) : (
                   <Lock className="h-4 w-4" />
                )}
@@ -37,10 +54,14 @@ const LessonIcons = (props: Props) => {
             <Lock className="h-4 w-4" />
          )}
 
-         <div className="bg-secondary flex h-6 w-6 items-center justify-center rounded-full">
-            {['video', 'video_url', 'embed'].includes(lesson.lesson_type) && <Video className="h-4 w-4" />}
+         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary">
+            {['video', 'video_url', 'embed'].includes(lesson.lesson_type) && (
+               <Video className="h-4 w-4" />
+            )}
 
-            {['document', 'iframe'].includes(lesson.lesson_type) && <File className="h-4 w-4" />}
+            {['document', 'iframe'].includes(lesson.lesson_type) && (
+               <File className="h-4 w-4" />
+            )}
 
             {lesson.lesson_type === 'text' && <FileText className="h-4 w-4" />}
 

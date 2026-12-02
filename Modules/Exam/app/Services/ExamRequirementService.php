@@ -13,11 +13,11 @@ class ExamRequirementService
 
     public function updateRequirement(array $data, string $id)
     {
-        return ExamRequirement::find($id)->update($data);
+        return ExamRequirement::findOrFail($id)->update($data);
     }
 
     public function deleteRequirement(string $id): bool
     {
-        return ExamRequirement::find($id)->delete();
+        return ExamRequirement::findOrFail($id)->delete();
     }
 }

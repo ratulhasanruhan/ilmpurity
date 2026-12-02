@@ -14,11 +14,13 @@ class NavbarSeeder extends Seeder
     public function run(): void
     {
         // Create navbar
-        $navbar = Navbar::create([
-            'active' => true,
-            'title' => 'Navbar 1',
-            'slug' => 'navbar_1',
-        ]);
+        $navbar = Navbar::firstOrCreate(
+            ['slug' => 'navbar_1'],
+            [
+                'active' => true,
+                'title' => 'Navbar 1',
+            ]
+        );
 
         // Create navbar items
         $navbarItems = [
@@ -33,6 +35,12 @@ class NavbarSeeder extends Seeder
                 'slug' => 'exams',
                 'title' => 'Exams',
                 'value' => '/exams/all',
+            ],
+            [
+                'type' => 'url',
+                'slug' => 'store',
+                'title' => 'Store',
+                'value' => '/products',
             ],
             [
                 'type' => 'url',
@@ -91,10 +99,13 @@ class NavbarSeeder extends Seeder
         ];
 
         foreach ($navbarItems as $itemData) {
-            NavbarItem::create([
-                'navbar_id' => $navbar->id,
-                ...$itemData,
-            ]);
+            NavbarItem::firstOrCreate(
+                [
+                    'navbar_id' => $navbar->id,
+                    'slug' => $itemData['slug'],
+                ],
+                $itemData
+            );
         }
     }
 }

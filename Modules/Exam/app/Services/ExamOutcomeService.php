@@ -13,11 +13,11 @@ class ExamOutcomeService
 
     public function updateOutcome(array $data, string $id)
     {
-        return ExamOutcome::find($id)->update($data);
+        return ExamOutcome::findOrFail($id)->update($data);
     }
 
     public function deleteOutcome(string $id): bool
     {
-        return ExamOutcome::find($id)->delete();
+        return ExamOutcome::findOrFail($id)->delete();
     }
 }

@@ -16,13 +16,13 @@ class InstallerRoutes
     {
         $installed = Storage::disk('public')->exists('installed') || env('MENTOR_INSTALLED');
 
-        if ($installed) {
+        if ($installed && isDBConnected()) {
             return redirect('/');
         } else {
             Inertia::share('flash', [
-                'error' => fn() => $request->session()->get('error'),
-                'warning' => fn() => $request->session()->get('warning'),
-                'success' => fn() => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'warning' => fn () => $request->session()->get('warning'),
+                'success' => fn () => $request->session()->get('success'),
             ]);
 
             return $next($request);

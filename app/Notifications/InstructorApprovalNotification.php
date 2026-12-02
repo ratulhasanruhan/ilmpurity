@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -62,7 +61,7 @@ class InstructorApprovalNotification extends Notification
             : 'Instructor application is submitted for admin approval';
 
         return [
-            'title' => 'Instructor Application is ' . $this->data['status'],
+            'title' => 'Instructor Application is '.$this->data['status'],
             'body' => $feedback,
             'url' => $url,
         ];

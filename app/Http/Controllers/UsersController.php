@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use App\Services\UserService;
@@ -20,10 +19,7 @@ class UsersController extends Controller
      */
     public function index(Request $request)
     {
-        $users = $this->userService->getUsers([
-            ...$request->all(),
-            'paginate' => true,
-        ]);
+        $users = $this->userService->getUsers(array_merge($request->all(), ['paginate' => true]));
 
         return Inertia::render('dashboard/users/index', compact('users'));
     }
@@ -44,7 +40,7 @@ class UsersController extends Controller
     public function destroy(Request $request, string $id): RedirectResponse
     {
         if (isAdmin()) {
-            User::find($id)->delete();
+            User::findOrFail($id)->delete();
 
             return redirect()->back()->with('success', 'User account deleted successfully');
         }

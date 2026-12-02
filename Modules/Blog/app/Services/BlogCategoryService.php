@@ -2,65 +2,71 @@
 
 namespace Modules\Blog\Services;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Blog\Models\BlogCategory;
 
 class BlogCategoryService
 {
-   public function getCategories(array $data)
-   {
-      $categories = BlogCategory::query()
-         ->withCount(['blogs', 'publishedBlogs'])
-         ->when(array_key_exists('status', $data) && $data['status'] && $data['status'] !== 'all', function ($query) use ($data) {
-            return $query->where('status', $data['status']);
-         })
-         ->orderBy('sort', 'asc')
-         ->get();
+    public function getCategories(array $data): LengthAwarePaginator|Collection
+    {
+        $pageNumber = array_key_exists('blog_categories_page', $data) ? intval($data['blog_categories_page']) : 1;
+        $perPage = array_key_exists('blog_categories_per_page', $data) ? intval($data['blog_categories_per_page']) : 10;
 
-      return $categories;
-   }
+        $categories = BlogCategory::searchWhen('name', $data, 'blog_categories_search')
+            ->when(array_key_exists('select', $data), function ($query) use ($data) {
+                $columns = is_array($data['select']) ? $data['select'] : explode(',', $data['select']);
 
-   public function getCategoryBySlug(string $slug)
-   {
-      return BlogCategory::where('slug', $slug)->first();
-   }
+                return $query->select($columns);
+            })
+            ->when(array_key_exists('relations', $data), function ($query) use ($data) {
+                return $query->with($data['relations']);
+            })
+            ->when(array_key_exists('blogs_count', $data) && $data['blogs_count'], function ($query) {
+                return $query->withCount('blogs');
+            })
+            ->when(array_key_exists('status', $data) && $data['status'] !== 'all', function ($query) use ($data) {
+                return $query->where('status', $data['status']);
+            })
+            ->when(array_key_exists('default', $data) && ! $data['default'], function ($query) {
+                return $query->where('slug', '!=', 'default');
+            });
 
-   public function getCategoriesStats(): array
-   {
-      $statistics = [
-         'total' => BlogCategory::count(),
-         'active' => BlogCategory::active()->count(),
-         'inactive' => BlogCategory::inactive()->count(),
-      ];
+        if (array_key_exists('paginate', $data) && $data['paginate']) {
+            return $categories->paginate($perPage, ['*'], 'blog_categories_page', $pageNumber);
+        }
 
-      return [
-         'statistics' => $statistics,
-         'statuses' => BlogCategory::getStatuses(),
-      ];
-   }
+        return $categories->get();
+    }
 
-   public function storeCategory(array $data): BlogCategory
-   {
-      return BlogCategory::create($data);
-   }
+    public function getCategoryBySlug(string $slug)
+    {
+        return BlogCategory::where('slug', $slug)->select(['id', 'name', 'slug'])->first();
+    }
 
-   public function updateCategory(string $id, array $data): bool
-   {
-      return BlogCategory::find($id)->update($data);
-   }
+    public function storeCategory(array $data): BlogCategory
+    {
+        $data['slug'] = getModelUniqueSlug(BlogCategory::class, $data['name']) ?? '';
 
+        return BlogCategory::create($data);
+    }
 
-   function deleteCategory(string $id): bool
-   {
-      $category = BlogCategory::find($id);
-      $defaultCategory = BlogCategory::where('slug', 'default')->first();
+    public function updateCategory(string $id, array $data): bool
+    {
+        return BlogCategory::findOrFail($id)->update($data);
+    }
 
-      $category->blogs()->update([
-         'blog_category_id' => $defaultCategory->id,
-      ]);
+    public function deleteCategory(string $id): bool
+    {
+        $category = BlogCategory::findOrFail($id);
+        $defaultCategory = BlogCategory::where('slug', 'default')->first();
 
-      $category->delete();
+        $category->blogs()->update([
+            'blog_category_id' => $defaultCategory->id,
+        ]);
 
-      return true;
-   }
+        $category->delete();
+
+        return true;
+    }
 }

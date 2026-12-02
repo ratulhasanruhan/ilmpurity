@@ -1,10 +1,14 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { usePage } from '@inertiajs/react';
+import { File, FileQuestion, FileText, Image, Play, Video } from 'lucide-react';
+import {
+   Accordion,
+   AccordionContent,
+   AccordionItem,
+   AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import VideoPlayer from '@/components/video-player';
 import { getPageSection } from '@/lib/page';
-import { IntroPageProps } from '@/types/page';
-import { usePage } from '@inertiajs/react';
-import { File, FileQuestion, FileText, Image, Play, Video } from 'lucide-react';
 import Section from '../section';
 
 const TopCourse = () => {
@@ -15,13 +19,20 @@ const TopCourse = () => {
 
    return (
       <div className="overflow-y-hidden">
-         <Section customize={customize} pageSection={topCourseSection} containerClass="py-20 relative">
+         <Section
+            customize={customize}
+            pageSection={topCourseSection}
+            containerClass="py-20 relative"
+         >
             {topCourse ? (
                <div className="mx-auto w-full max-w-[960px]">
                   <div className="relative mb-10">
                      <img
                         className="relative z-10 w-full rounded-3xl md:rounded-4xl"
-                        src={topCourse.thumbnail ?? '/assets/images/blank-image.jpg'}
+                        src={
+                           topCourse.thumbnail ??
+                           '/assets/images/blank-image.jpg'
+                        }
                         alt=""
                      />
 
@@ -50,46 +61,81 @@ const TopCourse = () => {
                      )}
                   </div>
 
-                  <h6 className="relative z-10 py-5 text-2xl font-bold md:text-[28px]">{topCourse.title}</h6>
+                  <h6 className="relative z-10 py-5 text-2xl font-bold md:text-[28px]">
+                     {topCourse.title}
+                  </h6>
 
                   <Accordion
                      type="single"
                      collapsible
                      className="relative z-10 space-y-4"
-                     defaultValue={topCourse.sections.length > 0 ? (topCourse.sections[0].id as string) : ''}
+                     defaultValue={
+                        topCourse.sections.length > 0
+                           ? (topCourse.sections[0].id as string)
+                           : ''
+                     }
                   >
                      {topCourse.sections.map((section, index) => (
-                        <AccordionItem key={section.id} value={section.id as string} className="overflow-hidden rounded-lg border">
-                           <AccordionTrigger className="[&[data-state=open]]:!bg-muted cursor-pointer px-4 py-3 text-base hover:no-underline">
+                        <AccordionItem
+                           key={section.id}
+                           value={section.id as string}
+                           className="overflow-hidden rounded-lg border"
+                        >
+                           <AccordionTrigger className="cursor-pointer px-4 py-3 text-base hover:no-underline [&[data-state=open]]:!bg-muted">
                               Module {index + 1}: {section.title}
                            </AccordionTrigger>
                            <AccordionContent className="space-y-1 p-4">
                               {section.section_lessons.length > 0 ? (
                                  <>
                                     {section.section_lessons.map((lesson) => (
-                                       <div key={lesson.id} className="flex items-center justify-between gap-3 py-2">
+                                       <div
+                                          key={lesson.id}
+                                          className="flex items-center justify-between gap-3 py-2"
+                                       >
                                           <div className="flex items-center gap-2">
-                                             <div className="bg-secondary flex h-6 w-6 items-center justify-center rounded-full">
-                                                {videoTypes.includes(lesson.lesson_type) && <Video className="h-4 w-4" />}
+                                             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary">
+                                                {videoTypes.includes(
+                                                   lesson.lesson_type,
+                                                ) && (
+                                                   <Video className="h-4 w-4" />
+                                                )}
 
-                                                {['document', 'iframe'].includes(lesson.lesson_type) && <File className="h-4 w-4" />}
+                                                {[
+                                                   'document',
+                                                   'iframe',
+                                                ].includes(
+                                                   lesson.lesson_type,
+                                                ) && (
+                                                   <File className="h-4 w-4" />
+                                                )}
 
-                                                {lesson.lesson_type === 'text' && <FileText className="h-4 w-4" />}
+                                                {lesson.lesson_type ===
+                                                   'text' && (
+                                                   <FileText className="h-4 w-4" />
+                                                )}
 
-                                                {lesson.lesson_type === 'image' && <Image className="h-4 w-4" />}
+                                                {lesson.lesson_type ===
+                                                   'image' && (
+                                                   <Image className="h-4 w-4" />
+                                                )}
                                              </div>
 
                                              <p>{lesson.title}</p>
                                           </div>
 
-                                          {videoTypes.includes(lesson.lesson_type) && <span>{lesson.duration}</span>}
+                                          {videoTypes.includes(
+                                             lesson.lesson_type,
+                                          ) && <span>{lesson.duration}</span>}
                                        </div>
                                     ))}
 
                                     {section.section_quizzes.map((quiz) => (
-                                       <div key={quiz.id} className="flex items-center justify-between gap-3 py-2">
+                                       <div
+                                          key={quiz.id}
+                                          className="flex items-center justify-between gap-3 py-2"
+                                       >
                                           <div className="flex items-center gap-2">
-                                             <div className="bg-secondary flex h-6 w-6 items-center justify-center rounded-full">
+                                             <div className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary">
                                                 <FileQuestion className="h-4 w-4" />
                                              </div>
 
@@ -112,7 +158,9 @@ const TopCourse = () => {
                </div>
             ) : (
                <div className="relative z-10 mx-auto w-full max-w-[960px] space-y-4">
-                  <p className="text-center text-lg font-medium">Top Course Sections. There is no course added.</p>
+                  <p className="text-center text-lg font-medium">
+                     Top Course Sections. There is no course added.
+                  </p>
                </div>
             )}
 

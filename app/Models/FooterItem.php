@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,34 +29,52 @@ class FooterItem extends Model
     ];
 
     /**
-     * Get the footer this item belongs to
-     */
-    public function footer(): BelongsTo
-    {
-        return $this->belongsTo(Footer::class);
-    }
-
-    /**
      * Boot the model and set up event listeners
      */
     protected static function boot()
     {
         parent::boot();
 
-        static::creating(function ($footerItem) {
-            if (is_null($footerItem->sort)) {
-                $footerItem->sort = $footerItem->getNextSortValue();
-            }
+        static::creating(function ($model) {
+            $maxSort = self::max('sort');
+            $model->sort = $maxSort ? (int) $maxSort + 1 : 1;
         });
     }
 
     /**
-     * Get the next sort value for this footer item
+     * The "booted" method of the model.
      */
-    protected function getNextSortValue(): int
+    protected static function booted(): void
     {
-        $maxSort = self::where('footer_id', $this->footer_id)->max('sort');
+        static::addGlobalScope('order', function (Builder $builder) {
+            $builder->orderBy('sort', 'asc');
+        });
+    }
 
-        return $maxSort ? (int)$maxSort + 1 : 1;
+    public function footer(): BelongsTo
+    {
+        return $this->belongsTo(Footer::class);
+    }
+
+    // ==================== Query Scopes ====================
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('active', 1);
+    }
+
+    public function scopeOfFooter(Builder $query, int $footerId): Builder
+    {
+        return $query->where('footer_id', $footerId);
+    }
+
+    public function scopeOrdered(Builder $query): Builder
+    {
+        return $query->orderBy('sort', 'asc');
+    }
+
+    public function scopeWithRelatedData(Builder $query): Builder
+    {
+        return $query->with('footer');
     }
 }

@@ -1,7 +1,7 @@
 <?php
 
-use App\Enums\CoursePricingType;
 use App\Enums\ExpiryLimitType;
+use App\Enums\PricingType;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('level')->default('beginner'); // beginner, intermediate, advanced, expert
 
             // Pricing
-            $table->string('pricing_type')->default(CoursePricingType::FREE->value);
+            $table->string('pricing_type')->default(PricingType::FREE->value);
             $table->double('price', 10, 2)->nullable();
             $table->boolean('discount')->default(false);
             $table->double('discount_price', 10, 2)->nullable();

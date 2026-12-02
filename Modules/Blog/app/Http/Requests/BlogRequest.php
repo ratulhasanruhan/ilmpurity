@@ -2,6 +2,7 @@
 
 namespace Modules\Blog\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BlogRequest extends FormRequest
@@ -17,7 +18,7 @@ class BlogRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array|string>
+     * @return array<string, ValidationRule|array|string>
      */
     public function rules(): array
     {
@@ -27,7 +28,9 @@ class BlogRequest extends FormRequest
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'thumbnail' => 'nullable|image|mimes:jpg,png,webp|max:1024',
+            'thumbnail_media_url' => 'nullable|url',
             'banner' => 'nullable|image|mimes:jpg,png,webp|max:1024',
+            'banner_media_url' => 'nullable|url',
             'keywords' => 'required|string|max:255',
             'status' => 'required|string|in:draft,published,archived',
         ];
@@ -35,8 +38,6 @@ class BlogRequest extends FormRequest
 
     /**
      * Get custom messages for validator errors.
-     *
-     * @return array
      */
     public function messages(): array
     {

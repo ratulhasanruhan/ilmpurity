@@ -1,10 +1,10 @@
-import ExamCard2 from '@/components/exam/exam-card-2';
-import { Card } from '@/components/ui/card';
-import { StudentDashboardProps } from '@/types/page';
 import { usePage } from '@inertiajs/react';
+import ExamCard2 from '@/components/cards/exam-card-2';
+import { Card } from '@/components/ui/card';
 
 const MyExams = () => {
-   const { examEnrollments, translate } = usePage<StudentDashboardProps>().props;
+   const { examEnrollments, translate } =
+      usePage<StudentDashboardProps>().props;
    const { frontend } = translate;
 
    return examEnrollments && examEnrollments.length > 0 ? (

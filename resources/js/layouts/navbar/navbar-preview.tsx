@@ -1,13 +1,20 @@
+import { Link } from '@inertiajs/react';
+import { ChevronDown, Menu, X } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import Appearance from '@/components/appearance';
 import Notification from '@/components/notification';
 import ProfileToggle from '@/components/profile-toggle';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+   DropdownMenu,
+   DropdownMenuContent,
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Link } from '@inertiajs/react';
-import { ChevronDown, Menu, X } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import login from '@/routes/login';
+import register from '@/routes/register';
 
 interface NavbarPreviewProps {
    auth: boolean;
@@ -18,12 +25,18 @@ const NavbarPreview = ({ auth, navbar }: NavbarPreviewProps) => {
    const [isMenuOpen, setIsMenuOpen] = useState(false);
 
    const renderNavItems = (item: NavbarItem) => {
-      if (!item.active) return null;
+      if (!item.active) {
+         return null;
+      }
 
       switch (item.type) {
          case 'url':
             return (
-               <Link key={item.id} href={item.value || ''} className="py-1 text-sm font-normal">
+               <Link
+                  key={item.id}
+                  href={item.value || ''}
+                  className="py-1 text-sm font-normal"
+               >
                   {item.title}
                </Link>
             );
@@ -39,8 +52,14 @@ const NavbarPreview = ({ auth, navbar }: NavbarPreviewProps) => {
                      {item.items &&
                         Array.isArray(item.items) &&
                         item.items.map((subItem: any, idx: number) => (
-                           <DropdownMenuItem key={idx} asChild className="cursor-pointer px-5">
-                              <Link href={subItem.url || ''}>{subItem.title}</Link>
+                           <DropdownMenuItem
+                              key={idx}
+                              asChild
+                              className="cursor-pointer px-5"
+                           >
+                              <Link href={subItem.url || ''}>
+                                 {subItem.title}
+                              </Link>
                            </DropdownMenuItem>
                         ))}
                   </DropdownMenuContent>
@@ -75,10 +94,10 @@ const NavbarPreview = ({ auth, navbar }: NavbarPreviewProps) => {
       return null;
    };
 
-   const sortedItems = navbar.navbar_items.sort((a, b) => a.sort - b.sort);
+   const sortedItems = navbar.navbar_items.toSorted((a, b) => a.sort - b.sort);
 
    return (
-      <div className="border-border bg-background rounded-lg border px-4 transition-colors">
+      <div className="rounded-lg border border-border bg-background px-4 transition-colors">
          <div className="flex h-16 items-center justify-between">
             {/* Logo */}
             <div className="flex items-center gap-10">
@@ -96,21 +115,41 @@ const NavbarPreview = ({ auth, navbar }: NavbarPreviewProps) => {
 
             <div className="flex items-center gap-2">
                {auth ? (
-                  sortedItems.map((item) => <Fragment key={item.id}>{renderActionItems(item)}</Fragment>)
+                  sortedItems.map((item) => (
+                     <Fragment key={item.id}>
+                        {renderActionItems(item)}
+                     </Fragment>
+                  ))
                ) : (
                   <>
-                     <Button asChild variant="outline" className="h-auto rounded-sm px-5 py-2.5 shadow-none">
-                        <Link href={route('register')}>Sign Up</Link>
+                     <Button
+                        asChild
+                        variant="outline"
+                        className="h-auto rounded-sm px-5 py-2.5 shadow-none"
+                     >
+                        <Link href={register.index()}>Sign Up</Link>
                      </Button>
-                     <Button asChild className="h-auto rounded-sm px-5 py-2.5 shadow-none">
-                        <Link href={route('login')}>Log In</Link>
+                     <Button
+                        asChild
+                        className="h-auto rounded-sm px-5 py-2.5 shadow-none"
+                     >
+                        <Link href={login.index()}>Log In</Link>
                      </Button>
                   </>
                )}
 
                {/* Mobile menu button */}
-               <Button size="icon" variant="secondary" className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-                  {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+               <Button
+                  size="icon"
+                  variant="secondary"
+                  className="md:hidden"
+                  onClick={() => setIsMenuOpen(!isMenuOpen)}
+               >
+                  {isMenuOpen ? (
+                     <X className="h-6 w-6" />
+                  ) : (
+                     <Menu className="h-6 w-6" />
+                  )}
                </Button>
             </div>
          </div>

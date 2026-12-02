@@ -9,7 +9,7 @@ interface Props {
 
 const ShortAnswerQuestion = ({ question, answer, onAnswerChange }: Props) => {
    const answerText = answer?.answer_text || '';
-   const wordLimit = question.options?.word_limit || 500;
+   const wordLimit = question.options?.sample_answer?.length || 500;
 
    const handleChange = (value: string) => {
       onAnswerChange({
@@ -24,8 +24,9 @@ const ShortAnswerQuestion = ({ question, answer, onAnswerChange }: Props) => {
       <div className="space-y-4">
          <div className="rounded-lg bg-blue-50 p-3">
             <p className="text-sm text-blue-800">
-               <span className="font-semibold">Note:</span> This answer will be manually graded by the instructor. Write a clear and
-               detailed response.
+               <span className="font-semibold">Note:</span> This answer will be
+               manually graded by the instructor. Write a clear and detailed
+               response.
             </p>
          </div>
 
@@ -43,16 +44,27 @@ const ShortAnswerQuestion = ({ question, answer, onAnswerChange }: Props) => {
 
          <div className="flex items-center justify-between text-sm">
             <span className="text-gray-600">
-               Word count: <span className={`font-semibold ${wordCount > wordLimit ? 'text-destructive' : ''}`}>{wordCount}</span>
+               Word count:{' '}
+               <span
+                  className={`font-semibold ${wordCount > wordLimit ? 'text-destructive' : ''}`}
+               >
+                  {wordCount}
+               </span>
                {wordLimit && ` / ${wordLimit}`}
             </span>
-            {wordCount > wordLimit && <span className="text-destructive">Word limit exceeded!</span>}
+            {wordCount > wordLimit && (
+               <span className="text-destructive">Word limit exceeded!</span>
+            )}
          </div>
 
-         {question.options?.expected_answer && (
+         {question.options?.sample_answer && (
             <div className="rounded-lg bg-gray-50 p-3">
-               <p className="mb-1 text-sm font-semibold text-gray-700">Guidance:</p>
-               <p className="text-sm text-gray-600">{question.options.expected_answer}</p>
+               <p className="mb-1 text-sm font-semibold text-gray-700">
+                  Guidance:
+               </p>
+               <p className="text-sm text-gray-600">
+                  {question.options.sample_answer}
+               </p>
             </div>
          )}
       </div>
@@ -60,4 +72,3 @@ const ShortAnswerQuestion = ({ question, answer, onAnswerChange }: Props) => {
 };
 
 export default ShortAnswerQuestion;
-

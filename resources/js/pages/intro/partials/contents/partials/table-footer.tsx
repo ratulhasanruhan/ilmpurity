@@ -1,9 +1,14 @@
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { getQueryParams } from '@/lib/route';
-import { SharedData } from '@/types/global';
 import { router, usePage } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
+import {
+   DropdownMenu,
+   DropdownMenuContent,
+   DropdownMenuItem,
+   DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { namedRouteUrl } from '@/lib/named-route-url';
+import { getQueryParams } from '@/lib/route';
 
 interface Props {
    className: string;
@@ -14,12 +19,21 @@ interface Props {
 }
 
 const TableFooter = (props: Props) => {
-   const { paginationInfo, paginationKey = 'page' } = props;
-   const { current_page, last_page, first_page_url, last_page_url, next_page_url, prev_page_url } = paginationInfo;
+   const { paginationInfo, paginationKey } = props;
+   const {
+      current_page,
+      last_page,
+      first_page_url,
+      last_page_url,
+      next_page_url,
+      prev_page_url,
+   } = paginationInfo;
    const page = usePage<SharedData>();
    const urlParams = getQueryParams(page.url);
+   const pageKey = paginationKey ? `${paginationKey}_page` : 'page';
 
-   const dropdownList = [];
+   const dropdownList: { key: string; value: number }[] = [];
+
    if (last_page > 0) {
       for (let i = 1; i <= last_page; i++) {
          dropdownList.push({
@@ -36,10 +50,10 @@ const TableFooter = (props: Props) => {
 
    const gotoPage = (pageNumber: number) => {
       router.get(
-         route(props.routeName, {
+         namedRouteUrl(props.routeName, {
             ...(props.routeParams || {}),
             ...urlParams,
-            [paginationKey]: pageNumber,
+            [pageKey]: pageNumber,
          }),
          {},
          { preserveState: true },
@@ -50,10 +64,11 @@ const TableFooter = (props: Props) => {
       const pathParams = getQueryParams(path);
 
       router.get(
-         route(props.routeName, {
+         namedRouteUrl(props.routeName, {
             ...(props.routeParams || {}),
             ...urlParams,
-            [paginationKey]: pathParams.page,
+            ...pathParams,
+            [pageKey]: pathParams[pageKey],
          }),
          {},
          { preserveState: true },
@@ -75,14 +90,22 @@ const TableFooter = (props: Props) => {
             <span className="mr-3">| Go to page:</span>
             <DropdownMenu>
                <DropdownMenuTrigger>
-                  <Button type="button" variant="outline" className="h-8 w-[60px] rounded-md border">
+                  <Button
+                     type="button"
+                     variant="outline"
+                     className="h-8 w-[60px] rounded-md border"
+                  >
                      {current_page}
                   </Button>
                </DropdownMenuTrigger>
                <DropdownMenuContent align="end" className="min-w-[60px]">
                   <ScrollArea className="">
                      {dropdownList.map((item) => (
-                        <DropdownMenuItem key={item.key} onClick={() => gotoPage(item.value)} className={menuItem(item.value)}>
+                        <DropdownMenuItem
+                           key={item.key}
+                           onClick={() => gotoPage(item.value)}
+                           className={menuItem(item.value)}
+                        >
                            {item.value}
                         </DropdownMenuItem>
                      ))}
@@ -97,7 +120,7 @@ const TableFooter = (props: Props) => {
                variant="ghost"
                disabled={!prev_page_url}
                onClick={() => gotoRoute(first_page_url as string)}
-               className="bg-muted border-border h-8 border px-2 text-xs sm:px-3"
+               className="h-8 border border-border bg-muted px-2 text-xs sm:px-3"
             >
                {'<<First'}
             </Button>
@@ -107,7 +130,7 @@ const TableFooter = (props: Props) => {
                variant="ghost"
                disabled={!prev_page_url}
                onClick={() => gotoRoute(prev_page_url as string)}
-               className="bg-muted border-border mx-3 h-8 border px-2 text-xs sm:px-3"
+               className="mx-3 h-8 border border-border bg-muted px-2 text-xs sm:px-3"
             >
                Prev
             </Button>
@@ -117,7 +140,7 @@ const TableFooter = (props: Props) => {
                variant="ghost"
                disabled={!next_page_url}
                onClick={() => gotoRoute(next_page_url as string)}
-               className="bg-muted border-border mx-3 h-8 border px-2 text-xs sm:px-3"
+               className="mx-3 h-8 border border-border bg-muted px-2 text-xs sm:px-3"
             >
                Next
             </Button>
@@ -127,7 +150,7 @@ const TableFooter = (props: Props) => {
                variant="ghost"
                disabled={!next_page_url}
                onClick={() => gotoRoute(last_page_url as string)}
-               className="bg-muted border-border h-8 border px-2 text-xs sm:px-3"
+               className="h-8 border border-border bg-muted px-2 text-xs sm:px-3"
             >
                {'Last>>'}
             </Button>

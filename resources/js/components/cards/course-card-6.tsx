@@ -1,10 +1,15 @@
+import { Link, usePage } from '@inertiajs/react';
+import { Clock, Star, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+   Card,
+   CardContent,
+   CardFooter,
+   CardHeader,
+} from '@/components/ui/card';
 import { cn, getCourseDuration, systemCurrency } from '@/lib/utils';
-import { SharedData } from '@/types/global';
-import { Link, router, usePage } from '@inertiajs/react';
-import { Clock, Heart, Star, Users } from 'lucide-react';
+import { details } from '@/routes/course';
+import WishlistHandler from '../wishlist-handler';
 
 interface Props {
    course: Course;
@@ -13,21 +18,15 @@ interface Props {
    wishlists?: CourseWishlist[];
 }
 
-const CourseCard6 = ({ course, type = 'grid', className, wishlists }: Props) => {
+const CourseCard6 = ({
+   course,
+   type = 'grid',
+   className,
+   wishlists,
+}: Props) => {
    const { props } = usePage<SharedData>();
-   const { user } = props.auth;
    const { button, common, frontend } = props.translate;
-
-   const isWishlisted = wishlists?.find((wishlist) => wishlist.course_id === course.id);
-   const currency = systemCurrency(props.system.fields['selling_currency']);
-
-   const handleWishlist = () => {
-      if (isWishlisted) {
-         router.delete(route('course-wishlists.destroy', { id: isWishlisted.id }));
-      } else {
-         router.post(route('course-wishlists.store', { user_id: user?.id, course_id: course.id }));
-      }
-   };
+   const { amount } = systemCurrency(props.system.fields['selling_currency']);
 
    return (
       <Card className={cn('flex w-full items-center', className)}>
@@ -35,14 +34,22 @@ const CourseCard6 = ({ course, type = 'grid', className, wishlists }: Props) => 
             <div className="relative">
                <div className="p-2 pb-0">
                   <Link
-                     href={route('course.details', {
+                     href={details({
                         slug: course.slug,
                         id: course.id,
                      })}
                   >
-                     <div className={cn('relative h-[190px] overflow-hidden rounded-lg', type === 'grid' && 'w-full max-w-[240px]')}>
+                     <div
+                        className={cn(
+                           'relative h-[190px] overflow-hidden rounded-lg',
+                           type === 'grid' && 'w-full max-w-[240px]',
+                        )}
+                     >
                         <img
-                           src={course.thumbnail || '/assets/images/blank-image.jpg'}
+                           src={
+                              course.thumbnail ||
+                              '/assets/images/blank-image.jpg'
+                           }
                            alt={course.title}
                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                            onError={(e) => {
@@ -54,28 +61,23 @@ const CourseCard6 = ({ course, type = 'grid', className, wishlists }: Props) => 
                   </Link>
                </div>
 
-               {wishlists && (
-                  <TooltipProvider delayDuration={0}>
-                     <Tooltip>
-                        <TooltipTrigger className="absolute top-2 right-2 z-10">
-                           <Button size="icon" variant="ghost" className="bg-white/80 hover:bg-white" onClick={handleWishlist}>
-                              <Heart className={cn('h-4 w-4', isWishlisted && 'text-red-500')} />
-                           </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                           <p> {isWishlisted ? button.remove_from_wishlist : button.add_to_wishlist}</p>
-                        </TooltipContent>
-                     </Tooltip>
-                  </TooltipProvider>
-               )}
+               <WishlistHandler
+                  type="course"
+                  content={course}
+                  wishlists={wishlists}
+                  className="absolute top-2 right-2 z-10"
+               />
             </div>
          </CardHeader>
 
          <CardContent className="p-4">
-            <div className="text-secondary-foreground mb-1 flex items-center gap-1.5 text-xs">
+            <div className="mb-1 flex items-center gap-1.5 text-xs text-secondary-foreground">
                <Users className="h-3 w-3" />
                <span>
-                  {course.enrollments_count || 0} {course.enrollments_count || 0 > 0 ? common.students : frontend.student}
+                  {course.enrollments_count || 0}{' '}
+                  {course.enrollments_count || 0 > 0
+                     ? common.students
+                     : frontend.student}
                </span>
 
                <Clock className="ml-2 h-3 w-3" />
@@ -84,14 +86,16 @@ const CourseCard6 = ({ course, type = 'grid', className, wishlists }: Props) => 
 
             <Link
                className="space-y-3"
-               href={route('course.details', {
+               href={details({
                   slug: course.slug,
                   id: course.id,
                })}
             >
-               <p className="hover:text-secondary-foreground font-semibold">{course.title}</p>
+               <p className="font-semibold hover:text-secondary-foreground">
+                  {course.title}
+               </p>
 
-               <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                   <span>{course.average_rating || 0}</span>
                   <span>
@@ -108,27 +112,28 @@ const CourseCard6 = ({ course, type = 'grid', className, wishlists }: Props) => 
                ) : course.discount ? (
                   <>
                      <span className="font-semibold">
-                        {currency?.symbol}
-                        {course.discount_price}
+                        {amount(course.discount_price as number)}
                      </span>
-                     <span className="text-muted-foreground ml-2 text-sm font-medium line-through">
-                        {currency?.symbol}
-                        {course.price}
+                     <span className="ml-2 text-sm font-medium text-muted-foreground line-through">
+                        {amount(course.price)}
                      </span>
                   </>
                ) : (
                   <>
                      <span className="font-semibold">
-                        {currency?.symbol}
-                        {course.price}
+                        {amount(course.price)}
                      </span>
                   </>
                )}
             </p>
 
-            <Button asChild variant="outline" className="border-secondary-light hover:bg-background hover:border-primary px-2.5">
+            <Button
+               asChild
+               variant="outline"
+               className="border-secondary-100 px-2.5 hover:border-primary hover:bg-background"
+            >
                <Link
-                  href={route('course.details', {
+                  href={details({
                      slug: course.slug,
                      id: course.id,
                   })}

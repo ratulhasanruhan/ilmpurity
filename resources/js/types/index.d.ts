@@ -1,3 +1,50 @@
+// global.d.ts
+interface SharedData {
+   // page: Page;
+   auth: Auth;
+   customize: boolean;
+   navbar: Navbar;
+   footer: Footer;
+   frontend: Project | null;
+   appearance: 'light' | 'dark' | 'system';
+   notifications: Notification[];
+   system: Settings<SystemFields>;
+   flash: {
+      error: string;
+      warning: string;
+      success: string;
+      metaPixelEvent: {
+         event: 'CompleteRegistration' | 'Purchase';
+         event_id: string;
+         value?: number;
+         currency?: string;
+         content_name?: string;
+      } | null;
+      googleAnalyticsEvent: {
+         event: 'sign_up' | 'purchase';
+         transaction_id?: string;
+         value?: number;
+         currency?: string;
+         content_name?: string;
+      } | null;
+   };
+   metaPixel: {
+      enabled: boolean;
+      pixelId: string | null;
+   };
+   googleAnalytics: {
+      enabled: boolean;
+      measurementId: string | null;
+   };
+   langs: Language[];
+   locale: string;
+   direction: 'ltr' | 'rtl';
+   cartCount: number;
+   translate: LanguageTranslations;
+   pluginStatuses?: Record<string, boolean>;
+   [key: string]: unknown;
+}
+
 // Ensure this file is treated as a module
 interface Auth {
    user: User;
@@ -35,9 +82,9 @@ interface Instructor extends TableCommon {
    payout_methods: Settings[];
    courses: Course[];
    courses_count: number;
-   total_reviews_count: number;
-   total_average_rating: number;
-   total_enrollments_count: number;
+   reviews_count: number;
+   average_rating: number;
+   enrollments_count: number;
 
    // Exam related fields
    exams: Exam[];
@@ -116,7 +163,19 @@ interface PageSectionFormValues {
 }
 
 interface PropertyField {
-   type: 'text' | 'icon' | 'textarea' | 'file' | 'image' | 'url' | 'array' | 'object' | 'boolean' | 'number' | 'select' | 'contents';
+   type:
+      | 'text'
+      | 'icon'
+      | 'textarea'
+      | 'file'
+      | 'image'
+      | 'url'
+      | 'array'
+      | 'object'
+      | 'boolean'
+      | 'number'
+      | 'select'
+      | 'contents';
    label: string;
    name: string;
    value: any;
@@ -137,4 +196,15 @@ interface PropertyFields {
       [key: string]: any;
    }[];
    [key: string]: any;
+}
+
+interface ChunkUploadedFileData {
+   upload_id: number;
+   file_path: string;
+   /** Null for private uploads (e.g. application update packages), which are addressed by `upload_id`. */
+   file_url: string | null;
+   signed_url: string;
+   mime_type: string;
+   file_name: string;
+   file_size: number;
 }
