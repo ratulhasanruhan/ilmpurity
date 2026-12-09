@@ -29,11 +29,11 @@ jobs:
           npm ci
           npx vite build
 
-      # The tarball must live outside the tree it packs, or tar aborts with
-      # "file changed as we read it".
+      # The tarball is excluded from itself, so tar never reads it mid-write.
       - name: Pack the release
         run: |
           tar \
+            --exclude=./release.tgz \
             --exclude=./node_modules \
             --exclude=./.git \
             --exclude=./.env \
@@ -42,7 +42,7 @@ jobs:
             --exclude=./vendor \
             --exclude=./public/storage \
             --exclude=./tests \
-            -czf "$RUNNER_TEMP/release.tgz" .
+            -czf release.tgz .
 
       - name: Upload the release
         uses: appleboy/scp-action@v0.1.7
@@ -51,7 +51,7 @@ jobs:
           username: ${{ secrets.HOSTINGER_USER }}
           key: ${{ secrets.HOSTINGER_SSH_KEY }}
           port: ${{ secrets.HOSTINGER_PORT }}
-          source: ${{ runner.temp }}/release.tgz
+          source: release.tgz
           target: ${{ secrets.HOSTINGER_APP_PATH }}
           overwrite: true
 
