@@ -36,10 +36,11 @@ const Main = ({ children }: PropsWithChildren) => {
       };
       const fontName = fontNameMap[fontFamily] || 'Inter';
 
-      // Set the CSS variable on document element
+      // Keep the Bengali faces in the stack — Ador Noirrit's @font-face is
+      // unicode-range scoped so it only ever serves Bengali glyphs.
       document.documentElement.style.setProperty(
          '--font-sans',
-         `'${fontName}', sans-serif`,
+         `'Li Ador Noirrit', '${fontName}', 'Noto Sans Bengali', sans-serif`,
          'important',
       );
 

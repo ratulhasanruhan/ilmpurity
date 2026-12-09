@@ -95,9 +95,9 @@
 
 @theme {
    --font-sans:
-      'Inter', sans-serif, ui-sans-serif, system-ui, sans-serif,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-      'Noto Color Emoji';
+      'Li Ador Noirrit', 'Inter', 'Noto Sans Bengali', sans-serif, ui-sans-serif,
+      system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+      'Segoe UI Symbol', 'Noto Color Emoji';
 
    --radius: 0.625rem;
    --radius-lg: var(--radius);
