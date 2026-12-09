@@ -32,7 +32,7 @@ SKIP_WAYFINDER=1 NODE_ENV=production npx vite build   # bash
 4. On server: `php artisan view:clear`. NEVER `view:cache` (a certificate layout fails it). If `routes/*.php` or module route files changed also `route:clear` (routes ARE cached: `bootstrap/cache/routes-v7.php`; `route:cache` works and is safe to re-run).
 5. Never overwrite the server `.env`.
 
-`.github/workflows/deploy.yml` exists and runs on every push to main (build, SSH deploy, `migrate --force`, config:cache). Whether its Hostinger secrets exist and it has ever succeeded is UNVERIFIED — treat production as manual upload, and do not push to main assuming the workflow is harmless (if secrets exist it migrates the live DB).
+`.github/workflows/deploy.yml` exists and runs on every push to main — and ALWAYS FAILS at Build frontend: `npm run build` shells out to `php artisan` and the runner has no PHP (verified twice, never reaches SSH/deploy steps). Pushing is safe but every run shows as failed. To make CI deploy actually work it needs setup-php + SKIP_WAYFINDER build steps.
 
 ## Payments — EPS (Modules/Billing)
 
