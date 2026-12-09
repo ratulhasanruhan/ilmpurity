@@ -29,9 +29,11 @@ jobs:
           npm ci
           npx vite build
 
-      # The tarball is excluded from itself, so tar never reads it mid-write.
+      # touch first: if tar creates the file, the dir changes mid-scan and
+      # tar aborts with "file changed as we read it".
       - name: Pack the release
         run: |
+          touch release.tgz
           tar \
             --exclude=./release.tgz \
             --exclude=./node_modules \
