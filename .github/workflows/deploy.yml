@@ -20,10 +20,11 @@ jobs:
       # `php artisan plugins:check-build` and the runner has no PHP.
       # SKIP_WAYFINDER keeps vite from shelling out to php as well;
       # the generated route helpers are committed to the repo.
+      # NOTE: no NODE_ENV=production here — it makes npm ci skip the
+      # devDependencies that vite.config.ts imports.
       - name: Build frontend
         env:
           SKIP_WAYFINDER: '1'
-          NODE_ENV: production
         run: |
           npm ci
           npx vite build
