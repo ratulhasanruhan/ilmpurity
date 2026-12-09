@@ -3,6 +3,7 @@ name: Deploy Ilmpurity
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -15,10 +16,17 @@ jobs:
           node-version: 22
           cache: npm
 
+      # npm run build would work too, but its prebuild step calls
+      # `php artisan plugins:check-build` and the runner has no PHP.
+      # SKIP_WAYFINDER keeps vite from shelling out to php as well;
+      # the generated route helpers are committed to the repo.
       - name: Build frontend
+        env:
+          SKIP_WAYFINDER: '1'
+          NODE_ENV: production
         run: |
           npm ci
-          npm run build
+          npx vite build
 
       - name: Pack the release
         run: |
@@ -44,6 +52,8 @@ jobs:
           target: ${{ secrets.HOSTINGER_APP_PATH }}
           overwrite: true
 
+      # Maintenance mode during the swap so nobody hits a half-updated app;
+      # the EXIT trap lifts it again whether the steps below fail or pass.
       - name: Install PHP packages and cache
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -54,6 +64,8 @@ jobs:
           script: |
             set -e
             cd "${{ secrets.HOSTINGER_APP_PATH }}"
+            php artisan down --refresh=15 || true
+            trap 'php artisan up' EXIT
             tar -xzf release.tgz
             rm -f release.tgz
             composer install --no-dev --no-interaction --prefer-dist
