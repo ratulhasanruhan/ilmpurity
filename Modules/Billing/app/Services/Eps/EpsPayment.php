@@ -122,7 +122,7 @@ class EpsPayment
             ]);
 
         $body = $response->json() ?? [];
-        $status = strtoupper((string) ($body['transactionStatus'] ?? $body['status'] ?? ''));
+        $status = strtoupper((string) ($body['Status'] ?? $body['status'] ?? $body['transactionStatus'] ?? ''));
 
         return ['success' => $response->successful(), 'status' => $status, 'raw' => $body];
     }

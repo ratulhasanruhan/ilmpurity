@@ -110,20 +110,42 @@ class EpsController extends Controller
         }
 
         $temp = TempStore::where('key', $tranId)->first();
-        $redirectUrl = $temp->properties['redirect_url'] ?? route('student.index', ['tab' => 'courses']);
 
         if (! $temp) {
             Log::warning('EPS SUCCESS temp missing', ['tran_id' => $tranId]);
 
-            return redirect()->to($redirectUrl)->with('error', 'Transaction session not found.');
+            return redirect()->route('student.index', ['tab' => 'courses'])
+                ->with('error', 'Transaction session not found.');
         }
 
-        $eps = new EpsPayment;
-        $status = $eps->checkStatus($tranId)['status'] ?? '';
+        $redirectUrl = $temp->properties['redirect_url'] ?? route('student.index', ['tab' => 'courses']);
+        $finalAmount = (float) ($temp->properties['final_amount'] ?? 0);
 
-        if (! in_array($status, ['SUCCESS', 'COMPLETED'], true)) {
-            Log::warning('EPS verification failed', ['tran_id' => $tranId, 'status' => $status]);
-            $temp->delete();
+        $eps = new EpsPayment;
+        $check = $eps->checkStatus($tranId);
+
+        if (! in_array($check['status'] ?? '', ['SUCCESS', 'COMPLETED'], true)) {
+            // The browser can return before EPS finishes settling; check once more.
+            sleep(2);
+            $check = $eps->checkStatus($tranId);
+        }
+
+        $status = $check['status'] ?? '';
+        $raw = $check['raw'] ?? [];
+        $returnedTranId = (string) ($raw['MerchantTransactionId'] ?? $raw['merchantTransactionId'] ?? '');
+        $paidAmount = (float) ($raw['TotalAmount'] ?? $raw['totalAmount'] ?? 0);
+
+        $verified = in_array($status, ['SUCCESS', 'COMPLETED'], true)
+            && ($returnedTranId === '' || $returnedTranId === $tranId)
+            && ($paidAmount <= 0 || abs($paidAmount - $finalAmount) < 0.01);
+
+        if (! $verified) {
+            Log::error('EPS verification failed', [
+                'tran_id' => $tranId,
+                'status' => $status,
+                'paid_amount' => $paidAmount,
+                'expected_amount' => $finalAmount,
+            ]);
 
             return redirect()->to($redirectUrl)->with('error', 'Payment verification failed. Please contact support.');
         }
@@ -132,7 +154,6 @@ class EpsController extends Controller
         $itemType = $temp->properties['item_type'] ?? 'course';
         $itemId = $temp->properties['item_id'] ?? null;
         $taxAmount = (float) ($temp->properties['tax_amount'] ?? 0);
-        $finalAmount = (float) ($temp->properties['final_amount'] ?? 0);
         $couponCode = $temp->properties['coupon_code'] ?? null;
 
         if ($userId) {
@@ -173,8 +194,9 @@ class EpsController extends Controller
         $tranId = (string) ($request->query('tran_id') ?? $request->query('MerchantTransactionId') ?? '');
         $temp = $tranId ? TempStore::where('key', $tranId)->first() : null;
 
-        $redirectUrl = $temp->properties['redirect_url']
-            ?? url()->previous()
+        $previous = url()->previous();
+        $redirectUrl = $temp?->properties['redirect_url']
+            ?? (str_starts_with($previous, url('/')) ? $previous : null)
             ?? route('student.index', ['tab' => 'courses']);
 
         if ($temp && $temp->user_id) {
