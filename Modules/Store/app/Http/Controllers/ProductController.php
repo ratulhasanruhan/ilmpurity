@@ -114,6 +114,12 @@ class ProductController extends Controller
             $product->append('files');
         }
 
+        // Whether the "Read sample" button shows — guests get the 4-page
+        // sample, owners the full file (see ProductFileController::stream).
+        $hasSample = $product->isDigital() && $product->getMedia(Product::FILES_COLLECTION)
+            ->contains(fn ($media) => str_ends_with(strtolower($media->mime_type ?: $media->file_name), 'pdf')
+                || str_ends_with(strtolower($media->file_name), '.pdf'));
+
         $wishlists = $this->wishlistService->getWishlists(['user_id' => $user ? $user->id : null]);
         $reviews = $this->reviewService->getReviews(array_merge($request->all(), [
             'select' => 'id,user_id,rating,review,created_at',
@@ -127,6 +133,7 @@ class ProductController extends Controller
         return Inertia::render('Store/products/show', [
             'product' => $product,
             'order' => $order,
+            'has_sample' => $hasSample,
             'wishlists' => $wishlists,
             'reviews' => $reviews,
             'totalReviews' => $totalReviews,

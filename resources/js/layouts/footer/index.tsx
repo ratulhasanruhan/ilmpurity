@@ -4,6 +4,38 @@ import AppLogo from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import type { SystemProps } from '@/pages/dashboard/settings/system';
 
+/**
+ * Renders the copyright line, turning the "Appibrium" credit into the
+ * outbound link it has on the live site. The sentence itself comes from
+ * the footer_items DB row, so the link is applied in code.
+ */
+const CopyrightTitle = ({ title }: { title: string }) => {
+   const parts = title.split('Appibrium');
+   if (parts.length === 1) {
+      return <>{title}</>;
+   }
+
+   return (
+      <>
+         {parts.map((part, i) => (
+            <span key={i}>
+               {part}
+               {i < parts.length - 1 && (
+                  <a
+                     href="https://appibrium.com"
+                     target="_blank"
+                     rel="noopener"
+                     className="hover:underline"
+                  >
+                     Appibrium
+                  </a>
+               )}
+            </span>
+         ))}
+      </>
+   );
+};
+
 const Index = () => {
    const { props } = usePage<SystemProps>();
    const { footer, system } = props;
@@ -121,7 +153,7 @@ const Index = () => {
          {copyrightItem && (
             <div className="px-6 py-8 text-center">
                <p className="text-sm text-muted-foreground">
-                  {copyrightItem.title}
+                  <CopyrightTitle title={copyrightItem.title} />
                </p>
             </div>
          )}

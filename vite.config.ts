@@ -30,9 +30,15 @@ export default defineConfig({
                : undefined,
       }),
       tailwindcss(),
-      wayfinder({
-         formVariants: true,
-      }),
+      // Wayfinder shells out to `php artisan` — skip it on machines without
+      // PHP; the committed resources/js/routes files are then used as-is.
+      ...(process.env.SKIP_WAYFINDER
+         ? []
+         : [
+              wayfinder({
+                 formVariants: true,
+              }),
+           ]),
    ],
    resolve: {
       dedupe: ['react', 'react-dom'],

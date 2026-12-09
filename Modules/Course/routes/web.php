@@ -85,6 +85,7 @@ Route::middleware(['auth', 'role:instructor,admin'])->prefix('dashboard')->group
         Route::put('section/{id}', 'section_update')->name('section.update');
         Route::delete('section/{id}', 'section_delete')->name('section.delete');
         Route::post('section/sort', 'section_sort')->name('section.sort');
+        Route::post('section/items-sort', 'section_items_sort')->name('section.items-sort');
 
         Route::post('lesson', 'lesson_store')->name('lesson.store');
         Route::put('lesson/{id}', 'lesson_update')->name('lesson.update');

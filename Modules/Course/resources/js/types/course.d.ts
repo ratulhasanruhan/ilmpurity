@@ -81,6 +81,10 @@ interface CourseSection extends TableCommon {
    sort: number;
    user_id: number;
    course_id: number;
+   /** Null for top-level sections; otherwise the id of the containing section. */
+   parent_id: number | null;
+   /** Ordered "type:id" refs ("lesson:5", "quiz:3", "section:9") for this section's mixed children. */
+   children_order: string[] | null;
    section_lessons: SectionLesson[];
    section_quizzes: SectionQuiz[];
 }

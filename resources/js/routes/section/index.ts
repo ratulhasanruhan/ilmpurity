@@ -279,11 +279,64 @@ sortForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
 
 sort.form = sortForm
 
+/**
+* @see \Modules\Course\Http\Controllers\CurriculumController::section_items_sort
+* @see Modules/Course/app/Http/Controllers/CurriculumController.php
+* @route '/dashboard/section/items-sort'
+*/
+export const itemsSort = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: itemsSort.url(options),
+    method: 'post',
+})
+
+itemsSort.definition = {
+    methods: ["post"],
+    url: '/dashboard/section/items-sort',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \Modules\Course\Http\Controllers\CurriculumController::section_items_sort
+* @route '/dashboard/section/items-sort'
+*/
+itemsSort.url = (options?: RouteQueryOptions) => {
+    return itemsSort.definition.url + queryParams(options)
+}
+
+/**
+* @see \Modules\Course\Http\Controllers\CurriculumController::section_items_sort
+* @route '/dashboard/section/items-sort'
+*/
+itemsSort.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: itemsSort.url(options),
+    method: 'post',
+})
+
+/**
+* @see \Modules\Course\Http\Controllers\CurriculumController::section_items_sort
+* @route '/dashboard/section/items-sort'
+*/
+const itemsSortForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: itemsSort.url(options),
+    method: 'post',
+})
+
+/**
+* @see \Modules\Course\Http\Controllers\CurriculumController::section_items_sort
+* @route '/dashboard/section/items-sort'
+*/
+itemsSortForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+    action: itemsSort.url(options),
+    method: 'post',
+})
+
+itemsSort.form = itemsSortForm
+
 const section = {
     store: Object.assign(store, store),
     update: Object.assign(update, update),
     delete: Object.assign(deleteMethod, deleteMethod),
     sort: Object.assign(sort, sort),
+    itemsSort: Object.assign(itemsSort, itemsSort),
 }
 
 export default section

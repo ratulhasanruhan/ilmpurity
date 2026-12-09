@@ -1,16 +1,23 @@
 import { Renderer } from '@/components/rich-editor';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+   Dialog,
+   DialogContent,
+   DialogHeader,
+   DialogTitle,
+   DialogTrigger,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import LandingLayout from '@/layouts/landing';
 import { systemCurrency } from '@/lib/utils';
 import payments from '@/routes/payments';
 import { store as storeProductOrder } from '@/routes/product-orders';
-import { shop } from '@/routes/products';
+import { shop, read } from '@/routes/products';
 import productFiles from '@/routes/products/files';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Star, Download, ShoppingBag } from 'lucide-react';
+import { BookOpen, Star, Download, ShoppingBag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import ProductWishlistHandler from '../../components/wishlist-handler';
@@ -18,7 +25,7 @@ import Reviews from './partials/reviews';
 
 const Show = () => {
    const { props } = usePage<ProductDetailsProps>();
-   const { product, order, wishlists, auth } = props;
+   const { product, order, wishlists, auth, has_sample } = props;
    const { amount } = systemCurrency(props.system.fields['selling_currency']);
    const [activeImage, setActiveImage] = useState(
       product.thumbnail || product.images?.[0]?.url,
@@ -244,6 +251,32 @@ const Show = () => {
                         <Button asChild size="lg">
                            <Link href="/login">Login to Purchase</Link>
                         </Button>
+                     )}
+
+                     {has_sample && (
+                        <Dialog>
+                           <DialogTrigger asChild>
+                              <Button variant="outline" size="lg">
+                                 <BookOpen className="mr-2 h-4 w-4" />
+                                 Read sample
+                              </Button>
+                           </DialogTrigger>
+                           <DialogContent className="flex h-[85vh] max-w-4xl flex-col overflow-hidden p-0">
+                              <DialogHeader className="border-b px-4 py-3">
+                                 <DialogTitle className="pr-8 text-base">
+                                    {product.title} — Sample
+                                 </DialogTitle>
+                              </DialogHeader>
+                              <iframe
+                                 src={read.url(
+                                    { product: product.id },
+                                    { query: { embed: 1 } },
+                                 )}
+                                 className="h-full w-full flex-1 border-0"
+                                 title={`${product.title} sample`}
+                              />
+                           </DialogContent>
+                        </Dialog>
                      )}
 
                      <ProductWishlistHandler

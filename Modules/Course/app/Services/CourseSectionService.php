@@ -48,6 +48,12 @@ class CourseSectionService extends MediaService
     {
         $section = CourseSection::findOrFail($id);
 
+        // Nested sub-sections go through the service too, so their lessons
+        // get the same WatchHistory/upload cleanup at every depth.
+        foreach ($section->sections()->pluck('id') as $childId) {
+            $this->deleteSection((string) $childId);
+        }
+
         // Delete each lesson through the service so WatchHistory is properly cleaned up.
         // DB cascade would silently delete lessons without touching WatchHistory.
         $lessonIds = SectionLesson::ofSection($id)->pluck('id');
@@ -56,6 +62,36 @@ class CourseSectionService extends MediaService
         }
 
         return $section->delete();
+    }
+
+    /**
+     * Persist the display order of a section's mixed children. The frontend
+     * sends refs like "lesson:5", "quiz:3", "section:9"; anything that does
+     * not actually belong to this section is dropped.
+     */
+    public function sortSectionItems(int $sectionId, array $sortedData): bool
+    {
+        $section = CourseSection::findOrFail($sectionId);
+
+        $order = [];
+        foreach ($sortedData as $item) {
+            [$type, $id] = array_pad(explode(':', (string) ($item['id'] ?? ''), 2), 2, null);
+            if (! in_array($type, ['lesson', 'quiz', 'section'], true) || ! is_numeric($id)) {
+                continue;
+            }
+
+            $belongs = match ($type) {
+                'lesson' => SectionLesson::where('id', $id)->where('course_section_id', $sectionId)->exists(),
+                'quiz' => SectionQuiz::where('id', $id)->where('course_section_id', $sectionId)->exists(),
+                'section' => CourseSection::where('id', $id)->where('parent_id', $sectionId)->exists(),
+            };
+
+            if ($belongs) {
+                $order[] = "{$type}:{$id}";
+            }
+        }
+
+        return $section->update(['children_order' => $order]);
     }
 
     public function sortSections(array $sortedData): bool

@@ -12,6 +12,7 @@ interface ProductsIndexProps extends SharedData {
 interface ProductDetailsProps extends SharedData {
    product: Product;
    order: ProductOrder | null;
+   has_sample: boolean;
    wishlists: ProductWishlist[];
    reviews: Pagination<ProductReview>;
    totalReviews: ProductTotalReview;

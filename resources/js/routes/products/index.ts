@@ -677,9 +677,58 @@ updateForm.post = (args: { id: string | number } | [id: string | number ] | stri
 
 update.form = updateForm
 
+/**
+* @see \Modules\Store\Http\Controllers\ProductFileController::read
+* @route '/products/{product}/read'
+*/
+export const read = (args: { product: string | number } | [product: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: read.url(args, options),
+    method: 'get',
+})
+
+read.definition = {
+    methods: ["get","head"],
+    url: '/products/{product}/read',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \Modules\Store\Http\Controllers\ProductFileController::read
+* @route '/products/{product}/read'
+*/
+read.url = (args: { product: string | number } | [product: string | number ] | string | number, options?: RouteQueryOptions) => {
+    if (Array.isArray(args)) {
+        args = {
+            product: args[0],
+        }
+    }
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { product: args }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        product: args.product,
+    }
+
+    return read.definition.url
+            .replace('{product}', parsedArgs.product.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \Modules\Store\Http\Controllers\ProductFileController::read
+* @route '/products/{product}/read'
+*/
+read.get = (args: { product: string | number } | [product: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: read.url(args, options),
+    method: 'get',
+})
+
 const products = {
     shop: Object.assign(shop, shop),
     details: Object.assign(details, details),
+    read: Object.assign(read, read),
     destroy: Object.assign(destroy, destroy),
     index: Object.assign(index, index),
     create: Object.assign(create, create),

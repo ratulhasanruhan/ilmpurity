@@ -21,9 +21,11 @@ interface Props {
    title: string;
    handler: React.ReactNode;
    section?: CourseSection;
+   /** Set when creating a sub-section inside another section. */
+   parentId?: number;
 }
 
-const SectionForm = ({ title, section, handler }: Props) => {
+const SectionForm = ({ title, section, handler, parentId }: Props) => {
    const [open, setOpen] = useState(false);
    const { props } = usePage<CourseUpdateProps>();
    const { translate } = props;
@@ -50,6 +52,7 @@ const SectionForm = ({ title, section, handler }: Props) => {
                      ...data,
                      sort: sectionSort,
                      course_id: props.course.id,
+                     parent_id: section ? section.parent_id : (parentId ?? null),
                   })}
                   onSuccess={() => setOpen(false)}
                   className="space-y-4 p-0.5"

@@ -23,18 +23,35 @@ class CourseSection extends Model implements HasMedia
         'sort',
         'title',
         'course_id',
+        'parent_id',
+        'children_order',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'children_order' => 'array',
+        ];
+    }
 
     protected static function boot()
     {
         parent::boot();
 
         static::creating(function ($model) {
-            $maxSort = self::max('sort');
+            $maxSort = self::where('course_id', $model->course_id)
+                ->where('parent_id', $model->parent_id)
+                ->max('sort');
             $model->sort = $maxSort ? (int) $maxSort + 1 : 1;
         });
 
         static::deleting(function ($section) {
+            // Depth-first: each child's own deleting hook removes its
+            // lessons and its children. DB cascade covers anything the
+            // events miss.
+            $section->sections->each(function ($child) {
+                $child->delete();
+            });
             $section->section_lessons->each(function ($lesson) {
                 $lesson->delete();
             });
@@ -55,6 +72,19 @@ class CourseSection extends Model implements HasMedia
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function parent()
+    {
+        return $this->belongsTo(CourseSection::class, 'parent_id');
+    }
+
+    /**
+     * Sub-sections nested directly inside this section.
+     */
+    public function sections()
+    {
+        return $this->hasMany(CourseSection::class, 'parent_id');
     }
 
     public function section_lessons()

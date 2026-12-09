@@ -16,8 +16,10 @@ composer install
 php artisan key:generate   # local .env only
 php artisan migrate        # local DB only — never migrate:fresh production
 npm install
-# build frontend with Wayfinder skipped (it shells out to php):
-$env:SKIP_WAYFINDER='1'; $env:NODE_ENV='production'; npx vite build
+# build frontend with Wayfinder skipped (it shells out to php — vite.config.ts
+# drops the plugin when SKIP_WAYFINDER is set; routes helpers are committed):
+SKIP_WAYFINDER=1 NODE_ENV=production npx vite build   # bash
+# $env:SKIP_WAYFINDER='1'; $env:NODE_ENV='production'; npx vite build  # powershell
 ```
 
 `npm run build` only works if PHP is on PATH and `php artisan` runs (it calls `php artisan plugins:check-build` first). Wants Node 20.19+/22; builds on 20.18 with a warning. `public/build` is gitignored — upload it to the server for frontend changes.
@@ -27,7 +29,7 @@ $env:SKIP_WAYFINDER='1'; $env:NODE_ENV='production'; npx vite build
 1. Edit source.
 2. React/CSS change → build locally (command above). Never build on the server.
 3. Upload changed PHP/Blade/lang/module files + `public/build` if frontend changed.
-4. On server: `php artisan view:clear`. NEVER `view:cache` (a certificate layout fails it).
+4. On server: `php artisan view:clear`. NEVER `view:cache` (a certificate layout fails it). If `routes/*.php` or module route files changed also `route:clear` (routes ARE cached: `bootstrap/cache/routes-v7.php`; `route:cache` works and is safe to re-run).
 5. Never overwrite the server `.env`.
 
 `.github/workflows/deploy.yml` exists and runs on every push to main (build, SSH deploy, `migrate --force`, config:cache). Whether its Hostinger secrets exist and it has ever succeeded is UNVERIFIED — treat production as manual upload, and do not push to main assuming the workflow is harmless (if secrets exist it migrates the live DB).
@@ -42,21 +44,46 @@ $env:SKIP_WAYFINDER='1'; $env:NODE_ENV='production'; npx vite build
   - `/payments/eps/success?tran_id={orderId}` → `payments.eps.success`
   - `/payments/eps/fail?tran_id={orderId}` → `payments.eps.fail`
   - `/payments/eps/cancel?tran_id={orderId}` → `payments.eps.cancel`
-- Success verifies status SUCCESS/COMPLETED with EPS, logs the user in, records the purchase, redirects to the item URL saved at checkout (fallback: student courses page).
-- KNOWN BUG: `success()` and `cancelOrFail()` read `$temp->properties` before checking the temp row exists — a missing row throws instead of redirecting.
+- Success verifies status SUCCESS/COMPLETED with EPS (`CheckMerchantTransactionStatus` returns a capital-S `Status` field — must read `Status`, not `status`), re-checks the returned `MerchantTransactionId`/`TotalAmount`, retries once for settlement lag, logs the user in, records the purchase, redirects to the item URL saved at checkout (fallback: student courses page). Temp row is kept when verification fails so the sale can still complete.
+- `LOG_LEVEL=error` on production — `Log::info`/`Log::warning` never reach `laravel.log`. Payment failures must use `Log::error` to be visible.
 
-## Customizations LIVE but NOT in this git tree
+## Customizations (all ported into git source as of the nested-curriculum deploy)
 
-These exist in the server's compiled `public/build` + database only. Rebuilding the frontend from this repo and uploading it WILL REVERT them:
-
-- Footer: `© 2026 Appibrium. All rights reserved.` with `Appibrium` linking to https://appibrium.com (target=_blank rel=noopener). In git, `resources/js/layouts/footer/index.tsx` prints it as plain text.
-- Homepage: Books section directly under Popular Courses (portrait ~2:3 cards). In git, `resources/js/pages/intro/home-1.tsx` has no books case and no `books.tsx` exists.
-- Book page: "Read sample" modal next to Login to Purchase / Buy Now (guests get first 4 pages). Backend IS in git (`ProductFileController::read`, `stream` 4-page sample, `store::read` hides header when embedded); the React modal is NOT in `Modules/Store/resources/js/pages/products/show.tsx`.
-- Removal of yellow "UI Lib" warning text in Billing payment components — stock git code still has it (`eps.tsx` and other gateway components, `landing-footer.tsx`, `InnerSections.php`, Frontend contact/refund JSX).
+- Footer: `© 2026 Appibrium. All rights reserved.` with `Appibrium` linking to https://appibrium.com — `resources/js/layouts/footer/index.tsx`.
+- Homepage Books section under Popular Courses — `resources/js/pages/intro/partials/home-1/books.tsx` wired as the `books` case in `home-1.tsx`; data from the active `books` page_section row (sort 5) via `PageSectionService::getBooks()`.
+- Book page "Read sample" modal — `Modules/Store/resources/js/pages/products/show.tsx` + `has_sample` prop from `ProductController::details` + `read` helper in `resources/js/routes/products/index.ts`.
+- Yellow "UI Lib" vendor warnings removed from the 8 Billing gateway components. `landing-footer.tsx`, `InnerSections.php`, and Frontend contact/refund JSX still contain UI Lib text but are not rendered on live.
 - SEO: meta author "Ratul Hasan Ruhan, Appibrium", description credits Appibrium/Ratul, contact `admin@ipfacademy.com` — in DB settings + language cache. Seeders were NOT updated (SettingsSeeder still says UiLib, FooterSeeder still has uilib email) — do not re-seed.
 - Demo images (mentors, courses, EPS checkout) and sample book PDFs are server media under `public/assets` / storage — not in git.
 
+## Nested curriculum (shipped Dec 2026)
+
+`course_sections` has `parent_id` (nullable FK → itself, cascade delete) + `children_order` (JSON `["lesson:5","quiz:3","section:9"]`). Mixed children render in `children_order` when set, else lessons→quizzes→sub-sections.
+
+- Admin: `Modules/Course/.../dashboard/partials/curriculum.tsx` — recursive `SectionNode`, "Add Sub-section" + "Sort Items" (`POST dashboard/section/items-sort`, `sortSectionItems`) per section. Root sections still sort via `section.sort`.
+- Public: `courses/partials/curriculum.tsx`; player: `course-player/partials/content-list.tsx` auto-expands the ancestor chain of the playing section.
+- `CoursePlayerService::sectionContentItems` flattens the tree DFS for next/previous + completion.
+- `DraggableContainer` compares `data-item_id` as string (was parseInt) so `type:id` refs survive sorting.
+- `UpdateSectionRequest` rejects cycles; section `sort` is per-(course_id,parent_id) via the model `creating` hook; `deleting` recurses into child sections.
+
+## Build quirks (no local PHP)
+
+- `vite.config.ts`: `SKIP_WAYFINDER=1` drops the wayfinder plugin; route helpers in `resources/js/routes/` are committed and edited by hand (`section/itemsSort`, `products/read`, `storage` were added this way).
+- `@/routes/storage` had no generated file → `resources/js/routes/storage/index.ts` created manually.
+- `@/physicalclass` → `Modules/PhysicalClass` addon not installed → stub component committed at `Modules/PhysicalClass/resources/js/components/my-physical-classes.tsx` (tab is plugin-gated, never renders).
+- `npm ci` fails: lock file was out of sync — `npm install` fixed it; commit the lock. If rolldown binding missing: `npm i @rolldown/binding-win32-x64-msvc --no-save`.
+- Pre-existing tsc errors (unrelated): `AiGlobalContent*` types, `@/routes/storage` (now fixed), physicalclass import (now stubbed).
+
 Site facts: navbar Books → `/products/books`; catalog is `/courses/all` or `/courses/{category}` (no public `/courses` index). Physical demo book "The Purification of the Heart" has no sample button (it's a physical product).
+
+## Storage — Cloudflare R2 (lesson videos + uploads)
+
+- Active driver: `r2` (DB row `type=storage`, field `storage_driver`; options local/s3/r2/bunny — set in admin Storage settings or DB).
+- `AppConfig` middleware loads `r2_*` creds from that DB row into `filesystems.disks.r2.*` per web request. `R2_*` vars also exist in server `.env` so console/queue contexts work.
+- Bucket `ipfacademyres`, endpoint `https://52cbb7dd8c6c9a0ca8e4728155a7d3dc.r2.cloudflarestorage.com`, public URL `https://pub-502971a4346e4b8ea17e17030bc5fb4a.r2.dev`.
+- Lesson videos upload via chunked multipart: server presigns `UploadPart` URLs, the browser PUTs chunks **directly to R2** → the bucket needs a CORS policy allowing `PUT`/`GET`/`HEAD` from `https://ipfacademy.com` (set in Cloudflare dashboard → R2 → bucket → Settings → CORS; object-level API tokens can't set it).
+- Playback uses per-request presigned GET URLs (`LessonVideoUrlResolver`, ~20 min TTL) — videos are private; the pub-*.r2.dev URL is only for images/docs.
+- `MediaItem`/`ChunkedUpload` rows store their `disk`, so files stay resolvable after switching drivers.
 
 ## Do NOT
 
@@ -65,7 +92,6 @@ Site facts: navbar Books → `/products/books`; catalog is `/courses/all` or `/c
 - Touch tekfilizbd.com or trtexcellence.com.
 - Force-push main.
 - Commit `node_modules`, `vendor`, `public/build`, `public/storage`, private uploads, logs, cache.
-- Rebuild frontend from git and upload `public/build` over live (reverts the customizations above) — re-apply them to React source first.
 - Turn EPS test mode off or run a real charge unless the owner asks.
 - `php artisan view:cache` on production.
 - Re-seed settings/footer/translations on production.
@@ -78,6 +104,5 @@ Site facts: navbar Books → `/products/books`; catalog is `/courses/all` or `/c
 - hPanel cron for `php artisan schedule:run` unverified.
 - CDN/Hostinger cache unverified — stale `public/build` is the first suspect after a frontend upload.
 - Verify deploy workflow secrets + last run before the next push to main.
-- Port live-only frontend customizations into React source before the next frontend build.
-- `success()`/`cancelOrFail()` null-temp-row bug (see Payments).
+- EPS recovery: one real completed payment predates the Status fix — get its `IPF…` tran_id (EPS dashboard / browser history) and enroll via `coursesBuy`.
 - Site phone numbers still placeholders.

@@ -4,6 +4,7 @@ namespace Modules\Course\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\Course\Models\CourseSection;
 
 class StoreSectionRequest extends FormRequest
 {
@@ -25,6 +26,20 @@ class StoreSectionRequest extends FormRequest
         return [
             'title' => 'required|string|max:255',
             'course_id' => 'required|exists:courses,id',
+            'parent_id' => [
+                'nullable',
+                'integer',
+                'exists:course_sections,id',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (! $value) {
+                        return;
+                    }
+                    $parent = CourseSection::find($value);
+                    if (! $parent || (int) $parent->course_id !== (int) $this->input('course_id')) {
+                        $fail('The parent section must belong to the same course.');
+                    }
+                },
+            ],
         ];
     }
 }

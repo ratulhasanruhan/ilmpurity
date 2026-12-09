@@ -31,6 +31,126 @@ interface ContentListProps {
    };
 }
 
+type ChildItem =
+   | { type: 'lesson'; key: string; item: SectionLesson }
+   | { type: 'quiz'; key: string; item: SectionQuiz }
+   | { type: 'section'; key: string; item: CourseSection };
+
+const orderedChildren = (
+   section: CourseSection,
+   allSections: CourseSection[],
+): ChildItem[] => {
+   const items: ChildItem[] = [
+      ...section.section_lessons.map(
+         (lesson): ChildItem => ({
+            type: 'lesson',
+            key: `lesson:${lesson.id}`,
+            item: lesson,
+         }),
+      ),
+      ...section.section_quizzes.map(
+         (quiz): ChildItem => ({
+            type: 'quiz',
+            key: `quiz:${quiz.id}`,
+            item: quiz,
+         }),
+      ),
+      ...allSections
+         .filter((s) => s.parent_id === section.id)
+         .map(
+            (child): ChildItem => ({
+               type: 'section',
+               key: `section:${child.id}`,
+               item: child,
+            }),
+         ),
+   ];
+
+   const order = section.children_order;
+   if (!order || order.length === 0) {
+      return items;
+   }
+
+   const rank = new Map(order.map((ref, i) => [ref, i]));
+   return items.sort((a, b) => {
+      const ra = rank.get(a.key) ?? Number.MAX_SAFE_INTEGER;
+      const rb = rank.get(b.key) ?? Number.MAX_SAFE_INTEGER;
+      return ra - rb;
+   });
+};
+
+const renderSection = (
+   section: CourseSection,
+   index: number,
+   allSections: CourseSection[],
+   completedContents: CompletedContent[],
+   activePath: Set<number>,
+) => {
+   const children = orderedChildren(section, allSections);
+
+   return (
+      <AccordionItem
+         key={section.id}
+         value={section.id.toString()}
+         className="overflow-hidden rounded-lg border"
+      >
+         <AccordionTrigger className="px-4 py-3 text-base hover:no-underline [&[data-state=open]]:!bg-muted">
+            {index + 1}. {section.title}
+         </AccordionTrigger>
+         <AccordionContent className="space-y-2 p-2">
+            {children.length > 0 ? (
+               children.map((child) => {
+                  if (child.type === 'section') {
+                     return (
+                        <div
+                           key={child.key}
+                           className="border-l-2 border-border pl-3"
+                        >
+                           <Accordion
+                              type="single"
+                              collapsible
+                              defaultValue={
+                                 activePath.has(child.item.id)
+                                    ? child.item.id.toString()
+                                    : undefined
+                              }
+                           >
+                              {renderSection(
+                                 child.item,
+                                 children.indexOf(child),
+                                 allSections,
+                                 completedContents,
+                                 activePath,
+                              )}
+                           </Accordion>
+                        </div>
+                     );
+                  }
+
+                  return child.type === 'lesson' ? (
+                     <Lesson
+                        key={child.key}
+                        lesson={child.item}
+                        completed={completedContents}
+                     />
+                  ) : (
+                     <Quiz
+                        key={child.key}
+                        quiz={child.item}
+                        completed={completedContents}
+                     />
+                  );
+               })
+            ) : (
+               <div className="px-4 py-3 text-center">
+                  <p>There is no lesson added</p>
+               </div>
+            )}
+         </AccordionContent>
+      </AccordionItem>
+   );
+};
+
 const ContentList = ({
    completedContents,
    courseCompletion,
@@ -43,20 +163,36 @@ const ContentList = ({
    // Get live classes from course data
    const liveClasses = course.live_classes || [];
 
-   // Get the last section
-   const lastSection = props.course.sections[props.course.sections.length - 1];
+   const allSections = props.course.sections;
+   const rootSections = allSections.filter((s) => !s.parent_id);
+
+   // Chain of ancestor section ids for the currently playing section, so
+   // every accordion level containing it can auto-expand.
+   const activePath = new Set<number>();
+   let cursor: CourseSection | undefined = section;
+   let guard = 0;
+   while (cursor && guard++ < 50) {
+      activePath.add(cursor.id);
+      cursor = allSections.find((s) => s.id === cursor!.parent_id);
+   }
+
+   const activeRoot = rootSections.find((s) => activePath.has(s.id));
 
    // Get the last content based on current_watching_type
    let lastContent;
 
    if (watchHistory.current_watching_type === 'lesson') {
-      lastContent = lastSection.section_lessons.find(
-         (lesson) => lesson.id === watchHistory.current_watching_id,
-      );
+      lastContent = allSections
+         .flatMap((s) => s.section_lessons)
+         .find(
+            (lesson) => lesson.id === watchHistory.current_watching_id,
+         );
    } else {
-      lastContent = lastSection.section_quizzes.find(
-         (quiz) => quiz.id === watchHistory.current_watching_id,
-      );
+      lastContent = allSections
+         .flatMap((s) => s.section_quizzes)
+         .find(
+            (quiz) => quiz.id === watchHistory.current_watching_id,
+         );
    }
 
    const finishCourseHandler = () => {
@@ -109,46 +245,19 @@ const ContentList = ({
                         collapsible
                         // type="multiple"
                         className="space-y-4 px-4 py-6"
-                        defaultValue={section.id.toString()}
+                        defaultValue={(
+                           activeRoot ?? section
+                        ).id.toString()}
                      >
-                        {props.course.sections.map((section, ind) => (
-                           <AccordionItem
-                              key={section.id}
-                              value={section.id.toString()}
-                              className="overflow-hidden rounded-lg border"
-                           >
-                              <AccordionTrigger className="px-4 py-3 text-base hover:no-underline [&[data-state=open]]:!bg-muted">
-                                 {ind + 1}. {section.title}
-                              </AccordionTrigger>
-                              <AccordionContent className="space-y-2 p-2">
-                                 {section.section_lessons.length > 0 ? (
-                                    <>
-                                       {section.section_lessons.map(
-                                          (lesson) => (
-                                             <Lesson
-                                                key={lesson.id}
-                                                lesson={lesson}
-                                                completed={completedContents}
-                                             />
-                                          ),
-                                       )}
-
-                                       {section.section_quizzes.map((quiz) => (
-                                          <Quiz
-                                             key={quiz.id}
-                                             quiz={quiz}
-                                             completed={completedContents}
-                                          />
-                                       ))}
-                                    </>
-                                 ) : (
-                                    <div className="px-4 py-3 text-center">
-                                       <p>There is no lesson added</p>
-                                    </div>
-                                 )}
-                              </AccordionContent>
-                           </AccordionItem>
-                        ))}
+                        {rootSections.map((section, ind) =>
+                           renderSection(
+                              section,
+                              ind,
+                              allSections,
+                              completedContents,
+                              activePath,
+                           ),
+                        )}
 
                         {watchHistory.completion_date ? (
                            <div>

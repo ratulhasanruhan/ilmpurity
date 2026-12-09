@@ -86,39 +86,14 @@ class CoursePlayerService
         $currentSection = null;
         $foundCurrent = false;
 
-        // Create a flat list of all content items with their section info and proper ordering
+        // Flatten the section tree depth-first so next/previous follow the
+        // same order as the displayed curriculum.
+        $grouped = $course->sections->groupBy('parent_id');
         $allItems = [];
-        $globalOrder = 0;
 
-        foreach ($course->sections as $sectionIndex => $section) {
-            /** @var CourseSection $section */
-            // Add lessons first (maintaining their lesson_number order within section)
-            $sectionLessons = $section->section_lessons->sortBy('lesson_number');
-            foreach ($sectionLessons as $lesson) {
-                $allItems[] = [
-                    'id' => $lesson->id,
-                    'type' => 'lesson',
-                    'section' => $section,
-                    'section_index' => $sectionIndex,
-                    'lesson_number' => $lesson->lesson_number,
-                    'global_order' => $globalOrder++,
-                ];
-            }
-
-            // Add quizzes after all lessons in the section
-            foreach ($section->section_quizzes as $quiz) {
-                $allItems[] = [
-                    'id' => $quiz->id,
-                    'type' => 'quiz',
-                    'section' => $section,
-                    'section_index' => $sectionIndex,
-                    'lesson_number' => 999999, // High number to put after lessons
-                    'global_order' => $globalOrder++,
-                ];
-            }
+        foreach ($grouped->get('', collect()) as $section) {
+            array_push($allItems, ...$this->sectionContentItems($section, $grouped));
         }
-
-        // Items are already in the correct order due to global_order, no sorting needed
 
         // Find current item and determine next/previous
         for ($i = 0; $i < count($allItems); $i++) {
@@ -276,6 +251,49 @@ class CoursePlayerService
             'completed_items' => $completedCount,
             'completion' => $completion,
         ];
+    }
+
+    /**
+     * Depth-first flatten of a section's mixed children (lessons, quizzes,
+     * sub-sections). Follows the stored children_order refs when present;
+     * otherwise falls back to lessons, then quizzes, then sub-sections —
+     * the same concatenation order the frontend uses.
+     *
+     * @param  \Illuminate\Support\Collection  $grouped  sections grouped by parent_id
+     * @return array<int, array{id: int, type: string, section: CourseSection}>
+     */
+    private function sectionContentItems(CourseSection $section, $grouped): array
+    {
+        $children = collect();
+
+        foreach ($section->section_lessons->sortBy('lesson_number') as $lesson) {
+            $children->push(['key' => 'lesson:'.$lesson->id, 'id' => $lesson->id, 'type' => 'lesson', 'section' => $section]);
+        }
+
+        foreach ($section->section_quizzes as $quiz) {
+            $children->push(['key' => 'quiz:'.$quiz->id, 'id' => $quiz->id, 'type' => 'quiz', 'section' => $section]);
+        }
+
+        foreach ($grouped->get((string) $section->id, collect()) as $childSection) {
+            $children->push(['key' => 'section:'.$childSection->id, 'id' => $childSection->id, 'type' => 'section', 'section' => $section, 'model' => $childSection]);
+        }
+
+        $order = $section->children_order ?: [];
+        if ($order) {
+            $rank = array_flip($order);
+            $children = $children->sortBy(fn ($child) => $rank[$child['key']] ?? PHP_INT_MAX)->values();
+        }
+
+        $items = [];
+        foreach ($children as $child) {
+            if ($child['type'] === 'section') {
+                array_push($items, ...$this->sectionContentItems($child['model'], $grouped));
+            } else {
+                $items[] = $child;
+            }
+        }
+
+        return $items;
     }
 
     /**

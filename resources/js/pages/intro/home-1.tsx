@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import Blogs from './partials/home-1/blogs';
+import Books from './partials/home-1/books';
 import CallToAction from './partials/home-1/call-to-action';
 import FAQs from './partials/home-1/faqs';
 import Hero from './partials/home-1/hero';
@@ -30,6 +31,9 @@ const Home1 = ({ system, page }: IntroPageProps) => {
                break;
             case 'top_courses':
                components.push(TopCourses);
+               break;
+            case 'books':
+               components.push(Books);
                break;
             case 'overview':
                components.push(Overview);

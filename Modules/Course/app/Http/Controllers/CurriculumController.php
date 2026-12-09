@@ -71,6 +71,25 @@ class CurriculumController extends Controller
     }
 
     /**
+     * Updates the display order of a section's mixed children
+     * (lessons, quizzes, and nested sub-sections).
+     *
+     * @param  Request  $request  Contains section_id and sortedData refs ("lesson:5" etc.)
+     */
+    public function section_items_sort(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'section_id' => 'required|integer|exists:course_sections,id',
+            'sortedData' => 'required|array',
+            'sortedData.*.id' => 'required|string',
+        ]);
+
+        $this->sectionService->sortSectionItems((int) $validated['section_id'], $validated['sortedData']);
+
+        return back()->with('success', 'Items sorted successfully');
+    }
+
+    /**
      * Creates a new lesson within a section
      *
      * @param  StoreLessonRequest  $request  Validated request containing lesson data

@@ -36,6 +36,7 @@ interface IntroPageProps extends SharedData {
    latestCourses: Course[];
    heroCourses: Course[];
    blogs: Blog[];
+   books: Product[];
 }
 
 // pages/student/index

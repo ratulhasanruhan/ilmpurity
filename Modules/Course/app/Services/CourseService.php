@@ -209,7 +209,7 @@ class CourseService extends MediaService
 
                 // Curriculum tab
                 'sections' => function ($query) {
-                    $query->select(['id', 'course_id', 'title', 'sort'])->with([
+                    $query->select(['id', 'course_id', 'title', 'sort', 'parent_id', 'children_order'])->with([
                         'section_lessons',
                         'section_lessons.resources',
                         'section_quizzes' => function ($query) {
@@ -233,7 +233,7 @@ class CourseService extends MediaService
                 'instructor.user:id',
                 'live_classes:id,course_id,class_topic,class_date_and_time,class_date_and_time,class_note,additional_info',
                 'sections' => function ($query) use ($user) {
-                    $query->select(['id', 'course_id', 'title'])->with([
+                    $query->select(['id', 'course_id', 'title', 'sort', 'parent_id', 'children_order'])->with([
                         'section_lessons:id,course_section_id,title,lesson_type,duration',
                         'section_lessons.resources:id,title,resource',
                         'section_quizzes' => function ($quizzes) use ($user) {
@@ -276,7 +276,7 @@ class CourseService extends MediaService
                     $query->select(['id', 'course_id', 'requirement']);
                 },
                 'sections' => function ($query) {
-                    $query->select(['id', 'course_id', 'title'])
+                    $query->select(['id', 'course_id', 'title', 'sort', 'parent_id', 'children_order'])
                         ->with([
                             'section_lessons' => function ($query) {
                                 $query->select(['id', 'course_section_id', 'course_id', 'title', 'lesson_type']);

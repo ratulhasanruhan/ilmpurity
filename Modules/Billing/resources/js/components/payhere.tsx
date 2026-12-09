@@ -48,9 +48,6 @@ const Payhere = ({ payment, type }: PayhereProps) => {
          {({ processing, errors }) => {
             return (
                <>
-                  <div className="mb-4 rounded-md border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800 dark:border-yellow-900 dark:bg-yellow-900/30 dark:text-yellow-200">
-                     We couldn't test PayHere from our end as our country does not support PayHere. If you find any bug/issue please report (send email at support@ui-lib.com) back to us immediately, we'll fix that.
-                  </div>
 
                   <div className="flex items-center justify-between pb-2">
                      <h2 className="text-xl font-semibold">Payhere Settings</h2>
