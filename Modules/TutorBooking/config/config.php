@@ -4,6 +4,7 @@ use Modules\TutorBooking\Tick\DeclineUnansweredRequestsTask;
 use Modules\TutorBooking\Tick\ExpireHoldsTask;
 use Modules\TutorBooking\Tick\ExpireRescheduleRequestsTask;
 use Modules\TutorBooking\Tick\FinishSessionsTask;
+use Modules\TutorBooking\Tick\ProcessGroupSessionsTask;
 use Modules\TutorBooking\Tick\ReleaseEscrowTask;
 use Modules\TutorBooking\Tick\SendRemindersTask;
 
@@ -92,6 +93,7 @@ return [
         FinishSessionsTask::class,
         SendRemindersTask::class,
         ReleaseEscrowTask::class,
+        ProcessGroupSessionsTask::class,
     ],
 
     // Minutes between offered start times (09:00, 09:30...).

@@ -11,7 +11,9 @@ use Modules\TutorBooking\Http\Controllers\Admin\SubjectController as AdminSubjec
 use Modules\TutorBooking\Http\Controllers\Admin\SubjectRequestController as AdminSubjectRequestController;
 use Modules\TutorBooking\Http\Controllers\Admin\TutorController as AdminTutorController;
 use Modules\TutorBooking\Http\Controllers\Front\BookingController;
+use Modules\TutorBooking\Http\Controllers\Admin\GroupSessionController as AdminGroupSessionController;
 use Modules\TutorBooking\Http\Controllers\Front\FavouriteController;
+use Modules\TutorBooking\Http\Controllers\Front\GroupSessionController;
 use Modules\TutorBooking\Http\Controllers\Front\RecordingController;
 use Modules\TutorBooking\Http\Controllers\Front\ReviewController;
 use Modules\TutorBooking\Http\Controllers\Front\SlotController;
@@ -21,6 +23,7 @@ use Modules\TutorBooking\Http\Controllers\Front\TutorDirectoryController;
 use Modules\TutorBooking\Http\Controllers\Front\TutorProfileController;
 use Modules\TutorBooking\Http\Controllers\Tutor\BookingController as TutorBookingController;
 use Modules\TutorBooking\Http\Controllers\Tutor\EarningsController;
+use Modules\TutorBooking\Http\Controllers\Tutor\GroupSessionController as TutorGroupSessionController;
 use Modules\TutorBooking\Http\Controllers\Tutor\ProfileController;
 
 /*
@@ -35,6 +38,9 @@ Route::prefix('tutoring')->name('tutoring.')->group(function () {
     Route::get('tutors', [TutorDirectoryController::class, 'index'])->name('tutors.index');
     Route::get('tutors/{slug}', [TutorProfileController::class, 'show'])->name('tutors.show');
     Route::get('tutors/{slug}/slots', [SlotController::class, 'index'])->middleware('throttle:60,1')->name('tutors.slots');
+
+    Route::get('group-sessions', [GroupSessionController::class, 'index'])->name('group-sessions.index');
+    Route::get('group-sessions/{session}', [GroupSessionController::class, 'show'])->name('group-sessions.show');
 
     Route::get('subjects', [SubjectController::class, 'index'])->name('subjects.index');
     Route::get('subjects/{slug}', [SubjectController::class, 'show'])->name('subjects.show');
@@ -62,6 +68,8 @@ Route::prefix('tutoring')->name('tutoring.')->group(function () {
 | action checks that the user belongs to the booking.
 */
 Route::middleware(['auth', 'verified'])->prefix('tutoring')->name('tutoring.')->group(function () {
+    Route::post('group-sessions/{session}/book', [GroupSessionController::class, 'book'])->middleware('throttle:20,1')->name('group-sessions.book');
+
     Route::get('tutors/{slug}/book', [BookingController::class, 'create'])->name('bookings.create');
     Route::post('tutors/{slug}/book', [BookingController::class, 'store'])->middleware('throttle:20,1')->name('bookings.store');
 
@@ -94,6 +102,17 @@ Route::middleware(['auth', 'role:admin,instructor'])
 Route::middleware(['auth', 'role:admin,instructor'])
     ->get('dashboard/tutoring/tutor/earnings', [EarningsController::class, 'index'])
     ->name('tutoring.tutor.earnings.index');
+
+Route::middleware(['auth', 'role:admin,instructor'])
+    ->prefix('dashboard/tutoring/tutor/group-sessions')
+    ->name('tutoring.tutor.group-sessions.')
+    ->controller(TutorGroupSessionController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{session}', 'update')->name('update');
+        Route::post('{session}/cancel', 'cancel')->name('cancel');
+    });
 
 /*
 |--------------------------------------------------------------------------
@@ -130,6 +149,13 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
         Route::post('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::post('bookings/{booking}/refunded', [AdminGroupSessionController::class, 'markRefunded'])->name('bookings.refunded');
+
+        Route::controller(AdminGroupSessionController::class)->prefix('group-sessions')->name('group-sessions.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('{session}/cancel', 'cancel')->name('cancel');
+        });
 
         Route::get('reports/bookings.csv', [ReportController::class, 'bookings'])->name('reports.bookings');
         Route::get('reports/ledger.csv', [ReportController::class, 'ledger'])->name('reports.ledger');

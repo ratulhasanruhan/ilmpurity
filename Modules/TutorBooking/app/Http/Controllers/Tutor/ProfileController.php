@@ -111,6 +111,7 @@ class ProfileController extends Controller
             'best_for' => $profile->best_for ?? [],
             'experience_years' => $profile->experience_years,
             'intro_video_url' => $profile->intro_video_url ?? '',
+            'social_links' => $profile->social_links ?? [],
             'hourly_rate' => $profile->hourly_rate_minor > 0 ? $profile->hourly_rate_minor / 100 : '',
             'trial_rate' => $profile->trial_rate_minor !== null ? $profile->trial_rate_minor / 100 : '',
             'subjects' => $profile->subjects->map(fn ($subject) => [

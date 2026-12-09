@@ -81,9 +81,19 @@ class PlayerController extends Controller
 
             $watchHistory = $this->coursePlay->watchHistory($course, $watching_id, $watching_type, $user->id);
 
+            // If the course's instructor also tutors, lessons get a Book Now link.
+            $tutorSlug = null;
+            if (plugin_active('TutorBooking') && class_exists(\Modules\TutorBooking\Models\TutorProfile::class)) {
+                $tutorSlug = \Modules\TutorBooking\Models\TutorProfile::query()
+                    ->approved()
+                    ->where('instructor_id', $course->instructor_id)
+                    ->value('slug');
+            }
+
             return Inertia::render('Course/course-player/index', [
                 'type' => $type,
                 'course' => $course,
+                'tutorSlug' => $tutorSlug,
                 'section' => $section,
                 'reviews' => $reviews,
                 'watching' => $watching,

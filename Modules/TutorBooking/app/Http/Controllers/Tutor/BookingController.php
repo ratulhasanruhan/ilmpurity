@@ -35,7 +35,7 @@ class BookingController extends Controller
 
         $bookings = $profile
             ? Booking::query()
-                ->with(['profile.user', 'student', 'subject'])
+                ->with(['profile.user', 'student', 'subject', 'groupSession'])
                 ->where('profile_id', $profile->id)
                 ->whereIn('status', [BookingStatus::PendingApproval->value, BookingStatus::Confirmed->value, BookingStatus::Completed->value, BookingStatus::Cancelled->value])
                 ->orderByDesc('starts_at')

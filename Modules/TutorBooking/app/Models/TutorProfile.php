@@ -40,7 +40,7 @@ class TutorProfile extends Model
     protected $fillable = [
         'user_id', 'instructor_id', 'slug', 'headline', 'bio', 'teaching_style', 'best_for',
         'experience_years', 'hourly_rate_minor', 'trial_rate_minor', 'timezone', 'country', 'city',
-        'languages', 'intro_video_url', 'status', 'onboarding_step', 'submitted_at', 'approved_at',
+        'languages', 'intro_video_url', 'social_links', 'status', 'onboarding_step', 'submitted_at', 'approved_at',
         'rejection_reason', 'verified_at', 'featured_until', 'booking_mode', 'commission_override',
         'rating_avg', 'rating_count', 'sessions_completed', 'badge',
     ];
@@ -50,6 +50,7 @@ class TutorProfile extends Model
         'teaching_style' => TeachingStyle::class,
         'best_for' => 'array',
         'languages' => 'array',
+        'social_links' => 'array',
         'submitted_at' => 'datetime',
         'approved_at' => 'datetime',
         'verified_at' => 'datetime',
@@ -114,6 +115,11 @@ class TutorProfile extends Model
     public function favourites(): HasMany
     {
         return $this->hasMany(Favourite::class, 'profile_id');
+    }
+
+    public function groupSessions(): HasMany
+    {
+        return $this->hasMany(GroupSession::class, 'profile_id')->orderBy('starts_at');
     }
 
     /**

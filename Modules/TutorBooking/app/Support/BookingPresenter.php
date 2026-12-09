@@ -21,12 +21,18 @@ class BookingPresenter
 
         return [
             'uuid' => $booking->uuid,
+            'type' => $booking->type,
             'status' => $booking->status->value,
             'status_label' => $booking->status->label(),
             'role' => $isTutor ? 'tutor' : ($booking->isStudent($viewer) ? 'student' : 'admin'),
             'with' => ['name' => $other->name, 'photo' => $other->photo],
             'tutor_slug' => $booking->profile->slug,
             'subject' => $booking->subject?->name,
+            'group_session' => $booking->groupSession ? [
+                'uuid' => $booking->groupSession->uuid,
+                'title' => $booking->groupSession->title,
+                'status' => $booking->groupSession->status->value,
+            ] : null,
             'starts_at' => $booking->starts_at->utc()->toIso8601ZuluString(),
             'ends_at' => $booking->ends_at->utc()->toIso8601ZuluString(),
             'duration_min' => $booking->duration_min,

@@ -35,7 +35,15 @@ const BookingRow = ({
                <AvatarFallback>{initials(booking.with.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-               <p className="truncate font-medium">{booking.with.name}</p>
+               <p className="truncate font-medium">
+                  {booking.with.name}
+                  {booking.group_session && (
+                     <span className="text-muted-foreground">
+                        {' '}
+                        · {booking.group_session.title}
+                     </span>
+                  )}
+               </p>
                <p className="text-sm text-muted-foreground">
                   {formatRange(booking.starts_at, booking.ends_at, timezone)}
                </p>

@@ -10,6 +10,7 @@ use Modules\TutorBooking\Models\Favourite;
 use Modules\TutorBooking\Models\Review;
 use Modules\TutorBooking\Models\TutorProfile;
 use Modules\TutorBooking\Services\TutoringSettings;
+use Modules\TutorBooking\Support\GroupSessionPresenter;
 use Modules\TutorBooking\Support\TutorPresenter;
 
 class TutorProfileController extends Controller
@@ -38,6 +39,13 @@ class TutorProfileController extends Controller
 
         return Inertia::render('TutorBooking/front/tutors/show', [
             'tutor' => $detail,
+            'groupSessions' => $profile->groupSessions()
+                ->with('subject')
+                ->bookable()
+                ->get()
+                ->filter(fn ($session) => $session->seatsLeft() > 0)
+                ->map(fn ($session) => GroupSessionPresenter::card($session))
+                ->values(),
             'booking' => [
                 'durations' => $this->settings->durations(),
                 'defaultDuration' => $this->settings->defaultDuration(),

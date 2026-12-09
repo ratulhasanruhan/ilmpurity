@@ -73,6 +73,17 @@ const Index = (props: CoursePlayerProps) => {
                            key={watching.id}
                            lesson={watching as SectionLesson}
                         />
+                        {props.tutorSlug &&
+                           (watching as SectionLesson).lesson_type === 'video' && (
+                              <div className="flex justify-center py-4">
+                                 <a
+                                    href={`/tutoring/tutors/${props.tutorSlug}`}
+                                    className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                                 >
+                                    Book Now — 1-to-1 session with this instructor
+                                 </a>
+                              </div>
+                           )}
                         <ContentSummery />
                      </>
                   ) : (

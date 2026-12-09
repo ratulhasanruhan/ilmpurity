@@ -2,6 +2,7 @@
 interface CoursePlayerProps extends SharedData {
    type: string;
    course: Course;
+   tutorSlug: string | null;
    section: CourseSection;
    reviews: Pagination<CourseReview>;
    watching: SectionLesson | SectionQuiz;

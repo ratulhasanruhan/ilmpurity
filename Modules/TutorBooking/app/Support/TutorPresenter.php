@@ -56,6 +56,7 @@ class TutorPresenter
             'teaching_style' => $profile->teaching_style?->label(),
             'best_for' => $profile->best_for ?? [],
             'intro_video_url' => $profile->intro_video_url,
+            'social_links' => $profile->social_links ?? [],
             'member_since' => $profile->approved_at?->year,
             'subject_details' => $profile->subjects->map(fn ($subject) => [
                 'id' => $subject->id,

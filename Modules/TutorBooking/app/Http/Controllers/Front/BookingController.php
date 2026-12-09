@@ -129,7 +129,7 @@ class BookingController extends Controller
                 ->with('error', 'Your reservation expired. Please choose a time again.');
         }
 
-        $booking->load(['profile.user', 'student', 'subject']);
+        $booking->load(['profile.user', 'student', 'subject', 'groupSession']);
 
         return Inertia::render('TutorBooking/front/checkout', [
             'booking' => BookingPresenter::summary($booking, $request->user()),
@@ -174,14 +174,14 @@ class BookingController extends Controller
     public function index(Request $request): Response
     {
         $bookings = Booking::query()
-            ->with(['profile.user', 'student', 'subject'])
+            ->with(['profile.user', 'student', 'subject', 'groupSession'])
             ->where('student_id', $request->user()->id)
             ->where('status', '!=', BookingStatus::Held->value)
             ->orderByDesc('starts_at')
             ->get();
 
         $held = Booking::query()
-            ->with(['profile.user', 'student', 'subject'])
+            ->with(['profile.user', 'student', 'subject', 'groupSession'])
             ->where('student_id', $request->user()->id)
             ->where('status', BookingStatus::Held->value)
             ->where('hold_expires_at', '>', now())
@@ -207,7 +207,7 @@ class BookingController extends Controller
 
         abort_unless($user->can('view', $booking), 404);
 
-        $booking->load(['profile.user', 'student', 'subject', 'events.actor']);
+        $booking->load(['profile.user', 'student', 'subject', 'groupSession', 'events.actor']);
         $reschedule = $booking->rescheduleRequests()->first();
         $role = BookingPresenter::summary($booking, $user)['role'];
 

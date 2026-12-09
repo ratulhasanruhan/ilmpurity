@@ -5,12 +5,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import LandingLayout from '@/layouts/landing';
 import { cn } from '@/lib/utils';
 import { toggle } from '@/routes/tutoring/favourites';
+import { show as groupSessionsShow } from '@/routes/tutoring/group-sessions';
 import { edit } from '@/routes/tutoring/profile';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BadgeCheck, Heart, MapPin } from 'lucide-react';
+import { BadgeCheck, Heart, Link as LinkIcon, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import SlotPicker from '../../../components/slot-picker';
-import { formatMoney, initials, plural } from '../../../lib/format';
+import { formatDateTime, formatMoney, initials, plural } from '../../../lib/format';
+
+const SOCIAL_LABELS: Record<string, string> = {
+   facebook: 'Facebook',
+   linkedin: 'LinkedIn',
+   youtube: 'YouTube',
+   x: 'X',
+   twitter: 'X',
+   website: 'Website',
+};
 
 const Section = ({
    title,
@@ -28,7 +38,7 @@ const Section = ({
 );
 
 const Show = () => {
-   const { tutor, booking, currency, isOwner, isPublished, auth, reviews } =
+   const { tutor, groupSessions, booking, currency, isOwner, isPublished, auth, reviews } =
       usePage<TutorShowProps>().props;
 
    return (
@@ -108,6 +118,29 @@ const Show = () => {
                               </span>
                            )}
                         </div>
+                        {Object.keys(tutor.social_links).length > 0 && (
+                           <div className="flex flex-wrap gap-3">
+                              {(
+                                 Object.entries(tutor.social_links) as [
+                                    string,
+                                    string,
+                                 ][]
+                              ).map(
+                                 ([name, url]) => (
+                                    <a
+                                       key={name}
+                                       href={url}
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       className="flex items-center gap-1 text-sm text-primary hover:underline"
+                                    >
+                                       <LinkIcon className="h-3.5 w-3.5" />
+                                       {SOCIAL_LABELS[name] ?? name}
+                                    </a>
+                                 ),
+                              )}
+                           </div>
+                        )}
                         <div className="flex flex-wrap gap-2">
                            <Badge>{tutor.badge}</Badge>
                            {tutor.featured && (
@@ -145,6 +178,40 @@ const Show = () => {
                         </button>
                      )}
                   </div>
+
+                  {groupSessions.length > 0 && (
+                     <Section title="Group sessions">
+                        <ul className="divide-y">
+                           {groupSessions.map((session) => (
+                              <li key={session.uuid}>
+                                 <Link
+                                    href={groupSessionsShow.url(session.uuid)}
+                                    className="flex items-center justify-between py-2 text-sm"
+                                 >
+                                    <span className="min-w-0">
+                                       <span className="block truncate font-medium">
+                                          {session.title}
+                                       </span>
+                                       <span className="text-muted-foreground">
+                                          {formatDateTime(
+                                             session.starts_at,
+                                             Intl.DateTimeFormat().resolvedOptions()
+                                                .timeZone,
+                                          )}{' '}
+                                          · {session.duration_min} min ·{' '}
+                                          {session.seats_paid}/
+                                          {session.seats_total} seats
+                                       </span>
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                       {formatMoney(session.price, session.currency)}
+                                    </span>
+                                 </Link>
+                              </li>
+                           ))}
+                        </ul>
+                     </Section>
+                  )}
 
                   {tutor.bio && (
                      <Section title="About">

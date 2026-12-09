@@ -39,10 +39,10 @@ class Booking extends Model
     protected $table = 'tutoring_bookings';
 
     protected $fillable = [
-        'uuid', 'student_id', 'profile_id', 'subject_id', 'type', 'status', 'starts_at', 'ends_at', 'duration_min',
+        'uuid', 'student_id', 'profile_id', 'subject_id', 'group_session_id', 'type', 'status', 'starts_at', 'ends_at', 'duration_min',
         'list_price_minor', 'price_minor', 'tax_minor', 'currency', 'is_trial', 'is_free_first', 'approval_mode',
         'hold_expires_at', 'respond_by', 'student_notes', 'meeting_provider', 'meeting_url', 'paid_at',
-        'confirmed_at', 'completed_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'refund_percent',
+        'confirmed_at', 'completed_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'refund_percent', 'refund_status',
         'payment_history_id', 'payment_transaction_id', 'reminded_24h_at', 'reminded_1h_at', 'recording_consent_at',
         'release_at', 'released_at', 'commission_minor', 'tutor_net_minor',
     ];
@@ -96,6 +96,11 @@ class Booking extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    public function groupSession(): BelongsTo
+    {
+        return $this->belongsTo(GroupSession::class, 'group_session_id');
     }
 
     public function events(): HasMany

@@ -38,10 +38,11 @@ class TutorBookingPayable implements Payable
         $subtotal = (float) ($booking->price_minor / 100);
         $tax = round($subtotal * (float) (app('system')->fields['selling_tax'] ?? 0) / 100, 2);
         $tutor = $booking->profile->user;
+        $isGroup = $booking->type === 'group' && $booking->groupSession !== null;
 
         return [
             'item' => new CheckoutItem(
-                title: 'Session with '.$tutor->name,
+                title: $isGroup ? 'Group session: '.$booking->groupSession->title : 'Session with '.$tutor->name,
                 price: $subtotal,
                 short_description: ($booking->subject?->name ? $booking->subject->name.' · ' : '')
                     .$booking->duration_min.' minutes · '.$booking->starts_at->utc()->format('D j M Y, H:i').' UTC',
@@ -101,7 +102,7 @@ class TutorBookingPayable implements Payable
     private function payableBooking(string $uuid): Booking
     {
         $booking = Booking::query()
-            ->with(['profile.user', 'subject'])
+            ->with(['profile.user', 'subject', 'groupSession'])
             ->where('uuid', $uuid)
             ->where('student_id', Auth::id())
             ->first();

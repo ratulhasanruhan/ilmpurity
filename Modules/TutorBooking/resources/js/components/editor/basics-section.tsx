@@ -36,15 +36,29 @@ const BasicsSection = ({
       city: profile.city,
       timezone: profile.timezone,
       languages: profile.languages.join(', '),
+      facebook: profile.social_links.facebook ?? '',
+      linkedin: profile.social_links.linkedin ?? '',
+      youtube: profile.social_links.youtube ?? '',
+      website: profile.social_links.website ?? '',
    });
 
    const save = () => {
       form.transform((data) => ({
-         ...data,
+         headline: data.headline,
+         bio: data.bio,
+         country: data.country,
+         city: data.city,
+         timezone: data.timezone,
          languages: data.languages
             .split(',')
             .map((language) => language.trim())
             .filter(Boolean),
+         social_links: {
+            ...(data.facebook.trim() && { facebook: data.facebook.trim() }),
+            ...(data.linkedin.trim() && { linkedin: data.linkedin.trim() }),
+            ...(data.youtube.trim() && { youtube: data.youtube.trim() }),
+            ...(data.website.trim() && { website: data.website.trim() }),
+         },
       }));
 
       form.put(update.url('basics'), {
@@ -143,6 +157,29 @@ const BasicsSection = ({
                converted to theirs.
             </p>
             <InputError message={form.errors.timezone} />
+         </div>
+
+         <div className="space-y-1.5">
+            <Label>Social links (optional)</Label>
+            <div className="grid gap-3 sm:grid-cols-2">
+               {(
+                  [
+                     ['facebook', 'Facebook'],
+                     ['linkedin', 'LinkedIn'],
+                     ['youtube', 'YouTube'],
+                     ['website', 'Website'],
+                  ] as const
+               ).map(([key, label]) => (
+                  <Input
+                     key={key}
+                     type="url"
+                     placeholder={`${label} URL`}
+                     value={form.data[key]}
+                     onChange={(event) => form.setData(key, event.target.value)}
+                  />
+               ))}
+            </div>
+            <InputError message={form.errors.social_links} />
          </div>
 
          <div className="space-y-1.5">

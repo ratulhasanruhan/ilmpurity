@@ -70,6 +70,8 @@ import tutoringTutors from '@/routes/tutoring/admin/tutors';
 import tutoringProfile from '@/routes/tutoring/profile';
 import tutoringBookings from '@/routes/tutoring/tutor/bookings';
 import tutoringEarnings from '@/routes/tutoring/tutor/earnings';
+import tutoringTutorGroupSessions from '@/routes/tutoring/tutor/group-sessions';
+import tutoringAdminGroupSessions from '@/routes/tutoring/admin/group-sessions';
 import users from '@/routes/users';
 
 const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
@@ -154,6 +156,12 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                     access: ['admin', 'instructor', 'collaborative'],
                  },
                  {
+                    name: 'Group sessions',
+                    slug: routeLastSegment(tutoringTutorGroupSessions.index.url()),
+                    path: tutoringTutorGroupSessions.index.url(),
+                    access: ['admin', 'instructor', 'collaborative'],
+                 },
+                 {
                     name: 'Earnings',
                     slug: routeLastSegment(tutoringEarnings.index.url()),
                     path: tutoringEarnings.index.url(),
@@ -169,6 +177,12 @@ const getDashboardRoutes = (page: SharedData): DashboardRoute[] => {
                     name: 'All bookings',
                     slug: routeLastSegment(tutoringAdminBookings.index.url()),
                     path: tutoringAdminBookings.index.url(),
+                    access: ['admin', 'collaborative', 'administrative'],
+                 },
+                 {
+                    name: 'Group sessions',
+                    slug: routeLastSegment(tutoringAdminGroupSessions.index.url()),
+                    path: tutoringAdminGroupSessions.index.url(),
                     access: ['admin', 'collaborative', 'administrative'],
                  },
                  {

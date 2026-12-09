@@ -160,9 +160,30 @@ cancelForm.post = (args: { booking: string | { uuid: string } } | [booking: stri
 
 cancel.form = cancelForm
 
+/**
+* @route '/dashboard/tutoring/admin/bookings/{booking}/refunded'
+*/
+export const refunded = (booking: string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: refunded.url(booking, options),
+    method: 'post',
+})
+
+refunded.definition = {
+    methods: ["post"],
+    url: '/dashboard/tutoring/admin/bookings/{booking}/refunded',
+} satisfies RouteDefinition<["post"]>
+
+refunded.url = (booking: string | number, options?: RouteQueryOptions) =>
+    refunded.definition.url
+        .replace('{booking}', String(booking))
+        .replace(/\/+$/, '') + queryParams(options)
+
+refunded.post = refunded
+
 const bookings = {
     index: Object.assign(index, index),
     cancel: Object.assign(cancel, cancel),
+    refunded: Object.assign(refunded, refunded),
 }
 
 export default bookings

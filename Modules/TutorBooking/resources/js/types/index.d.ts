@@ -108,6 +108,7 @@ interface TutorDetailData extends TutorCardData {
    best_for: string[];
    intro_video_url: string | null;
    member_since: number | null;
+   social_links: Record<string, string>;
    subject_details: TutorSubjectDetail[];
    credentials: TutorCredentialData[];
 }
@@ -141,6 +142,7 @@ interface TutorDirectoryProps extends SharedData {
 
 interface TutorShowProps extends SharedData {
    tutor: TutorDetailData;
+   groupSessions: GroupSessionCard[];
    booking: {
       durations: number[];
       defaultDuration: number;
@@ -305,6 +307,7 @@ interface TutorEditableProfile {
    best_for: string[];
    experience_years: number;
    intro_video_url: string;
+   social_links: Record<string, string>;
    hourly_rate: number | string;
    trial_rate: number | string;
    subjects: TutorEditableSubject[];
@@ -334,6 +337,7 @@ interface TutorProfileEditorProps extends SharedData {
 
 interface TutoringBookingSummary {
    uuid: string;
+   type: 'single' | 'group';
    status:
       | 'held'
       | 'pending_approval'
@@ -345,6 +349,11 @@ interface TutoringBookingSummary {
    with: { name: string; photo: string | null };
    tutor_slug: string;
    subject: string | null;
+   group_session: {
+      uuid: string;
+      title: string;
+      status: string;
+   } | null;
    starts_at: string;
    ends_at: string;
    duration_min: number;
@@ -527,4 +536,74 @@ interface AdminBookingsProps extends SharedData {
    bookings: TutoringPaginator<AdminBookingRow>;
    filters: { status?: string; q?: string; from?: string; to?: string };
    statuses: { value: string; label: string }[];
+}
+
+interface GroupSessionCard {
+   uuid: string;
+   title: string;
+   status: 'open' | 'confirmed' | 'cancelled' | 'completed';
+   status_label: string;
+   tutor: { name: string; photo: string | null; slug: string };
+   subject: string | null;
+   starts_at: string;
+   duration_min: number;
+   delivery: 'online' | 'offline';
+   location: string | null;
+   price: number;
+   currency: string;
+   seats_paid: number;
+   seats_total: number;
+   min_participants: number;
+   seats_left: number;
+   booking_deadline: string;
+   bookable: boolean;
+}
+
+interface GroupSessionDetail extends GroupSessionCard {
+   description: string | null;
+   cancel_reason: string | null;
+   my_booking_uuid: string | null;
+   meeting_url: string | null;
+}
+
+interface GroupSessionsIndexProps extends SharedData {
+   sessions: GroupSessionCard[];
+   currency: string;
+}
+
+interface GroupSessionShowProps extends SharedData {
+   session: GroupSessionDetail;
+   currency: string;
+}
+
+interface TutorGroupSessionRow extends GroupSessionCard {
+   students: { uuid: string; name: string; email: string; status: string }[];
+   editable: boolean;
+   cancellable: boolean;
+}
+
+interface TutorGroupSessionsProps extends SharedData {
+   sessions: TutorGroupSessionRow[];
+   subjects: { id: number; name: string }[];
+   hasProfile: boolean;
+   currency: string;
+}
+
+interface AdminRefundRow {
+   uuid: string;
+   student: string;
+   student_email: string;
+   tutor: string;
+   amount: number;
+   currency: string;
+   transaction_id: string | null;
+   cancel_reason: string | null;
+   cancelled_at: string | null;
+}
+
+interface AdminGroupSessionsProps extends SharedData {
+   sessions: (GroupSessionCard & { cancellable: boolean })[];
+   refunds: AdminRefundRow[];
+   tutors: { id: number; name: string }[];
+   currency: string;
 }

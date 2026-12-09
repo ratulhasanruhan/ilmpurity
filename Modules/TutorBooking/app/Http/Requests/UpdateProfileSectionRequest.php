@@ -35,6 +35,8 @@ class UpdateProfileSectionRequest extends FormRequest
                 'timezone' => ['required', 'string', Rule::in(DateTimeZone::listIdentifiers())],
                 'languages' => ['required', 'array', 'min:1', 'max:10'],
                 'languages.*' => ['string', 'max:40'],
+                'social_links' => ['nullable', 'array', 'max:6'],
+                'social_links.*' => ['nullable', 'url', 'max:255'],
             ],
             'teaching' => [
                 'teaching_style' => ['nullable', Rule::in(TeachingStyle::values())],

@@ -148,6 +148,7 @@ class TutorProfileService
             'city' => $data['city'] ?? null,
             'timezone' => $data['timezone'],
             'languages' => array_values(array_unique(array_map('trim', $data['languages']))),
+            'social_links' => collect($data['social_links'] ?? [])->filter()->all(),
         ]);
     }
 

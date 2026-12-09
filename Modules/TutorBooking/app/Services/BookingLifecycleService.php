@@ -6,6 +6,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\TutorBooking\Enums\BookingStatus;
+use Modules\TutorBooking\Enums\GroupSessionStatus;
 use Modules\TutorBooking\Events\BookingStatusChanged;
 use Modules\TutorBooking\Exceptions\BookingException;
 use Modules\TutorBooking\Models\Booking;
@@ -354,6 +355,15 @@ class BookingLifecycleService
 
     private function slotIsStillFree(Booking $booking): bool
     {
+        // Group seats don't collide with each other; capacity is what matters.
+        if ($booking->type === 'group' && $booking->group_session_id !== null) {
+            $session = $booking->groupSession()->first();
+
+            return $session !== null
+                && in_array($session->status->value, GroupSessionStatus::bookable(), true)
+                && $session->paidSeats() < $session->max_participants;
+        }
+
         return ! Booking::query()
             ->blocking()
             ->where('profile_id', $booking->profile_id)

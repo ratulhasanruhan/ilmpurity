@@ -7,6 +7,7 @@ use Modules\TutorBooking\Events\BookingStatusChanged;
 use Modules\TutorBooking\Notifications\BookingCancelledNotification;
 use Modules\TutorBooking\Notifications\BookingConfirmedNotification;
 use Modules\TutorBooking\Notifications\BookingRequestedNotification;
+use Modules\TutorBooking\Services\GroupSessionService;
 use Modules\TutorBooking\Services\MailConfigurator;
 
 /**
@@ -14,10 +15,13 @@ use Modules\TutorBooking\Services\MailConfigurator;
  */
 class SendBookingNotifications
 {
-    public function __construct(private readonly MailConfigurator $mail) {}
+    public function __construct(private readonly MailConfigurator $mail, private readonly GroupSessionService $groupSessions) {}
 
     public function handle(BookingStatusChanged $event): void
     {
+        // A paid group seat may push its session over the minimum.
+        $this->groupSessions->syncAfterBookingChange($event->booking);
+
         $booking = $event->booking->loadMissing(['student', 'profile.user']);
         $tutor = $booking->profile->user;
         $student = $booking->student;
