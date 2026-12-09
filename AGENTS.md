@@ -32,7 +32,7 @@ SKIP_WAYFINDER=1 NODE_ENV=production npx vite build   # bash
 4. On server: `php artisan view:clear`. NEVER `view:cache` (a certificate layout fails it). If `routes/*.php` or module route files changed also `route:clear` (routes ARE cached: `bootstrap/cache/routes-v7.php`; `route:cache` works and is safe to re-run).
 5. Never overwrite the server `.env`.
 
-`.github/workflows/deploy.yml` exists and runs on every push to main — and ALWAYS FAILS at Build frontend: `npm run build` shells out to `php artisan` and the runner has no PHP (verified twice, never reaches SSH/deploy steps). Pushing is safe but every run shows as failed. To make CI deploy actually work it needs setup-php + SKIP_WAYFINDER build steps.
+`.github/workflows/deploy.yml` is VERIFIED WORKING (run 48415819758, Dec 9 2026): every push to main builds the frontend (Node 22, `npm ci` + `SKIP_WAYFINDER=1 npx vite build` — no PHP on CI; NO `NODE_ENV=production` or npm ci skips devDeps that vite.config.ts imports), packs the repo (release.tgz pre-touched + `--exclude` so tar doesn't read it mid-write), scp's to the app path, extracts over it, then `composer install --no-dev`, `migrate --force`, `config:cache`, `route:cache`, `view:clear` — wrapped in `php artisan down`/`up` maintenance mode. Secrets: `HOSTINGER_{HOST,USER,PORT,SSH_KEY,APP_PATH}`; deploy key `~/.ssh/ilmpurity-deploy-key` (comment `github-actions-ilmpurity`). WARNING: setting secrets from Git Bash mangles values starting with `/` into `C:\Program Files\Git\...` — always use `MSYS_NO_PATHCONV=1 gh secret set ...`. Manual upload still works for quick fixes.
 
 ## Payments — EPS (Modules/Billing)
 
@@ -117,8 +117,7 @@ Site facts: navbar Books → `/products/books`; catalog is `/courses/all` or `/c
 
 - EPS test mode still on → checkout fails sandbox auth. Live initialize was fixed to send the order id. Going live is a decision, not a bug; unverified whether any paid order completed since.
 - Demo book PDFs are short placeholders; real files should replace them later (server media).
-- hPanel cron for `php artisan schedule:run` unverified.
 - CDN/Hostinger cache unverified — stale `public/build` is the first suspect after a frontend upload.
-- Verify deploy workflow secrets + last run before the next push to main.
+- hPanel cron for `php artisan schedule:run` unverified — TutorBooking tick tasks currently rely on the `RunTickFallback` middleware instead.
 - EPS recovery: one real completed payment predates the Status fix — get its `IPF…` tran_id (EPS dashboard / browser history) and enroll via `coursesBuy`.
 - Site phone numbers still placeholders.
