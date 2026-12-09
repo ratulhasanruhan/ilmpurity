@@ -169,7 +169,7 @@
 
         <style>
             :root {
-                --font-sans: 'Noto Sans Bengali', '{{ $fontName }}', sans-serif !important;
+                --font-sans: 'Li Ador Noirrit', '{{ $fontName }}', 'Noto Sans Bengali', sans-serif !important;
             }
         </style>
 

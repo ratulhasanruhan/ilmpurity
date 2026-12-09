@@ -9,6 +9,90 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Ador Noirrit (আদর নৈর্ঋত) — Lipighor's free Bengali family. unicode-range
+   keeps it serving Bengali glyphs only (incl. danda and joiners), so Latin
+   text always falls through to the site's configured font. */
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-regular.woff2') format('woff2');
+   font-weight: 400;
+   font-style: normal;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-italic.woff2') format('woff2');
+   font-weight: 400;
+   font-style: italic;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-extralight.woff2') format('woff2');
+   font-weight: 200;
+   font-style: normal;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-extralight-italic.woff2') format('woff2');
+   font-weight: 200;
+   font-style: italic;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-light.woff2') format('woff2');
+   font-weight: 300;
+   font-style: normal;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-light-italic.woff2') format('woff2');
+   font-weight: 300;
+   font-style: italic;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-semibold.woff2') format('woff2');
+   font-weight: 600;
+   font-style: normal;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-semibold-italic.woff2') format('woff2');
+   font-weight: 600;
+   font-style: italic;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-bold.woff2') format('woff2');
+   font-weight: 700;
+   font-style: normal;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+@font-face {
+   font-family: 'Li Ador Noirrit';
+   src: url('/assets/fonts/ador-noirrit/ador-noirrit-bold-italic.woff2') format('woff2');
+   font-weight: 700;
+   font-style: italic;
+   font-display: swap;
+   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
+}
+
 @theme {
    --font-sans:
       'Inter', sans-serif, ui-sans-serif, system-ui, sans-serif,

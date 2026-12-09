@@ -76,6 +76,13 @@ SKIP_WAYFINDER=1 NODE_ENV=production npx vite build   # bash
 
 Site facts: navbar Books → `/products/books`; catalog is `/courses/all` or `/courses/{category}` (no public `/courses` index). Physical demo book "The Purification of the Heart" has no sample button (it's a physical product).
 
+## Fonts
+
+- Bengali text renders in **Li Ador Noirrit** (আদর নৈর্ঋত, Lipighor free font — official Unicode TTFs converted to woff2, all 10 weights at `public/assets/fonts/ador-noirrit/`).
+- `@font-face` rules in `resources/css/app.css` use `unicode-range` (U+0964-0965, U+0980-09FF, U+200C-200D) so they only ever serve Bengali glyphs — Latin always uses the site's configured font.
+- Stack set in `resources/views/app.blade.php`: `'Li Ador Noirrit', '{site font}', 'Noto Sans Bengali', sans-serif` (Noto kept as last-resort Bengali fallback; its Google Fonts link is still loaded).
+- License note: font is free for commercial use but Lipighor forbids redistributing the font FILES elsewhere — keep them on this site only.
+
 ## Mail / auth (shipped Dec 2026)
 
 - SMTP from DB row `type=smtp` (`SmtpConfig` middleware maps fields → `mail.*` config per request; Hostinger `smtp.hostinger.com:465` SSL, from `hello@ipfacademy.com`). Live send test passed.
