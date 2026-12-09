@@ -76,6 +76,15 @@ SKIP_WAYFINDER=1 NODE_ENV=production npx vite build   # bash
 
 Site facts: navbar Books → `/products/books`; catalog is `/courses/all` or `/courses/{category}` (no public `/courses` index). Physical demo book "The Purification of the Heart" has no sample button (it's a physical product).
 
+## Mail / auth (shipped Dec 2026)
+
+- SMTP from DB row `type=smtp` (`SmtpConfig` middleware maps fields → `mail.*` config per request; Hostinger `smtp.hostinger.com:465` SSL, from `hello@ipfacademy.com`). Live send test passed.
+- Registration requires email verification (`Registered` event → `VerifyEmailNotification` → signed `verify-email.verify` link); `/payments/*` is already `auth+verified` so unverified users can browse but not pay.
+- Route name MUST be `verification.notice` — `EnsureEmailIsVerified` hard-codes it (was `verify-email.index` → 500 for unverified users; fixed).
+- Forgot/reset password already worked (`PasswordResetLinkController` → `ResetPasswordNotification` → `reset-password.index?token&email`).
+- `PurchaseConfirmationNotification` (mail+database) emails the buyer a receipt (item, invoice, transaction, amount in `selling_currency`) after every `coursesBuy` fulfilment — legacy course/exam/product path AND module payables — `rescue()` wrapped so a dead mailbox can't break a paid order. Physical orders also still notify seller (`NewProductOrderNotification`) and buyer on status changes.
+- Notifications are sync (`Queueable` trait only, no `ShouldQueue`) — no worker needed.
+
 ## Storage — Cloudflare R2 (lesson videos + uploads)
 
 - Active driver: `r2` (DB row `type=storage`, field `storage_driver`; options local/s3/r2/bunny — set in admin Storage settings or DB).

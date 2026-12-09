@@ -26,8 +26,10 @@ Route::middleware(['guest', 'authConfig'])->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    // Named verification.notice because EnsureEmailIsVerified (the `verified`
+    // middleware) hard-codes that route name for its redirect.
+    Route::get('verify-email', EmailVerificationPromptController::class)->name('verification.notice');
     Route::prefix('verify-email')->name('verify-email.')->group(function () {
-        Route::get('/', EmailVerificationPromptController::class)->name('index');
         Route::get('/{id}/{hash}', VerifyEmailController::class)->name('verify')->middleware(['signed', 'throttle:6,1']);
     });
 

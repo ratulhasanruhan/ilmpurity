@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuthService;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,18 +55,16 @@ class RegisteredUserController extends Controller
             'phone' => preg_replace('/[^0-9+]/', '', (string) $request->phone),
             'role' => 'student',
             'status' => 1,
-            'email_verified_at' => now(),
             'password' => Hash::make($request->password),
         ]);
 
-        // Verification mail is skipped until SMTP has a real mailbox password.
-        // The account is marked verified so login is not blocked.
+        // Sends the verification mail via User::sendEmailVerificationNotification.
+        event(new Registered($user));
 
         $this->authService->trackCompleteRegistration($user, $request);
 
         Auth::login($user);
 
-        // return to_route('dashboard');
-        return redirect()->route('student.index', ['tab' => 'courses']);
+        return redirect()->route('verification.notice');
     }
 }

@@ -8,6 +8,7 @@ use App\Jobs\SendGoogleAnalyticsEvent;
 use App\Jobs\SendMetaCapiEvent;
 use App\Models\Instructor;
 use App\Models\User;
+use App\Notifications\PurchaseConfirmationNotification;
 use App\Services\GoogleAnalyticsService;
 use App\Support\Payments\PayableRegistry;
 use App\Support\Payments\PaymentContext;
@@ -301,6 +302,8 @@ class PaymentService
             $this->productOrderService->notifySellerOfNewOrder($physicalOrder);
         }
 
+        $this->notifyBuyerOfPurchase((string) $user_id, $paymentHistory, $contentName, $totalPrice, $paymentMethod, $transactionId);
+
         $this->trackPurchase($user_id, $transactionId, $item_type, $totalPrice, $contentName);
     }
 
@@ -322,7 +325,7 @@ class PaymentService
     ): void {
         // Fulfilling and recording happen together, so a failure between the
         // two cannot leave a paid item without a payment history row.
-        $outcome = DB::transaction(function () use ($payable, $paymentMethod, $item_id, $transactionId, $taxAmount, $totalPrice, $couponCode, $user_id) {
+        [$outcome, $paymentHistory] = DB::transaction(function () use ($payable, $paymentMethod, $item_id, $transactionId, $taxAmount, $totalPrice, $couponCode, $user_id) {
             $outcome = $payable->fulfil(new PaymentContext(
                 itemId: $item_id,
                 userId: $user_id,
@@ -350,14 +353,43 @@ class PaymentService
                 ($outcome->afterRecorded)($paymentHistory);
             }
 
-            return $outcome;
+            return [$outcome, $paymentHistory];
         });
 
         if ($outcome->returnUrl) {
             session()->put('payable_return_url', $outcome->returnUrl);
         }
 
+        $this->notifyBuyerOfPurchase((string) $user_id, $paymentHistory, $outcome->contentName, $totalPrice, $paymentMethod, $transactionId);
+
         $this->trackPurchase((string) $user_id, $transactionId, $payable->type(), $totalPrice, $outcome->contentName);
+    }
+
+    /**
+     * Emails the buyer a receipt for a completed payment. Never throws —
+     * a broken mailbox must not fail a purchase that already settled.
+     */
+    private function notifyBuyerOfPurchase(
+        string $user_id,
+        PaymentHistory $paymentHistory,
+        ?string $contentName,
+        float $totalPrice,
+        string $paymentMethod,
+        string $transactionId,
+    ): void {
+        $buyer = User::find($user_id);
+
+        if (! $buyer) {
+            return;
+        }
+
+        rescue(fn () => $buyer->notify(new PurchaseConfirmationNotification(
+            itemName: $contentName ?? 'Your purchase',
+            invoice: (string) $paymentHistory->invoice,
+            transactionId: $transactionId,
+            amount: $totalPrice,
+            paymentMethod: $paymentMethod,
+        )));
     }
 
     /**
