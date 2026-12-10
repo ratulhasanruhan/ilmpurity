@@ -74,6 +74,7 @@ interface User extends TableCommon {
 interface Instructor extends TableCommon {
    skills: string; // Stored as JSON string
    designation: string;
+   tutor_slug?: string; // set when a linked TutorBooking profile exists
    biography: string;
    resume: string; // File path
    user_id: number;

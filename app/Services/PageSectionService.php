@@ -356,6 +356,41 @@ class PageSectionService extends MediaService
             ->limit($limit)
             ->get();
 
+        // Tutors and instructors are the same public identity. Attach the
+        // tutor slug so cards link straight to the unified profile, and
+        // include approved tutors that have no instructor record.
+        if (function_exists('plugin_active') && plugin_active('TutorBooking')
+            && class_exists(\Modules\TutorBooking\Models\TutorProfile::class)) {
+            $profiles = \Modules\TutorBooking\Models\TutorProfile::query()
+                ->approved()
+                ->with('user:id,name,photo,social_links')
+                ->get();
+
+            $byInstructor = $profiles->whereNotNull('instructor_id')
+                ->keyBy('instructor_id');
+
+            $instructors->each(function ($instructor) use ($byInstructor) {
+                if ($profile = $byInstructor->get($instructor->id)) {
+                    $instructor->tutor_slug = $profile->slug;
+                }
+            });
+
+            $covered = $instructors->pluck('user_id');
+            $extras = $profiles
+                ->filter(fn ($profile) => $profile->user && ! $covered->contains($profile->user_id))
+                ->take($limit)
+                ->map(function ($profile) {
+                    // Shaped to satisfy the experts card contract.
+                    $profile->id = 'tutor-'.$profile->id;
+                    $profile->designation = $profile->headline;
+                    $profile->tutor_slug = $profile->slug;
+
+                    return $profile;
+                });
+
+            return $instructors->concat($extras)->take($limit);
+        }
+
         return $instructors;
     }
 

@@ -12,6 +12,7 @@ import {
 import type { CarouselApi } from '@/components/ui/carousel';
 import { getPageSection } from '@/lib/page';
 import instructors from '@/routes/instructors';
+import { show as tutorsShow } from '@/routes/tutoring/tutors';
 import Section from '../section';
 
 const TopInstructors = () => {
@@ -48,12 +49,18 @@ const TopInstructors = () => {
                {topInstructors.map((instructor) => {
                   return (
                      <CarouselItem
-                        key={instructor.id}
+                        key={instructor.tutor_slug ?? instructor.id}
                         className="basis-full md:basis-1/2 lg:basis-1/4"
                      >
                         <div className="px-1.5 py-0.5">
                            <div className="group relative h-[380px] overflow-hidden rounded-2xl">
-                              <Link href={instructors.show(instructor.id)}>
+                              <Link
+                                 href={
+                                    instructor.tutor_slug
+                                       ? tutorsShow.url(instructor.tutor_slug)
+                                       : instructors.show(instructor.id)
+                                 }
+                              >
                                  <img
                                     className="h-full w-full object-cover object-center"
                                     src={
