@@ -23,7 +23,7 @@ class StoreLiveClassRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 'provider' => 'required|string|in:google',
+            'provider' => 'sometimes|string|in:zoom,jitsi',
             'class_topic' => 'required|string|max:255',
             'class_date_and_time' => 'required|date',
             'class_note' => 'nullable|string|max:1000',

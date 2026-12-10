@@ -13,6 +13,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+   Select,
+   SelectContent,
+   SelectItem,
+   SelectTrigger,
+   SelectValue,
+} from '@/components/ui/select';
 import { store, update } from '@/routes/live-classes';
 import { Form, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -32,6 +39,7 @@ const LiveClassForm = ({ title, liveClass, handler, courseId }: Props) => {
 
    const { data, setData, reset } = useForm({
       class_note: liveClass?.class_note ?? '',
+      provider: liveClass?.provider ?? 'jitsi',
       class_date_and_time: liveClass?.class_date_and_time
          ? new Date(liveClass.class_date_and_time)
          : new Date(),
@@ -54,6 +62,7 @@ const LiveClassForm = ({ title, liveClass, handler, courseId }: Props) => {
                   transform={(formData) => ({
                      ...formData,
                      course_id: courseId,
+                     provider: data.provider,
                      class_note: data.class_note,
                      class_date_and_time: data.class_date_and_time,
                   })}
@@ -68,6 +77,27 @@ const LiveClassForm = ({ title, liveClass, handler, courseId }: Props) => {
                >
                   {({ errors, processing }) => (
                      <>
+                        <div>
+                           <Label>Meeting Provider *</Label>
+                           <Select
+                              value={data.provider}
+                              onValueChange={(value) =>
+                                 setData('provider', value)
+                              }
+                           >
+                              <SelectTrigger>
+                                 <SelectValue placeholder="Select provider" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                 <SelectItem value="jitsi">
+                                    Jitsi Meet (Free)
+                                 </SelectItem>
+                                 <SelectItem value="zoom">Zoom</SelectItem>
+                              </SelectContent>
+                           </Select>
+                           <InputError message={errors.provider} />
+                        </div>
+
                         <div>
                            <Label>{dashboard.class_topic} *</Label>
                            <Input

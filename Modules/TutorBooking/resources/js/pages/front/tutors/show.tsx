@@ -360,7 +360,7 @@ const Show = () => {
                         )}
                      </CardHeader>
                      <CardContent>
-                        {isPublished ? (
+                        {isPublished && tutor.hourly_rate > 0 ? (
                            <SlotPicker
                               slug={tutor.slug}
                               durations={booking.durations}
@@ -378,7 +378,9 @@ const Show = () => {
                            />
                         ) : (
                            <p className="text-sm text-muted-foreground">
-                              Booking opens once the profile is approved.
+                              {isPublished
+                                 ? 'Booking is not open for this tutor yet.'
+                                 : 'Booking opens once the profile is approved.'}
                            </p>
                         )}
                      </CardContent>

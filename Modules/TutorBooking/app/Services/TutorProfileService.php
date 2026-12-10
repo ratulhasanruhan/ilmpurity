@@ -2,6 +2,7 @@
 
 namespace Modules\TutorBooking\Services;
 
+use App\Models\Instructor;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -47,6 +48,65 @@ class TutorProfileService
                 'slug' => TutorProfile::uniqueSlug($user->name),
                 'status' => TutorStatus::Draft,
             ]);
+    }
+
+    /**
+     * Keep a tutor profile in lock-step with an instructor profile: one
+     * identity, one face. Approved instructors get an approved profile
+     * automatically — no separate tutor application. Called from
+     * InstructorService on create/approve/update.
+     */
+    public function provisionFromInstructor(Instructor $instructor): ?TutorProfile
+    {
+        $user = $instructor->user;
+
+        if (! $user) {
+            return null;
+        }
+
+        $profile = TutorProfile::query()->where('user_id', $user->id)->first();
+
+        if (! $profile) {
+            $profile = TutorProfile::create([
+                'user_id' => $user->id,
+                'slug' => TutorProfile::uniqueSlug($user->name),
+                'status' => TutorStatus::Draft,
+            ]);
+        }
+
+        $attributes = [
+            'instructor_id' => $instructor->id,
+            'bio' => $instructor->biography ?: $profile->bio,
+            'headline' => $profile->headline ?: ($instructor->designation ?: 'Instructor'),
+            'social_links' => $user->social_links ? $this->normalizeSocialLinks($user->social_links) : $profile->social_links,
+        ];
+
+        if ($instructor->status === 'approved' && ! $profile->isApproved()) {
+            $attributes['status'] = TutorStatus::Approved;
+            $attributes['approved_at'] = $profile->approved_at ?? now();
+        }
+
+        $profile->update($attributes);
+
+        return $profile;
+    }
+
+    /**
+     * user.social_links is a JSON string of {host, profile_link} entries; the
+     * tutor profile stores a plain array.
+     *
+     * @return array<int, array{host: string, profile_link: string}>
+     */
+    private function normalizeSocialLinks(mixed $links): array
+    {
+        if (is_string($links)) {
+            $links = json_decode($links, true) ?: [];
+        }
+
+        return collect(is_array($links) ? $links : [])
+            ->filter(fn ($link) => is_array($link) && ! empty($link['profile_link']))
+            ->values()
+            ->all();
     }
 
     /**

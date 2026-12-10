@@ -176,7 +176,9 @@ class PageSectionService extends MediaService
     public function getTopCourses(array $courseIds)
     {
         return Course::query()
-            ->whereIn('id', $courseIds)
+            ->when($courseIds, function ($query) use ($courseIds) {
+                $query->whereIn('id', $courseIds);
+            })
             ->with([
                 'sections' => function ($query) {
                     $query->select('id', 'course_id')
@@ -192,6 +194,7 @@ class PageSectionService extends MediaService
             ->approved()
             ->orderBy('enrollments_count', 'desc')
             ->latest()
+            ->limit(8)
             ->get()
             ->map(function ($course) {
                 $course->average_rating = $course->reviews()->avg('rating') ?? 0;
@@ -218,7 +221,9 @@ class PageSectionService extends MediaService
     public function getNewCourses(array $courseIds, int $limit = 8)
     {
         return Course::query()
-            ->whereIn('id', $courseIds)
+            ->when($courseIds, function ($query) use ($courseIds) {
+                $query->whereIn('id', $courseIds);
+            })
             ->with([
                 'sections' => function ($query) {
                     $query->select('id', 'course_id')

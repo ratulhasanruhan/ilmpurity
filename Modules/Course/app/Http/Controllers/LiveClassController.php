@@ -28,6 +28,16 @@ class LiveClassController extends Controller
             abort(404, 'Live class not found');
         }
 
+        // Jitsi classes have no embedded page: the join button opens the room
+        // URL directly. If someone lands here anyway, send them to the room.
+        if ($live_class->provider === 'jitsi') {
+            $meetingInfo = $live_class->getAdditionalInfoArray();
+
+            if (isset($meetingInfo['join_url'])) {
+                return redirect()->away($meetingInfo['join_url']);
+            }
+        }
+
         // Always use the embedded SDK approach
         return Inertia::render('course-player/live-class/zoom-live-class', [
             'live_class' => $live_class,
@@ -39,8 +49,23 @@ class LiveClassController extends Controller
     public function store(StoreLiveClassRequest $request)
     {
         $data = $request->validated();
-        $data['provider'] = 'zoom';
+        $data['provider'] = $data['provider'] ?? 'jitsi';
         $data['class_date_and_time'] = date('Y-m-d\TH:i:s', strtotime($data['class_date_and_time']));
+
+        if ($data['provider'] === 'jitsi') {
+            // Jitsi needs no account or API keys: a room exists as soon as
+            // someone opens its address, so the address itself is the secret.
+            // Same scheme as Modules\TutorBooking\Meetings\JitsiMeetingProvider.
+            $room = 'ipf-live-'.substr(hash_hmac(
+                'sha256',
+                $data['course_id'].'|'.$data['class_topic'].'|'.\Illuminate\Support\Str::random(16),
+                (string) config('app.key')
+            ), 0, 24);
+            $data['additional_info'] = [
+                'join_url' => "https://meet.jit.si/{$room}",
+                'start_url' => "https://meet.jit.si/{$room}",
+            ];
+        }
 
         if ($data['provider'] == 'zoom') {
             $meeting_info = $this->zoomLiveService->createZoomLive($data);
@@ -64,6 +89,12 @@ class LiveClassController extends Controller
         $data = $request->validated();
         $data['class_date_and_time'] = date('Y-m-d\TH:i:s', strtotime($data['class_date_and_time']));
         $prevLive = CourseLiveClass::find($id);
+
+        if ($prevLive->provider === 'jitsi') {
+            // Nothing external to update; keep the generated room URL.
+            $data['provider'] = 'jitsi';
+            $data['additional_info'] = $prevLive->getAdditionalInfoArray();
+        }
 
         if ($prevLive->provider == 'zoom') {
             $previous_meeting_info = $prevLive->getAdditionalInfoArray();

@@ -72,6 +72,11 @@ class BookingController extends Controller
         $subject = $subjects->count() === 1 ? $subjects->first() : $subjects->firstWhere('id', $request->integer('subject_id'));
         $quote = $this->pricing->quote($profile, $duration, $subject, $request->user());
 
+        if ($quote->priceMinor <= 0 && ! $quote->isFreeFirst) {
+            return redirect()->route('tutoring.tutors.show', $slug)
+                ->with('error', 'This tutor has not opened bookings yet.');
+        }
+
         return Inertia::render('TutorBooking/front/bookings/create', [
             'tutor' => TutorPresenter::card($profile),
             'slot' => [
@@ -99,6 +104,11 @@ class BookingController extends Controller
     public function store(BookingSlotRequest $request, string $slug): RedirectResponse
     {
         $profile = $this->approvedProfile($slug);
+
+        if ($profile->hourly_rate_minor <= 0) {
+            return redirect()->route('tutoring.tutors.show', $slug)
+                ->with('error', 'This tutor has not opened bookings yet.');
+        }
 
         try {
             $booking = $this->bookings->start(

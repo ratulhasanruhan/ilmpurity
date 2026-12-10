@@ -169,6 +169,8 @@ class InstructorService extends MediaService
             $user->update(['role' => 'instructor']);
         }
 
+        $this->syncTutorProfile($instructor);
+
         return $instructor;
     }
 
@@ -202,6 +204,8 @@ class InstructorService extends MediaService
 
         $instructor->update($filteredData);
 
+        $this->syncTutorProfile($instructor);
+
         return $instructor;
     }
 
@@ -213,10 +217,30 @@ class InstructorService extends MediaService
             $user->update(['role' => 'instructor']);
         }
 
+        $this->syncTutorProfile($instructor->fresh());
+
         $user->notify(new InstructorApprovalNotification([
             'status' => $instructor->status,
             'feedback' => $data['feedback'],
         ]));
+    }
+
+    /**
+     * Instructor and tutor profiles are the same identity: whenever the
+     * instructor record changes, mirror it onto the TutorBooking profile.
+     * Guarded so a disabled module or a provisioning error can never break
+     * instructor management.
+     */
+    private function syncTutorProfile(Instructor $instructor): void
+    {
+        if (! function_exists('plugin_active') || ! plugin_active('TutorBooking')) {
+            return;
+        }
+
+        rescue(function () use ($instructor) {
+            app(\Modules\TutorBooking\Services\TutorProfileService::class)
+                ->provisionFromInstructor($instructor);
+        }, report: false);
     }
 
     public function deleteInstructor(Instructor $instructor): void
