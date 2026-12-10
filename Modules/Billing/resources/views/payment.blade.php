@@ -148,7 +148,7 @@
       </div>
    </div>
 
-   <script src="{{ asset('script/payment.js') }}"></script>
+   <script src="{{ asset('script/payment.js') }}?v={{ @filemtime(public_path('script/payment.js')) }}"></script>
    <script>
       // Function to apply coupon code when clicking on available coupons
       function applyCouponCode(code) {
