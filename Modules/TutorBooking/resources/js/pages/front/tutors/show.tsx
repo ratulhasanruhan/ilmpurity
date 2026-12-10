@@ -12,6 +12,7 @@ import { edit } from '@/routes/tutoring/profile';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
    BadgeCheck,
+   CalendarClock,
    Facebook,
    Globe,
    Heart,
@@ -19,6 +20,7 @@ import {
    MapPin,
    Pencil,
    Twitter,
+   Users,
    Youtube,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -53,7 +55,7 @@ const Section = ({
    title: string;
    children: ReactNode;
 }) => (
-   <Card>
+   <Card className="gap-4 py-5">
       <CardHeader>
          <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
@@ -89,7 +91,7 @@ const Show = () => {
                <div className="space-y-6">
                   <Card className="overflow-hidden pt-0">
                      <div className="h-24 bg-gradient-to-r from-primary/20 via-primary/5 to-transparent" />
-                     <CardContent className="px-6">
+                     <CardContent className="px-6 pb-6">
                         <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
                            <Avatar className="h-28 w-28 ring-4 ring-card">
                               {tutor.photo && (
@@ -275,37 +277,84 @@ const Show = () => {
                   )}
 
                   {groupSessions.length > 0 && (
-                     <Section title="Group sessions">
-                        <ul className="divide-y">
-                           {groupSessions.map((session) => (
-                              <li key={session.uuid}>
-                                 <Link
-                                    href={groupSessionsShow.url(session.uuid)}
-                                    className="flex items-center justify-between py-2 text-sm"
-                                 >
-                                    <span className="min-w-0">
-                                       <span className="block truncate font-medium">
-                                          {session.title}
+                     <Card className="gap-4 border-primary/40 bg-primary/[0.04] py-5">
+                        <CardHeader>
+                           <CardTitle className="flex items-center gap-2 text-base">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15">
+                                 <Users className="h-4 w-4 text-primary" />
+                              </span>
+                              Upcoming group sessions
+                              <Badge variant="secondary" className="ml-1">
+                                 {groupSessions.length}
+                              </Badge>
+                           </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                           <ul className="space-y-3">
+                              {groupSessions.map((session) => (
+                                 <li key={session.uuid}>
+                                    <Link
+                                       href={groupSessionsShow.url(
+                                          session.uuid,
+                                       )}
+                                       className="group flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 transition hover:border-primary/60 hover:shadow-sm"
+                                    >
+                                       <span className="min-w-0 space-y-1">
+                                          <span className="block truncate font-medium group-hover:text-primary">
+                                             {session.title}
+                                          </span>
+                                          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                             <span className="flex items-center gap-1">
+                                                <CalendarClock className="h-3.5 w-3.5" />
+                                                {formatDateTime(
+                                                   session.starts_at,
+                                                   Intl.DateTimeFormat().resolvedOptions()
+                                                      .timeZone,
+                                                )}
+                                             </span>
+                                             <span>
+                                                {session.duration_min} min
+                                             </span>
+                                             <span className="capitalize">
+                                                {session.delivery}
+                                             </span>
+                                             <span>
+                                                Book by{' '}
+                                                {formatDateTime(
+                                                   session.booking_deadline,
+                                                   Intl.DateTimeFormat().resolvedOptions()
+                                                      .timeZone,
+                                                )}
+                                             </span>
+                                          </span>
                                        </span>
-                                       <span className="text-muted-foreground">
-                                          {formatDateTime(
-                                             session.starts_at,
-                                             Intl.DateTimeFormat().resolvedOptions()
-                                                .timeZone,
-                                          )}{' '}
-                                          · {session.duration_min} min ·{' '}
-                                          {session.seats_paid}/
-                                          {session.seats_total} seats
+                                       <span className="flex items-center gap-3">
+                                          <Badge
+                                             variant={
+                                                session.seats_left <= 2
+                                                   ? 'destructive'
+                                                   : 'secondary'
+                                             }
+                                          >
+                                             {session.seats_left}{' '}
+                                             {session.seats_left === 1
+                                                ? 'seat'
+                                                : 'seats'}{' '}
+                                             left
+                                          </Badge>
+                                          <span className="text-sm font-semibold">
+                                             {formatMoney(
+                                                session.price,
+                                                session.currency,
+                                             )}
+                                          </span>
                                        </span>
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                       {formatMoney(session.price, session.currency)}
-                                    </span>
-                                 </Link>
-                              </li>
-                           ))}
-                        </ul>
-                     </Section>
+                                    </Link>
+                                 </li>
+                              ))}
+                           </ul>
+                        </CardContent>
+                     </Card>
                   )}
 
                   {courses.length > 0 && (
@@ -429,7 +478,7 @@ const Show = () => {
                </div>
 
                <aside>
-                  <Card className="sticky top-24">
+                  <Card className="sticky top-24 gap-4 py-5">
                      <CardHeader>
                         <CardTitle className="flex items-baseline justify-between text-base">
                            Book a session
