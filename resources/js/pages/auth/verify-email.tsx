@@ -31,7 +31,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                      {processing && (
                         <LoaderCircle className="h-4 w-4 animate-spin" />
                      )}
-                     {button.submit}
+                     {button.resend_verification_email}
                   </Button>
                )}
             </Form>
