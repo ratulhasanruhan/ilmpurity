@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import LandingLayout from '@/layouts/landing';
 import { cn } from '@/lib/utils';
+import { details as courseDetails } from '@/routes/course';
 import { toggle } from '@/routes/tutoring/favourites';
 import { show as groupSessionsShow } from '@/routes/tutoring/group-sessions';
 import { edit } from '@/routes/tutoring/profile';
@@ -38,7 +39,7 @@ const Section = ({
 );
 
 const Show = () => {
-   const { tutor, groupSessions, booking, currency, isOwner, isPublished, auth, reviews } =
+   const { tutor, groupSessions, courses, booking, currency, isOwner, isPublished, auth, reviews } =
       usePage<TutorShowProps>().props;
 
    return (
@@ -205,6 +206,41 @@ const Show = () => {
                                     </span>
                                     <span className="text-muted-foreground">
                                        {formatMoney(session.price, session.currency)}
+                                    </span>
+                                 </Link>
+                              </li>
+                           ))}
+                        </ul>
+                     </Section>
+                  )}
+
+                  {courses.length > 0 && (
+                     <Section title="Courses">
+                        <ul className="divide-y">
+                           {courses.map((course) => (
+                              <li key={course.id}>
+                                 <Link
+                                    href={courseDetails({
+                                       slug: course.slug,
+                                       id: course.id,
+                                    })}
+                                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                                 >
+                                    <span className="min-w-0">
+                                       <span className="block truncate font-medium">
+                                          {course.title}
+                                       </span>
+                                       {course.level && (
+                                          <span className="text-muted-foreground capitalize">
+                                             {course.level}
+                                          </span>
+                                       )}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                       {formatMoney(
+                                          course.discount_price ?? course.price,
+                                          currency,
+                                       )}
                                     </span>
                                  </Link>
                               </li>

@@ -62,6 +62,19 @@ class TutorProfileController extends Controller
                     'student' => $review->student->name,
                     'created_at' => $review->created_at->utc()->toIso8601ZuluString(),
                 ])->all() : [],
+            'courses' => $profile->instructor?->courses()
+                ->approved()
+                ->latest('id')
+                ->get(['id', 'instructor_id', 'title', 'slug', 'thumbnail', 'price', 'discount_price', 'level', 'course_category_id'])
+                ->map(fn ($course) => [
+                    'id' => $course->id,
+                    'title' => $course->title,
+                    'slug' => $course->slug,
+                    'thumbnail' => $course->thumbnail,
+                    'price' => $course->price,
+                    'discount_price' => $course->discount_price,
+                    'level' => $course->level,
+                ])->all() ?? [],
             'currency' => app('system')?->fields['selling_currency'] ?? 'USD',
             'isOwner' => $isOwner,
             'isPublished' => $profile->isApproved(),

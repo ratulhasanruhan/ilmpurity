@@ -143,6 +143,15 @@ interface TutorDirectoryProps extends SharedData {
 interface TutorShowProps extends SharedData {
    tutor: TutorDetailData;
    groupSessions: GroupSessionCard[];
+   courses: {
+      id: number;
+      title: string;
+      slug: string;
+      thumbnail: string | null;
+      price: number;
+      discount_price: number | null;
+      level: string | null;
+   }[];
    booking: {
       durations: number[];
       defaultDuration: number;

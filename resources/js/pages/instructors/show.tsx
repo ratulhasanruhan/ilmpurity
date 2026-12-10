@@ -1,10 +1,17 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Book, Grid, List, Star, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import CourseCard1 from '@/components/cards/course-card-1';
 import RatingStars from '@/components/rating-stars';
+import { Renderer } from '@/components/rich-editor';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import {
+   Card,
+   CardContent,
+   CardHeader,
+   CardTitle,
+} from '@/components/ui/card';
 import {
    Tooltip,
    TooltipContent,
@@ -14,15 +21,33 @@ import {
 import LandingLayout from '@/layouts/landing';
 import { getQueryParams } from '@/lib/route';
 import { show } from '@/routes/instructors';
+import { show as groupSessionsShow } from '@/routes/tutoring/group-sessions';
+import SlotPicker from '@/tutorbooking/components/slot-picker';
+import { formatDateTime, formatMoney } from '@/tutorbooking/lib/format';
+
+interface TutorBookingProps {
+   durations: number[];
+   defaultDuration: number;
+   maxAdvanceDays: number;
+}
 
 interface InstructorPageProps extends SharedData {
    instructor: Instructor;
+   tutor?: any;
+   tutorBooking?: TutorBookingProps;
+   groupSessions?: any[];
+   currency?: string;
 }
 
 const Show = ({
    instructor,
    system,
    translate,
+   tutor,
+   tutorBooking,
+   groupSessions,
+   currency,
+   auth,
 }: InstructorPageProps & { translate: any }) => {
    const { url } = usePage();
    const urlParams = getQueryParams(url);
@@ -208,7 +233,114 @@ const Show = ({
                   </span>
                </div>
             </div>
+
+            {instructor.biography && (
+               <div className="mt-6 text-sm leading-relaxed">
+                  <Renderer value={instructor.biography} />
+               </div>
+            )}
          </div>
+
+         {/* Booking: same identity as the tutor profile — book time here */}
+         {tutor && tutorBooking && currency && (
+            <div className="mb-10 grid gap-6 lg:grid-cols-3">
+               <div className="lg:col-span-2">
+                  {groupSessions && groupSessions.length > 0 && (
+                     <Card>
+                        <CardHeader>
+                           <CardTitle className="text-base">
+                              Group sessions
+                           </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                           <ul className="divide-y">
+                              {groupSessions.map((session) => (
+                                 <li key={session.uuid}>
+                                    <Link
+                                       href={groupSessionsShow.url(
+                                          session.uuid,
+                                       )}
+                                       className="flex items-center justify-between py-2 text-sm"
+                                    >
+                                       <span className="min-w-0">
+                                          <span className="block truncate font-medium">
+                                             {session.title}
+                                          </span>
+                                          <span className="text-muted-foreground">
+                                             {formatDateTime(
+                                                session.starts_at,
+                                                Intl.DateTimeFormat()
+                                                   .resolvedOptions()
+                                                   .timeZone,
+                                             )}{' '}
+                                             · {session.duration_min} min ·{' '}
+                                             {session.seats_paid}/
+                                             {session.seats_total} seats
+                                          </span>
+                                       </span>
+                                       <span className="text-muted-foreground">
+                                          {formatMoney(
+                                             session.price,
+                                             session.currency,
+                                          )}
+                                       </span>
+                                    </Link>
+                                 </li>
+                              ))}
+                           </ul>
+                        </CardContent>
+                     </Card>
+                  )}
+               </div>
+
+               <Card className="h-fit">
+                  <CardHeader>
+                     <CardTitle className="flex items-baseline justify-between text-base">
+                        Book a session
+                        <span className="text-lg">
+                           {formatMoney(tutor.hourly_rate, currency)}
+                           <span className="text-xs font-normal text-muted-foreground">
+                              {' '}
+                              / hour
+                           </span>
+                        </span>
+                     </CardTitle>
+                     {tutor.trial_rate !== null && (
+                        <p className="text-xs text-muted-foreground">
+                           Trial session:{' '}
+                           {formatMoney(tutor.trial_rate, currency)}
+                        </p>
+                     )}
+                  </CardHeader>
+                  <CardContent>
+                     {tutor.hourly_rate > 0 ? (
+                        <SlotPicker
+                           slug={tutor.slug}
+                           durations={tutorBooking.durations}
+                           defaultDuration={tutorBooking.defaultDuration}
+                           maxAdvanceDays={tutorBooking.maxAdvanceDays}
+                           rate={tutor.hourly_rate}
+                           currency={currency}
+                           subjects={(tutor.subject_details ?? []).map(
+                              (subject: any) => ({
+                                 id: subject.id,
+                                 name: subject.name,
+                              }),
+                           )}
+                           canBook={
+                              auth?.user == null ||
+                              auth?.user?.id !== instructor.user_id
+                           }
+                        />
+                     ) : (
+                        <p className="text-sm text-muted-foreground">
+                           Booking is not open for this tutor yet.
+                        </p>
+                     )}
+                  </CardContent>
+               </Card>
+            </div>
+         )}
 
          {/* Course List Header */}
          <div className="mb-4 flex items-center justify-between">

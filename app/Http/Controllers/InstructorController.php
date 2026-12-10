@@ -61,6 +61,37 @@ class InstructorController extends Controller
     {
         $instructor = $this->instructorService->getInstructorProfile($id);
 
+        // Instructor and tutor are the same identity: if their tutor profile
+        // is approved, the instructor page gets the booking widget too.
+        $props = ['instructor' => $instructor];
+
+        if (function_exists('plugin_active') && plugin_active('TutorBooking')) {
+            $profile = \Modules\TutorBooking\Models\TutorProfile::query()
+                ->approved()
+                ->where('instructor_id', $instructor->id)
+                ->with(['subjects', 'user'])
+                ->first();
+
+            if ($profile) {
+                $settings = app(\Modules\TutorBooking\Services\TutoringSettings::class);
+
+                $props['tutor'] = \Modules\TutorBooking\Support\TutorPresenter::detail($profile);
+                $props['tutorBooking'] = [
+                    'durations' => $settings->durations(),
+                    'defaultDuration' => $settings->defaultDuration(),
+                    'maxAdvanceDays' => $settings->maxAdvanceDays(),
+                ];
+                $props['groupSessions'] = $profile->groupSessions()
+                    ->with('subject')
+                    ->bookable()
+                    ->get()
+                    ->filter(fn ($session) => $session->seatsLeft() > 0)
+                    ->map(fn ($session) => \Modules\TutorBooking\Support\GroupSessionPresenter::card($session))
+                    ->values();
+                $props['currency'] = app('system')?->fields['selling_currency'] ?? 'USD';
+            }
+        }
+
         // Generate meta tags for SEO and social sharing
         $system = app('system');
         $siteName = $system->fields['name'] ?? 'Mentor Learning Management System';
@@ -72,7 +103,7 @@ class InstructorController extends Controller
         $instructorImage = $instructor->user->photo ?? '';
         $ogTitle = $instructor->user->name.' - Expert Instructor';
 
-        return Inertia::render('instructors/show', compact('instructor'))->withViewData([
+        return Inertia::render('instructors/show', $props)->withViewData([
             'metaTitle' => $pageTitle,
             'metaDescription' => $pageDescription,
             'metaKeywords' => $pageKeywords,

@@ -331,7 +331,9 @@ class PageSectionService extends MediaService
     public function getTopInstructors(array $instructorIds, int $limit = 8)
     {
         $instructors = Instructor::query()
-            ->whereIn('id', $instructorIds)
+            ->when($instructorIds, function ($query) use ($instructorIds) {
+                $query->whereIn('id', $instructorIds);
+            })
             ->with(['user', 'courses' => function ($query) {
                 $query->approved();
             }])
