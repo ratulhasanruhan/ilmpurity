@@ -13,10 +13,9 @@ if (methods) {
 
       const phoneInput = document.getElementById("otpPhone");
       if (phoneInput) {
-         if (info.sub_type == 'sslcommerz' || info.sub_type == 'eps') {
+         if (info.sub_type == 'sslcommerz') {
             phoneInput.classList.remove("hidden");
             phoneInput.classList.add("block");
-            phoneInput.setAttribute('required', true);
          } else {
             phoneInput.classList.add("hidden");
             phoneInput.classList.remove("block");
