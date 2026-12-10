@@ -9,9 +9,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { zoomIsEnabled } from '@/lib/zoom';
-import liveClassRoutes from '@/routes/live-class';
 import { destroy as deleteLiveClass } from '@/routes/live-classes';
-import { Link, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { Calendar, Clock, Plus, Trash2, Users } from 'lucide-react';
 
@@ -36,24 +35,19 @@ const LiveClass = () => {
                <h2 className="text-xl font-bold">{dashboard.live_classes}</h2>
 
                <div className="flex items-center gap-3">
-                  {/* Create New Live Class Dialog */}
-                  {isZoomEnabled ? (
-                     <LiveClassForm
-                        courseId={course.id}
-                        title={button.schedule_class}
-                        handler={
-                           <Button className="flex items-center gap-2">
-                              <Plus className="h-4 w-4" />
-                              {button.schedule_class}
-                           </Button>
-                        }
-                     />
-                  ) : (
-                     <Button disabled className="flex items-center gap-2">
-                        <Plus className="h-4 w-4" />
-                        {button.schedule_class}
-                     </Button>
-                  )}
+                  {/* Create New Live Class Dialog — Jitsi needs no
+                      configuration, so scheduling is always available */}
+                  <LiveClassForm
+                     courseId={course.id}
+                     zoomEnabled={isZoomEnabled}
+                     title={button.schedule_class}
+                     handler={
+                        <Button className="flex items-center gap-2">
+                           <Plus className="h-4 w-4" />
+                           {button.schedule_class}
+                        </Button>
+                     }
+                  />
                </div>
             </div>
 
@@ -61,18 +55,6 @@ const LiveClass = () => {
             <div className="space-y-4">
                {liveClasses.length === 0 ? (
                   <div>
-                     {!isZoomEnabled && (
-                        <p className="rounded-lg bg-destructive/5 p-3 text-center text-sm text-red-500 dark:bg-destructive/30">
-                           {dashboard.zoom_not_enabled_message}{' '}
-                           <Link
-                              href={liveClassRoutes.index()}
-                              className="text-blue-500 hover:underline"
-                           >
-                              {dashboard.enable_zoom}
-                           </Link>
-                        </p>
-                     )}
-
                      <div className="p-8 text-center">
                         <Calendar className="mx-auto mb-4 h-12 w-12 text-gray-400" />
                         <h3 className="mb-2 text-lg font-medium">

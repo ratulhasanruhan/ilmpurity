@@ -29,9 +29,16 @@ interface Props {
    handler: React.ReactNode;
    liveClass?: CourseLiveClass;
    courseId: string | number;
+   zoomEnabled?: boolean;
 }
 
-const LiveClassForm = ({ title, liveClass, handler, courseId }: Props) => {
+const LiveClassForm = ({
+   title,
+   liveClass,
+   handler,
+   courseId,
+   zoomEnabled = false,
+}: Props) => {
    const [open, setOpen] = useState(false);
    const { props } = usePage<SharedData>();
    const { translate } = props;
@@ -92,7 +99,10 @@ const LiveClassForm = ({ title, liveClass, handler, courseId }: Props) => {
                                  <SelectItem value="jitsi">
                                     Jitsi Meet (Free)
                                  </SelectItem>
-                                 <SelectItem value="zoom">Zoom</SelectItem>
+                                 {(zoomEnabled ||
+                                    liveClass?.provider === 'zoom') && (
+                                    <SelectItem value="zoom">Zoom</SelectItem>
+                                 )}
                               </SelectContent>
                            </Select>
                            <InputError message={errors.provider} />
