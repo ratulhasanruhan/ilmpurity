@@ -1,15 +1,26 @@
+import CourseCard1 from '@/components/cards/course-card-1';
 import RatingStars from '@/components/rating-stars';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import LandingLayout from '@/layouts/landing';
 import { cn } from '@/lib/utils';
-import { details as courseDetails } from '@/routes/course';
 import { toggle } from '@/routes/tutoring/favourites';
 import { show as groupSessionsShow } from '@/routes/tutoring/group-sessions';
 import { edit } from '@/routes/tutoring/profile';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BadgeCheck, GraduationCap, Heart, Link as LinkIcon, MapPin } from 'lucide-react';
+import {
+   BadgeCheck,
+   Facebook,
+   Globe,
+   Heart,
+   Linkedin,
+   MapPin,
+   Pencil,
+   Twitter,
+   Youtube,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import SlotPicker from '../../../components/slot-picker';
 import { formatDateTime, formatMoney, initials, plural } from '../../../lib/format';
@@ -21,6 +32,18 @@ const SOCIAL_LABELS: Record<string, string> = {
    x: 'X',
    twitter: 'X',
    website: 'Website',
+};
+
+const SOCIAL_ICONS: Record<
+   string,
+   typeof Globe
+> = {
+   facebook: Facebook,
+   linkedin: Linkedin,
+   youtube: Youtube,
+   x: Twitter,
+   twitter: Twitter,
+   website: Globe,
 };
 
 const Section = ({
@@ -64,127 +87,192 @@ const Show = () => {
 
             <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
                <div className="space-y-6">
-                  <div className="flex flex-wrap items-start gap-5">
-                     <Avatar className="h-24 w-24">
-                        {tutor.photo && (
-                           <AvatarImage src={tutor.photo} alt="" />
-                        )}
-                        <AvatarFallback className="text-2xl">
-                           {initials(tutor.name)}
-                        </AvatarFallback>
-                     </Avatar>
+                  <Card className="overflow-hidden pt-0">
+                     <div className="h-24 bg-gradient-to-r from-primary/20 via-primary/5 to-transparent" />
+                     <CardContent className="px-6">
+                        <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
+                           <Avatar className="h-28 w-28 ring-4 ring-card">
+                              {tutor.photo && (
+                                 <AvatarImage src={tutor.photo} alt="" />
+                              )}
+                              <AvatarFallback className="text-3xl">
+                                 {initials(tutor.name)}
+                              </AvatarFallback>
+                           </Avatar>
 
-                     <div className="min-w-0 flex-1 space-y-2">
-                        <h1 className="flex items-center gap-2 text-2xl font-bold">
-                           {tutor.name}
-                           {tutor.verified && (
-                              <BadgeCheck
-                                 className="h-5 w-5 text-primary"
-                                 aria-label="Verified tutor"
-                              />
-                           )}
-                        </h1>
-                        {tutor.headline && (
-                           <p className="text-muted-foreground">
-                              {tutor.headline}
-                           </p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                           <span className="flex items-center gap-2">
-                              <RatingStars
-                                 rating={tutor.rating}
-                                 starClass="h-4 w-4"
-                              />
-                              {tutor.rating_count > 0
-                                 ? `${tutor.rating.toFixed(1)} · ${plural(tutor.rating_count, 'review')}`
-                                 : 'No reviews yet'}
-                           </span>
-                           {tutor.sessions_completed > 0 && (
-                              <span>
-                                 {plural(tutor.sessions_completed, 'session')}
-                              </span>
-                           )}
-                           {students > 0 && (
-                              <span>{plural(students, 'student')}</span>
-                           )}
-                           {courses.length > 0 && (
-                              <span>{plural(courses.length, 'course')}</span>
-                           )}
-                           {tutor.experience_years > 0 && (
-                              <span>
-                                 {plural(tutor.experience_years, 'year')}{' '}
-                                 teaching
-                              </span>
-                           )}
-                           {(tutor.city || tutor.country) && (
-                              <span className="flex items-center gap-1">
-                                 <MapPin className="h-3.5 w-3.5" />
-                                 {[tutor.city, tutor.country]
-                                    .filter(Boolean)
-                                    .join(', ')}
-                              </span>
-                           )}
+                           <div className="flex items-center gap-2">
+                              {isOwner && (
+                                 <Button variant="outline" size="sm" asChild>
+                                    <Link href={edit.url()}>
+                                       <Pencil className="h-3.5 w-3.5" />
+                                       Edit profile
+                                    </Link>
+                                 </Button>
+                              )}
+                              {auth.user && !isOwner && isPublished && (
+                                 <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                       router.post(
+                                          toggle.url(tutor.slug),
+                                          {},
+                                          { preserveScroll: true },
+                                       )
+                                    }
+                                    aria-pressed={tutor.is_favourite}
+                                 >
+                                    <Heart
+                                       className={cn(
+                                          'h-4 w-4',
+                                          tutor.is_favourite &&
+                                             'fill-red-500 text-red-500',
+                                       )}
+                                    />
+                                    {tutor.is_favourite ? 'Saved' : 'Save'}
+                                 </Button>
+                              )}
+                           </div>
                         </div>
-                        {Object.keys(tutor.social_links).length > 0 && (
-                           <div className="flex flex-wrap gap-3">
+
+                        <div className="mt-4 space-y-2">
+                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <h1 className="flex items-center gap-2 text-2xl font-bold">
+                                 {tutor.name}
+                                 {tutor.verified && (
+                                    <BadgeCheck
+                                       className="h-5 w-5 text-primary"
+                                       aria-label="Verified tutor"
+                                    />
+                                 )}
+                              </h1>
+                              <Badge>{tutor.badge}</Badge>
+                              {tutor.featured && (
+                                 <Badge variant="secondary">Featured</Badge>
+                              )}
+                              {tutor.teaching_style && (
+                                 <Badge variant="outline">
+                                    {tutor.teaching_style}
+                                 </Badge>
+                              )}
+                           </div>
+
+                           {tutor.headline && (
+                              <p className="text-muted-foreground">
+                                 {tutor.headline}
+                              </p>
+                           )}
+
+                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                              <span className="flex items-center gap-2">
+                                 <RatingStars
+                                    rating={tutor.rating}
+                                    starClass="h-4 w-4"
+                                 />
+                                 {tutor.rating_count > 0
+                                    ? `${tutor.rating.toFixed(1)} · ${plural(tutor.rating_count, 'review')}`
+                                    : 'No reviews yet'}
+                              </span>
+                              {(tutor.city || tutor.country) && (
+                                 <span className="flex items-center gap-1">
+                                    <MapPin className="h-3.5 w-3.5" />
+                                    {[tutor.city, tutor.country]
+                                       .filter(Boolean)
+                                       .join(', ')}
+                                 </span>
+                              )}
+                           </div>
+
+                           <div className="flex flex-wrap gap-2">
                               {(
                                  Object.entries(tutor.social_links) as [
                                     string,
                                     string,
                                  ][]
-                              ).map(
-                                 ([name, url]) => (
+                              ).map(([name, url]) => {
+                                 const Icon = SOCIAL_ICONS[name] ?? Globe;
+                                 return (
                                     <a
                                        key={name}
                                        href={url}
                                        target="_blank"
                                        rel="noopener noreferrer"
-                                       className="flex items-center gap-1 text-sm text-primary hover:underline"
+                                       title={SOCIAL_LABELS[name] ?? name}
+                                       className="flex h-8 w-8 items-center justify-center rounded-full border text-muted-foreground transition hover:border-primary hover:text-primary"
                                     >
-                                       <LinkIcon className="h-3.5 w-3.5" />
-                                       {SOCIAL_LABELS[name] ?? name}
+                                       <Icon className="h-4 w-4" />
                                     </a>
-                                 ),
-                              )}
+                                 );
+                              })}
                            </div>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                           <Badge>{tutor.badge}</Badge>
-                           {tutor.featured && (
-                              <Badge variant="secondary">Featured</Badge>
-                           )}
-                           {tutor.teaching_style && (
-                              <Badge variant="outline">
-                                 {tutor.teaching_style}
-                              </Badge>
+
+                           {[
+                              {
+                                 label: 'Sessions',
+                                 value: tutor.sessions_completed,
+                              },
+                              { label: 'Students', value: students },
+                              { label: 'Courses', value: courses.length },
+                              {
+                                 label: 'Years exp.',
+                                 value: tutor.experience_years,
+                              },
+                           ].some((s) => s.value > 0) && (
+                              <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-4">
+                                 {[
+                                    {
+                                       label: 'Sessions',
+                                       value: tutor.sessions_completed,
+                                    },
+                                    { label: 'Students', value: students },
+                                    {
+                                       label: 'Courses',
+                                       value: courses.length,
+                                    },
+                                    {
+                                       label: 'Years exp.',
+                                       value: tutor.experience_years,
+                                    },
+                                 ]
+                                    .filter((s) => s.value > 0)
+                                    .map((s) => (
+                                       <div
+                                          key={s.label}
+                                          className="rounded-lg border bg-muted/40 px-3 py-2 text-center"
+                                       >
+                                          <div className="text-xl font-semibold">
+                                             {s.value}
+                                          </div>
+                                          <div className="text-xs text-muted-foreground">
+                                             {s.label}
+                                          </div>
+                                       </div>
+                                    ))}
+                              </div>
                            )}
                         </div>
-                     </div>
+                     </CardContent>
+                  </Card>
 
-                     {auth.user && !isOwner && isPublished && (
-                        <button
-                           type="button"
-                           onClick={() =>
-                              router.post(
-                                 toggle.url(tutor.slug),
-                                 {},
-                                 { preserveScroll: true },
-                              )
-                           }
-                           aria-pressed={tutor.is_favourite}
-                           className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
-                        >
-                           <Heart
-                              className={cn(
-                                 'h-4 w-4',
-                                 tutor.is_favourite &&
-                                    'fill-red-500 text-red-500',
-                              )}
-                           />
-                           {tutor.is_favourite ? 'Saved' : 'Save'}
-                        </button>
-                     )}
-                  </div>
+                  {tutor.bio && (
+                     <Section title="About">
+                        <p className="text-sm leading-relaxed whitespace-pre-line">
+                           {tutor.bio}
+                        </p>
+                        {tutor.best_for.length > 0 && (
+                           <p className="mt-4 text-sm">
+                              <span className="font-medium">Best for: </span>
+                              {tutor.best_for.join(', ')}
+                           </p>
+                        )}
+                        {tutor.languages.length > 0 && (
+                           <p className="mt-1 text-sm">
+                              <span className="font-medium">Teaches in: </span>
+                              {tutor.languages.join(', ')}
+                           </p>
+                        )}
+                     </Section>
+                  )}
 
                   {groupSessions.length > 0 && (
                      <Section title="Group sessions">
@@ -221,72 +309,18 @@ const Show = () => {
                   )}
 
                   {courses.length > 0 && (
-                     <Section title={`Courses (${courses.length})`}>
-                        <ul className="grid gap-4 sm:grid-cols-2">
+                     <div className="space-y-4">
+                        <h2 className="text-lg font-semibold">
+                           Courses ({courses.length})
+                        </h2>
+                        <div className="grid gap-5 sm:grid-cols-2">
                            {courses.map((course) => (
-                              <li key={course.id}>
-                                 <Link
-                                    href={courseDetails({
-                                       slug: course.slug,
-                                       id: course.id,
-                                    })}
-                                    className="group flex gap-3 rounded-lg border p-3 transition hover:border-primary/50 hover:shadow-sm"
-                                 >
-                                    {course.thumbnail ? (
-                                       <img
-                                          src={course.thumbnail}
-                                          alt=""
-                                          className="h-16 w-24 shrink-0 rounded-md object-cover"
-                                       />
-                                    ) : (
-                                       <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                                          <GraduationCap className="h-6 w-6" />
-                                       </div>
-                                    )}
-                                    <span className="min-w-0">
-                                       <span className="line-clamp-2 text-sm font-medium group-hover:text-primary">
-                                          {course.title}
-                                       </span>
-                                       <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                                          {course.level && (
-                                             <span className="capitalize">
-                                                {course.level}
-                                             </span>
-                                          )}
-                                          <span className="font-medium text-foreground">
-                                             {formatMoney(
-                                                course.discount_price ?? course.price,
-                                                currency,
-                                             )}
-                                          </span>
-                                       </span>
-                                    </span>
-                                 </Link>
-                              </li>
+                              <CourseCard1 key={course.id} course={course} />
                            ))}
-                        </ul>
-                     </Section>
+                        </div>
+                     </div>
                   )}
 
-                  {tutor.bio && (
-                     <Section title="About">
-                        <p className="text-sm leading-relaxed whitespace-pre-line">
-                           {tutor.bio}
-                        </p>
-                        {tutor.best_for.length > 0 && (
-                           <p className="mt-4 text-sm">
-                              <span className="font-medium">Best for: </span>
-                              {tutor.best_for.join(', ')}
-                           </p>
-                        )}
-                        {tutor.languages.length > 0 && (
-                           <p className="mt-1 text-sm">
-                              <span className="font-medium">Teaches in: </span>
-                              {tutor.languages.join(', ')}
-                           </p>
-                        )}
-                     </Section>
-                  )}
 
                   {tutor.subject_details.length > 0 && (
                      <Section title="Subjects">

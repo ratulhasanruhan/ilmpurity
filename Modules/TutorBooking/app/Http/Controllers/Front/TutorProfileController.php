@@ -65,17 +65,12 @@ class TutorProfileController extends Controller
                 ])->all() : [],
             'courses' => $profile->instructor?->courses()
                 ->approved()
+                ->with('sections.section_lessons')
+                ->withCount('enrollments')
+                ->withCount('reviews')
+                ->withAvg('reviews as average_rating', 'rating')
                 ->latest('id')
-                ->get(['id', 'instructor_id', 'title', 'slug', 'thumbnail', 'price', 'discount_price', 'level', 'course_category_id'])
-                ->map(fn ($course) => [
-                    'id' => $course->id,
-                    'title' => $course->title,
-                    'slug' => $course->slug,
-                    'thumbnail' => $course->thumbnail,
-                    'price' => $course->price,
-                    'discount_price' => $course->discount_price,
-                    'level' => $course->level,
-                ])->all() ?? [],
+                ->get() ?? [],
             'students' => $profile->instructor_id
                 ? DB::table('course_enrollments')
                     ->join('courses', 'courses.id', '=', 'course_enrollments.course_id')
