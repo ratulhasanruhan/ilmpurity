@@ -22,7 +22,6 @@ class LiveClassController extends Controller
     {
         $user = Auth::user();
         $live_class = CourseLiveClass::with('course')->find($id);
-        $watchHistory = $this->coursePlayerService->getWatchHistory(['course_id' => $live_class->course_id]);
 
         if (! $live_class) {
             abort(404, 'Live class not found');
@@ -37,6 +36,8 @@ class LiveClassController extends Controller
                 return redirect()->away($meetingInfo['join_url']);
             }
         }
+
+        $watchHistory = $this->coursePlayerService->getWatchHistory(['course_id' => $live_class->course_id]);
 
         // Always use the embedded SDK approach
         return Inertia::render('course-player/live-class/zoom-live-class', [

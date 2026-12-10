@@ -200,7 +200,7 @@ class CourseService extends MediaService
                 'instructor.user:id,name',
 
                 // Live-class tab
-                'live_classes:id,course_id,class_topic,class_date_and_time,class_note',
+                'live_classes:id,course_id,class_topic,class_date_and_time,class_note,provider,additional_info',
 
                 // Assignment tab
                 'assignments' => function ($query) {
@@ -231,7 +231,7 @@ class CourseService extends MediaService
             ->with([
                 'instructor:id,user_id',
                 'instructor.user:id',
-                'live_classes:id,course_id,class_topic,class_date_and_time,class_date_and_time,class_note,additional_info',
+                'live_classes:id,course_id,class_topic,class_date_and_time,class_date_and_time,class_note,provider,additional_info',
                 'sections' => function ($query) use ($user) {
                     $query->select(['id', 'course_id', 'title', 'sort', 'parent_id', 'children_order'])->with([
                         'section_lessons:id,course_section_id,title,lesson_type,duration',

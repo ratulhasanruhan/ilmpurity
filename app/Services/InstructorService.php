@@ -117,7 +117,7 @@ class InstructorService extends MediaService
             ->selectRaw('(SELECT AVG(rating) FROM exam_reviews
             INNER JOIN exams ON exam_reviews.exam_id = exams.id
             WHERE exams.instructor_id = instructors.id) as total_exam_average_rating')
-            ->first();
+            ->firstOrFail();
     }
 
     public function getInstructorWithStatistics(string $id): Instructor

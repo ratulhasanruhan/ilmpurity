@@ -110,7 +110,7 @@ const LiveClassStatus = ({ courseId, liveClass, zoomConfig }: Props) => {
 
          {/* Join button - show for live classes or when about to start */}
          {status === 'live' ? (
-            isSdkConfig ? (
+            isSdkConfig || !liveClass.additional_info?.join_url ? (
                <Link href={liveClassRoutes.start(liveClass.id)}>
                   <Button
                      size="sm"

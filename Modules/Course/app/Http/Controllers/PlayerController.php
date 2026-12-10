@@ -29,6 +29,10 @@ class PlayerController extends Controller
         $user = Auth::user();
         $watchHistory = $this->sectionService->initWatchHistory($request->course_id, 'lesson', $user->id);
 
+        if (! $watchHistory) {
+            return back()->with('error', 'This course has no playable content yet.');
+        }
+
         return redirect()->route('course.play.start', [
             'type' => $watchHistory->current_watching_type,
             'watch_history' => $watchHistory->id,

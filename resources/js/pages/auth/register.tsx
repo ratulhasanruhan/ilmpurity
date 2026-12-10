@@ -81,12 +81,28 @@ export default function Register({ googleLogIn, recaptcha }: RegisterProps) {
                      </div>
 
                      <div className="grid gap-2">
+                        <Label htmlFor="phone">{input.phone}</Label>
+                        <Input
+                           id="phone"
+                           name="phone"
+                           type="tel"
+                           required
+                           tabIndex={3}
+                           autoComplete="tel"
+                           keyboardType="phone-pad"
+                           disabled={processing}
+                           placeholder={input.phone_number_placeholder}
+                        />
+                        <InputError message={errors.phone} />
+                     </div>
+
+                     <div className="grid gap-2">
                         <Label htmlFor="password">{input.password}</Label>
                         <PasswordInput
                            id="password"
                            name="password"
                            required
-                           tabIndex={3}
+                           tabIndex={4}
                            autoComplete="new-password"
                            disabled={processing}
                            placeholder={input.password_placeholder}
@@ -102,7 +118,7 @@ export default function Register({ googleLogIn, recaptcha }: RegisterProps) {
                            id="password_confirmation"
                            name="password_confirmation"
                            required
-                           tabIndex={4}
+                           tabIndex={5}
                            autoComplete="new-password"
                            disabled={processing}
                            placeholder={input.confirm_password}
@@ -125,7 +141,7 @@ export default function Register({ googleLogIn, recaptcha }: RegisterProps) {
 
                      <LoadingButton
                         className="mt-2 w-full"
-                        tabIndex={5}
+                        tabIndex={6}
                         loading={processing}
                      >
                         {button.create}
@@ -156,7 +172,7 @@ export default function Register({ googleLogIn, recaptcha }: RegisterProps) {
                      <span className="text-muted-foreground">
                         {auth.have_account}
                      </span>
-                     <TextLink href={index()} tabIndex={6}>
+                     <TextLink href={index()} tabIndex={7}>
                         {button.login}
                      </TextLink>
                   </div>
