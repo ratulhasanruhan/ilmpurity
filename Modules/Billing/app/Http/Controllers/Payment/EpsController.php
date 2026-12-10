@@ -23,7 +23,7 @@ class EpsController extends Controller
     public function index(Request $request)
     {
         $request->validate([
-            'phone' => ['required', 'string'],
+            'phone' => ['nullable', 'string'],
             'item_type' => ['required', 'string'],
             'item_id' => ['required'],
         ]);
@@ -82,7 +82,7 @@ class EpsController extends Controller
             'cancelUrl' => route('payments.eps.cancel', ['tran_id' => $tranId]),
             'customerName' => $user->name ?? 'Customer',
             'customerEmail' => $user->email ?? 'customer@example.com',
-            'customerPhone' => (string) $request->phone,
+            'customerPhone' => (string) ($request->phone ?? $user->phone ?? ''),
             'productName' => $item->title ?? 'Course Purchase',
         ]);
 

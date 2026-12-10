@@ -27,7 +27,7 @@ class SslCommerzController extends Controller
     public function index(Request $request)
     {
         $request->validate([
-            'phone' => ['required', 'string'],
+            'phone' => ['nullable', 'string'],
             'item_type' => ['required', 'string'],
             'item_id' => ['required'],
         ]);
@@ -77,7 +77,7 @@ class SslCommerzController extends Controller
         // CUSTOMER INFORMATION
         $post_data['cus_name'] = $user->name ?? 'Customer';
         $post_data['cus_email'] = $user->email ?? 'customer@example.com';
-        $post_data['cus_phone'] = (string) $request->phone;
+        $post_data['cus_phone'] = (string) ($request->phone ?? $user->phone ?? '');
 
         $post_data['shipping_method'] = 'NO';
         $post_data['product_name'] = $productName;
