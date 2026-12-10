@@ -9,7 +9,7 @@ import { toggle } from '@/routes/tutoring/favourites';
 import { show as groupSessionsShow } from '@/routes/tutoring/group-sessions';
 import { edit } from '@/routes/tutoring/profile';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BadgeCheck, Heart, Link as LinkIcon, MapPin } from 'lucide-react';
+import { BadgeCheck, GraduationCap, Heart, Link as LinkIcon, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import SlotPicker from '../../../components/slot-picker';
 import { formatDateTime, formatMoney, initials, plural } from '../../../lib/format';
@@ -39,7 +39,7 @@ const Section = ({
 );
 
 const Show = () => {
-   const { tutor, groupSessions, courses, booking, currency, isOwner, isPublished, auth, reviews } =
+   const { tutor, groupSessions, courses, students, booking, currency, isOwner, isPublished, auth, reviews } =
       usePage<TutorShowProps>().props;
 
    return (
@@ -103,6 +103,12 @@ const Show = () => {
                               <span>
                                  {plural(tutor.sessions_completed, 'session')}
                               </span>
+                           )}
+                           {students > 0 && (
+                              <span>{plural(students, 'student')}</span>
+                           )}
+                           {courses.length > 0 && (
+                              <span>{plural(courses.length, 'course')}</span>
                            )}
                            {tutor.experience_years > 0 && (
                               <span>
@@ -215,8 +221,8 @@ const Show = () => {
                   )}
 
                   {courses.length > 0 && (
-                     <Section title="Courses">
-                        <ul className="divide-y">
+                     <Section title={`Courses (${courses.length})`}>
+                        <ul className="grid gap-4 sm:grid-cols-2">
                            {courses.map((course) => (
                               <li key={course.id}>
                                  <Link
@@ -224,23 +230,36 @@ const Show = () => {
                                        slug: course.slug,
                                        id: course.id,
                                     })}
-                                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                                    className="group flex gap-3 rounded-lg border p-3 transition hover:border-primary/50 hover:shadow-sm"
                                  >
+                                    {course.thumbnail ? (
+                                       <img
+                                          src={course.thumbnail}
+                                          alt=""
+                                          className="h-16 w-24 shrink-0 rounded-md object-cover"
+                                       />
+                                    ) : (
+                                       <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                                          <GraduationCap className="h-6 w-6" />
+                                       </div>
+                                    )}
                                     <span className="min-w-0">
-                                       <span className="block truncate font-medium">
+                                       <span className="line-clamp-2 text-sm font-medium group-hover:text-primary">
                                           {course.title}
                                        </span>
-                                       {course.level && (
-                                          <span className="text-muted-foreground capitalize">
-                                             {course.level}
+                                       <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                                          {course.level && (
+                                             <span className="capitalize">
+                                                {course.level}
+                                             </span>
+                                          )}
+                                          <span className="font-medium text-foreground">
+                                             {formatMoney(
+                                                course.discount_price ?? course.price,
+                                                currency,
+                                             )}
                                           </span>
-                                       )}
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                       {formatMoney(
-                                          course.discount_price ?? course.price,
-                                          currency,
-                                       )}
+                                       </span>
                                     </span>
                                  </Link>
                               </li>

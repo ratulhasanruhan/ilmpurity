@@ -158,6 +158,7 @@ interface TutorShowProps extends SharedData {
       approvalMode: 'auto' | 'manual';
       maxAdvanceDays: number;
    };
+   students: number;
    currency: string;
    isOwner: boolean;
    isPublished: boolean;

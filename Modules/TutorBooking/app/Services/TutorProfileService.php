@@ -93,9 +93,9 @@ class TutorProfileService
 
     /**
      * user.social_links is a JSON string of {host, profile_link} entries; the
-     * tutor profile stores a plain array.
+     * tutor profile stores a {host => url} map.
      *
-     * @return array<int, array{host: string, profile_link: string}>
+     * @return array<string, string>
      */
     private function normalizeSocialLinks(mixed $links): array
     {
@@ -104,8 +104,8 @@ class TutorProfileService
         }
 
         return collect(is_array($links) ? $links : [])
-            ->filter(fn ($link) => is_array($link) && ! empty($link['profile_link']))
-            ->values()
+            ->filter(fn ($link) => is_array($link) && ! empty($link['host']) && ! empty($link['profile_link']))
+            ->mapWithKeys(fn ($link) => [(string) $link['host'] => (string) $link['profile_link']])
             ->all();
     }
 
@@ -201,6 +201,8 @@ class TutorProfileService
      */
     private function saveBasics(TutorProfile $profile, array $data): void
     {
+        $socialLinks = collect($data['social_links'] ?? [])->filter()->all();
+
         $profile->update([
             'headline' => $data['headline'],
             'bio' => $data['bio'],
@@ -208,7 +210,17 @@ class TutorProfileService
             'city' => $data['city'] ?? null,
             'timezone' => $data['timezone'],
             'languages' => array_values(array_unique(array_map('trim', $data['languages']))),
-            'social_links' => collect($data['social_links'] ?? [])->filter()->all(),
+            'social_links' => $socialLinks,
+        ]);
+
+        // Same identity in both places: tutor edits flow back to the
+        // instructor/user records.
+        $profile->instructor?->update(['biography' => $data['bio']]);
+        $profile->user->update([
+            'social_links' => collect($socialLinks)
+                ->map(fn ($url, $host) => ['host' => $host, 'profile_link' => $url])
+                ->values()
+                ->all(),
         ]);
     }
 

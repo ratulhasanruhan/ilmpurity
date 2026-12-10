@@ -4,6 +4,7 @@ namespace Modules\TutorBooking\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\TutorBooking\Models\Favourite;
@@ -75,6 +76,13 @@ class TutorProfileController extends Controller
                     'discount_price' => $course->discount_price,
                     'level' => $course->level,
                 ])->all() ?? [],
+            'students' => $profile->instructor_id
+                ? DB::table('course_enrollments')
+                    ->join('courses', 'courses.id', '=', 'course_enrollments.course_id')
+                    ->where('courses.instructor_id', $profile->instructor_id)
+                    ->distinct()
+                    ->count('course_enrollments.user_id')
+                : 0,
             'currency' => app('system')?->fields['selling_currency'] ?? 'USD',
             'isOwner' => $isOwner,
             'isPublished' => $profile->isApproved(),
