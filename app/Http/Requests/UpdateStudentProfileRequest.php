@@ -23,7 +23,8 @@ class UpdateStudentProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
+            'name' => 'sometimes|required|string|max:255',
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{10,15}$/'],
             'photo' => 'nullable|image|mimes:jpeg,png,jpg|max:1024',
             'photo_media_url' => 'nullable|url',
             'social_links' => 'nullable|json',

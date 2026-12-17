@@ -11,6 +11,7 @@ import Curriculum from './partials/curriculum';
 import Details from './partials/details';
 import Instructor from './partials/instructor';
 import Overview from './partials/overview';
+import StickyBuyBar from './partials/sticky-buy-bar';
 
 const Show = ({ course, system, translate }: CourseDetailsProps) => {
    const { button, frontend } = translate;
@@ -188,6 +189,8 @@ const Show = ({ course, system, translate }: CourseDetailsProps) => {
                <CoursePreview />
             </div>
          </div>
+
+         <StickyBuyBar />
       </>
    );
 };

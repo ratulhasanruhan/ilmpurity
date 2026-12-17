@@ -32,6 +32,24 @@ const CoursePreview = () => {
                   alt=""
                />
 
+               <div className="absolute top-2 left-2 flex flex-wrap gap-1.5">
+                  {course.discount ? (
+                     <span className="rounded-md bg-green-600 px-2 py-1 text-xs font-bold text-white shadow">
+                        -{course.discount}% OFF
+                     </span>
+                  ) : null}
+                  {course.pricing_type === 'free' && (
+                     <span className="rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground shadow uppercase">
+                        Free
+                     </span>
+                  )}
+                  {course.level && (
+                     <span className="rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white capitalize backdrop-blur">
+                        {course.level}
+                     </span>
+                  )}
+               </div>
+
                {course.preview && (
                   <Dialog>
                      <DialogTrigger asChild>
@@ -57,26 +75,33 @@ const CoursePreview = () => {
                )}
             </div>
 
-            <h2 className="text-4xl font-bold capitalize">
-               {course.pricing_type === 'free' ? (
-                  course.pricing_type
-               ) : course.discount ? (
-                  <>
-                     <span className="font-semibold">
-                        {amount(course.discount_price as number)}
-                     </span>
-                     <span className="ml-2 text-base font-medium text-muted-foreground line-through">
-                        {amount(course.price)}
-                     </span>
-                  </>
-               ) : (
-                  <>
-                     <span className="font-semibold">
-                        {amount(course.price)}
-                     </span>
-                  </>
-               )}
-            </h2>
+            <div>
+               <h2 className="text-4xl font-bold capitalize">
+                  {course.pricing_type === 'free' ? (
+                     course.pricing_type
+                  ) : course.discount ? (
+                     <>
+                        <span className="font-semibold">
+                           {amount(course.discount_price as number)}
+                        </span>
+                        <span className="ml-2 text-base font-medium text-muted-foreground line-through">
+                           {amount(course.price)}
+                        </span>
+                     </>
+                  ) : (
+                     <>
+                        <span className="font-semibold">
+                           {amount(course.price)}
+                        </span>
+                     </>
+                  )}
+               </h2>
+               {course.discount ? (
+                  <p className="mt-1 text-sm font-medium text-green-600">
+                     You save {amount(course.price - (course.discount_price as number))}
+                  </p>
+               ) : null}
+            </div>
 
             <EnrollOrPlayerButton />
          </div>

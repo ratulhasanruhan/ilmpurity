@@ -9,12 +9,14 @@ import {
    Settings as SettingsIcon,
    ShoppingBag,
    UserCircle,
+   X,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import Tabs from '@/components/tabs';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { TabsContent } from '@/components/ui/tabs';
@@ -22,6 +24,7 @@ import useScreen from '@/hooks/use-screen';
 import LandingLayout from '@/layouts/landing';
 import { moduleAvailable, pluginActive } from '@/lib/plugin';
 import { logout } from '@/routes';
+import { update as studentProfileUpdate } from '@/routes/student/profile';
 import { send } from '@/routes/verification';
 import TabLists from './tab-lists';
 
@@ -147,6 +150,8 @@ const Layout = ({ children, tab }: { children: ReactNode; tab: string }) => {
                      </div>
                   )}
 
+                  {!auth.user.phone && <PhonePrompt />}
+
                   {tabs.map(({ id, slug }) => (
                      <TabsContent key={id} value={slug} className="m-0">
                         {screen < 768 && (
@@ -175,6 +180,68 @@ const Layout = ({ children, tab }: { children: ReactNode; tab: string }) => {
             </Tabs>
          </div>
       </LandingLayout>
+   );
+};
+
+/** Asks Google-sign-in users (who skipped the phone field) for a number.
+ *  Dismissible — checkout already falls back to whatever is saved here. */
+const PhonePrompt = () => {
+   const { props } = usePage<SharedData>();
+   const [dismissed, setDismissed] = useState(false);
+   const [phone, setPhone] = useState('');
+
+   if (dismissed) return null;
+
+   return (
+      <Form
+         method="post"
+         action={studentProfileUpdate.url()}
+         className="mb-6"
+         onSuccess={() => setDismissed(true)}
+      >
+         {({ processing, errors }) => (
+            <div className="flex flex-col items-center justify-between gap-3 rounded-md border border-blue-200 bg-blue-50 p-4 sm:flex-row">
+               <p className="text-sm font-medium text-blue-800">
+                  Add your phone number — it's used for payment receipts and
+                  order updates.
+               </p>
+               <div className="flex w-full items-center gap-2 sm:w-auto">
+                  <Input
+                     type="tel"
+                     name="phone"
+                     value={phone}
+                     onChange={(e) => setPhone(e.target.value)}
+                     placeholder="+8801XXXXXXXXX"
+                     className="h-9 bg-white sm:w-48"
+                     pattern="^\+?[0-9]{10,15}$"
+                     required
+                  />
+                  <Button
+                     type="submit"
+                     size="sm"
+                     disabled={processing}
+                     className="shrink-0"
+                  >
+                     {processing && (
+                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                     )}
+                     Save
+                  </Button>
+                  <button
+                     type="button"
+                     aria-label="Dismiss"
+                     onClick={() => setDismissed(true)}
+                     className="shrink-0 text-blue-400 hover:text-blue-600"
+                  >
+                     <X className="h-4 w-4" />
+                  </button>
+               </div>
+               {errors.phone && (
+                  <p className="w-full text-xs text-red-600">{errors.phone}</p>
+               )}
+            </div>
+         )}
+      </Form>
    );
 };
 
