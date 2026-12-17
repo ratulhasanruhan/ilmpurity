@@ -153,7 +153,7 @@ const Show = ({ course, system, translate }: CourseDetailsProps) => {
             </script>
          </Head>
 
-         <div className="container grid grid-cols-1 gap-7 py-10 md:grid-cols-3">
+         <div className="container grid grid-cols-1 gap-7 py-10 pb-24 md:grid-cols-3">
             <div className="space-y-8 md:col-span-2">
                <CourseHeader course={course} />
 

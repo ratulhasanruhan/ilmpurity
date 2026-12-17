@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import ReCAPTCHA from 'react-google-recaptcha';
+import Google from '@/components/icons/google';
 import InputError from '@/components/input-error';
 import LoadingButton from '@/components/loading-button';
 import PasswordInput from '@/components/password-input';
@@ -134,8 +135,9 @@ export default function Login({ status, recaptcha, googleLogIn }: LoginProps) {
                               <Button
                                  type="button"
                                  variant="outline"
-                                 className="w-full"
+                                 className="w-full gap-2"
                               >
+                                 <Google />
                                  {button.continue_with_google}
                               </Button>
                            </a>
