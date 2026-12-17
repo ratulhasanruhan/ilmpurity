@@ -4,8 +4,20 @@ import courseLanguages from '@/data/course-languages';
 import { secondsToDuration } from '@/lib/utils';
 import { show } from '@/routes/instructors';
 import { Link, usePage } from '@inertiajs/react';
-import { Clock, GraduationCap, Languages, Users } from 'lucide-react';
+import {
+   Award,
+   CalendarClock,
+   Clock,
+   Globe,
+   Star,
+   Users,
+} from 'lucide-react';
 
+/**
+ * Dark hero band at the top of the course details page — category chip,
+ * title, short description and the at-a-glance meta row. The sidebar card
+ * visually overlaps this band from below.
+ */
 const CourseHeader = ({ course }: { course: Course }) => {
    const { props } = usePage<SharedData>();
    const { translate } = props;
@@ -15,66 +27,102 @@ const CourseHeader = ({ course }: { course: Course }) => {
       (language) => language.value === course.language,
    );
 
+   const meta: { icon: typeof Users; label: string }[] = [
+      {
+         icon: Users,
+         label: `${course.enrollments_count || 0} ${frontend.enrolled_students}`,
+      },
+      {
+         icon: Clock,
+         label: secondsToDuration(course.lessons_duration as null | number),
+      },
+      ...(courseLanguage
+         ? [{ icon: Globe, label: courseLanguage.label }]
+         : []),
+      {
+         icon: Award,
+         label: frontend.course_certificate,
+      },
+      {
+         icon: CalendarClock,
+         label:
+            course.expiry_type === 'lifetime'
+               ? 'Lifetime access'
+               : `${course.expiry_duration}`,
+      },
+   ].filter((m) => m.label);
+
    return (
-      <div className="space-y-7">
-         <h1 className="text-3xl font-semibold md:text-4xl">{title}</h1>
-
-         <p>{short_description}</p>
-
-         <div className="grid grid-cols-2 gap-y-4 lg:grid-cols-3">
-            {/* Instructor Info */}
-            <Link href={show({ instructor: instructor.id })}>
-               <div className="group flex items-center gap-2">
-                  <Avatar>
-                     <AvatarImage
-                        src={instructor.user.photo || ''}
-                        alt={instructor.user.name}
-                        className="object-cover"
-                     />
-                     <AvatarFallback>{instructor.user.name[0]}</AvatarFallback>
-                  </Avatar>
-                  <span className="font-medium group-hover:underline">
-                     {instructor.user.name}
-                  </span>
-               </div>
-            </Link>
-
-            {/* Rating */}
-            <div className="flex items-center gap-1">
-               <p className="font-semibold">
-                  {average_rating ? Number(average_rating).toFixed(1) : 0}
-               </p>
-               <RatingStars rating={average_rating || 0} starClass="w-4 h-5" />
-            </div>
-
-            {/* Language */}
-            <div className="flex items-center gap-2">
-               <Languages className="h-5 w-5" />
-               <span>{courseLanguage?.label}</span>
-            </div>
-
-            {/* Certificate */}
-            <div className="flex items-center gap-2">
-               <GraduationCap className="h-5 w-5" />
-               <span>{frontend.course_certificate}</span>
-            </div>
-
-            {/* Students */}
-            <div className="flex items-center gap-2">
-               <Users className="h-5 w-5" />
-               <span>
-                  {course.enrollments_count || 0} {frontend.enrolled_students}
+      <div className="space-y-5">
+         <div className="flex flex-wrap items-center gap-2">
+            {course.course_category?.title && (
+               <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary-200">
+                  {course.course_category.title}
                </span>
-            </div>
-
-            {/* Duration */}
-            <div className="flex items-center gap-2">
-               <Clock className="h-5 w-5" />
-               <span>
-                  {secondsToDuration(course.lessons_duration as null | number)}
+            )}
+            {course.level && (
+               <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80 capitalize">
+                  {course.level}
                </span>
-            </div>
+            )}
+            {course.pricing_type === 'free' && (
+               <span className="rounded-full bg-green-500/20 px-3 py-1 text-xs font-bold tracking-wide text-green-300 uppercase">
+                  Free
+               </span>
+            )}
          </div>
+
+         <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">
+            {title}
+         </h1>
+
+         {short_description && (
+            <p className="max-w-3xl leading-relaxed text-white/70">
+               {short_description}
+            </p>
+         )}
+
+         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/80">
+            <span className="flex items-center gap-1.5">
+               <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+               <span className="font-bold text-white">
+                  {average_rating ? Number(average_rating).toFixed(1) : '0.0'}
+               </span>
+               <RatingStars rating={average_rating || 0} starClass="h-4 w-4" />
+               {course.reviews_count ? (
+                  <span className="text-white/60">
+                     ({course.reviews_count})
+                  </span>
+               ) : null}
+            </span>
+
+            {meta.map(({ icon: Icon, label }) => (
+               <span key={label} className="flex items-center gap-1.5">
+                  <Icon className="h-4 w-4 text-white/60" />
+                  {label}
+               </span>
+            ))}
+         </div>
+
+         {instructor?.user && (
+            <Link
+               href={show({ instructor: instructor.id })}
+               className="group flex w-fit items-center gap-2 text-sm text-white/60"
+            >
+               <Avatar className="h-7 w-7">
+                  <AvatarImage
+                     src={instructor.user.photo || ''}
+                     alt={instructor.user.name}
+                     className="object-cover"
+                  />
+                  <AvatarFallback>{instructor.user.name[0]}</AvatarFallback>
+               </Avatar>
+               {frontend.instructor}:{' '}
+               <span className="font-medium text-white group-hover:underline">
+                  {instructor.user.name}
+               </span>
+            </Link>
+         )}
       </div>
    );
 };

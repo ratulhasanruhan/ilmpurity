@@ -153,13 +153,25 @@ const Show = ({ course, system, translate }: CourseDetailsProps) => {
             </script>
          </Head>
 
-         <div className="container grid grid-cols-1 gap-7 py-10 pb-24 md:grid-cols-3">
-            <div className="space-y-8 md:col-span-2">
-               <CourseHeader course={course} />
+         <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+            <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
+            <div className="relative container pt-10 pb-14 md:pb-44">
+               <div className="max-w-3xl">
+                  <CourseHeader course={course} />
+               </div>
+            </div>
+         </div>
 
+         <div className="container grid grid-cols-1 gap-7 pb-24 md:grid-cols-3">
+            <div className="relative z-10 -mt-4 md:order-2 md:-mt-36">
+               <CoursePreview />
+            </div>
+
+            <div className="space-y-8 md:order-1 md:col-span-2 md:mt-10">
                <Tabs
                   defaultValue="overview"
-                  className="overflow-hidden rounded-md border bg-card shadow"
+                  className="overflow-hidden rounded-xl border bg-card shadow"
                >
                   <div className="overflow-x-auto overflow-y-hidden">
                      <TabsList className="vertical-tabs-list">
@@ -183,10 +195,6 @@ const Show = ({ course, system, translate }: CourseDetailsProps) => {
                      </TabsContent>
                   ))}
                </Tabs>
-            </div>
-
-            <div>
-               <CoursePreview />
             </div>
          </div>
 

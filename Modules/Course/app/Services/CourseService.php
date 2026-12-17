@@ -197,7 +197,7 @@ class CourseService extends MediaService
 
                 // Basic tab & live-class tab: instructor name
                 'instructor:id,user_id',
-                'instructor.user:id,name',
+                'instructor.user:id,name,photo',
 
                 // Live-class tab
                 'live_classes:id,course_id,class_topic,class_date_and_time,class_note,provider,additional_info',
@@ -263,9 +263,10 @@ class CourseService extends MediaService
     public function getGuestCourseById(string $id): Course
     {
         $course = Course::where('id', $id)
-            ->withCount('enrollments')
+            ->withCount(['enrollments', 'reviews'])
             ->withAvg('reviews as average_rating', 'rating')
             ->with([
+                'course_category:id,title',
                 'faqs' => function ($query) {
                     $query->select(['id', 'course_id', 'question', 'answer']);
                 },
