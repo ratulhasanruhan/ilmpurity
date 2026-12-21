@@ -1,10 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import CourseCard7 from '@/components/cards/course-card-7';
 import Tabs from '@/components/tabs';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { moduleAvailable } from '@/lib/plugin';
 import studentCourse from '@/routes/student/course';
 import Layout from './partials/layout';
 import CourseAssignments from './tabs-content/course-assignments';
@@ -16,6 +17,11 @@ import CourseResources from './tabs-content/course-resources';
 
 const Course = (props: StudentCourseProps) => {
    const { tab, course, watchHistory, completion } = props;
+   const { pluginStatuses } = usePage<SharedData>().props;
+   const certificationEnabled = moduleAvailable(
+      pluginStatuses,
+      'Certification',
+   );
 
    const tabs = [
       {
@@ -38,10 +44,14 @@ const Course = (props: StudentCourseProps) => {
          value: 'resources',
          label: 'Resources',
       },
-      {
-         value: 'certificate',
-         label: 'Certificate',
-      },
+      ...(certificationEnabled
+         ? [
+              {
+                 value: 'certificate',
+                 label: 'Certificate',
+              },
+           ]
+         : []),
    ];
 
    const renderContent = () => {
@@ -57,7 +67,7 @@ const Course = (props: StudentCourseProps) => {
          case 'resources':
             return <CourseResources />;
          case 'certificate':
-            return <CourseCertificate />;
+            return certificationEnabled ? <CourseCertificate /> : <></>;
          default:
             return <></>;
       }

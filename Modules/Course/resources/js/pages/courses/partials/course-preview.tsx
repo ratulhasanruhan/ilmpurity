@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import VideoPlayer from '@/components/video-player';
 import courseLanguages from '@/data/course-languages';
+import { moduleAvailable } from '@/lib/plugin';
 import { secondsToDuration, systemCurrency } from '@/lib/utils';
 import { usePage } from '@inertiajs/react';
 import {
@@ -15,8 +16,13 @@ import {
 import EnrollOrPlayerButton from './course-player-button';
 
 const CoursePreview = () => {
-   const { course, system, translate } = usePage<CourseDetailsProps>().props;
+   const { course, system, translate, pluginStatuses } =
+      usePage<CourseDetailsProps>().props;
    const { frontend } = translate;
+   const certificationEnabled = moduleAvailable(
+      pluginStatuses,
+      'Certification',
+   );
    const { amount } = systemCurrency(system.fields['selling_currency']);
    const courseLanguage = courseLanguages.find(
       (language) => language.value === course.language,
@@ -153,13 +159,15 @@ const CoursePreview = () => {
                </span>
             </div>
 
-            <div className="flex items-center justify-between">
-               <span className="flex items-center gap-2">
-                  <Mail className="h-5 w-5" />
-                  {frontend.certificate_included}
-               </span>
-               <span>Yes</span>
-            </div>
+            {certificationEnabled && (
+               <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                     <Mail className="h-5 w-5" />
+                     {frontend.certificate_included}
+                  </span>
+                  <span>Yes</span>
+               </div>
+            )}
          </div>
       </div>
    );

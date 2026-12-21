@@ -1,6 +1,7 @@
 import RatingStars from '@/components/rating-stars';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import courseLanguages from '@/data/course-languages';
+import { moduleAvailable } from '@/lib/plugin';
 import { secondsToDuration } from '@/lib/utils';
 import { show } from '@/routes/instructors';
 import { Link, usePage } from '@inertiajs/react';
@@ -20,11 +21,15 @@ import {
  */
 const CourseHeader = ({ course }: { course: Course }) => {
    const { props } = usePage<SharedData>();
-   const { translate } = props;
+   const { translate, pluginStatuses } = props;
    const { frontend } = translate;
    const { title, short_description, instructor, average_rating } = course;
    const courseLanguage = courseLanguages.find(
       (language) => language.value === course.language,
+   );
+   const certificationEnabled = moduleAvailable(
+      pluginStatuses,
+      'Certification',
    );
 
    const meta: { icon: typeof Users; label: string }[] = [
@@ -39,10 +44,14 @@ const CourseHeader = ({ course }: { course: Course }) => {
       ...(courseLanguage
          ? [{ icon: Globe, label: courseLanguage.label }]
          : []),
-      {
-         icon: Award,
-         label: frontend.course_certificate,
-      },
+      ...(certificationEnabled
+         ? [
+              {
+                 icon: Award,
+                 label: frontend.course_certificate,
+              },
+           ]
+         : []),
       {
          icon: CalendarClock,
          label:

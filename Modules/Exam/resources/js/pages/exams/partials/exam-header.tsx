@@ -1,12 +1,18 @@
 import RatingStars from '@/components/rating-stars';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { moduleAvailable } from '@/lib/plugin';
 import instructors from '@/routes/instructors';
 import { Link, usePage } from '@inertiajs/react';
 import { Clock, GraduationCap, Users } from 'lucide-react';
 
 const ExamHeader = () => {
-   const { exam, instructor, translate } = usePage<ExamPreviewProps>().props;
+   const { exam, instructor, translate, pluginStatuses } =
+      usePage<ExamPreviewProps>().props;
    const { frontend } = translate;
+   const certificationEnabled = moduleAvailable(
+      pluginStatuses,
+      'Certification',
+   );
    const { title, short_description, average_rating } = exam;
 
    return (
@@ -48,10 +54,12 @@ const ExamHeader = () => {
             </div> */}
 
             {/* Certificate */}
-            <div className="flex items-center gap-2">
-               <GraduationCap className="h-5 w-5" />
-               <span>{frontend.course_certificate}</span>
-            </div>
+            {certificationEnabled && (
+               <div className="flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5" />
+                  <span>{frontend.course_certificate}</span>
+               </div>
+            )}
 
             {/* Students */}
             <div className="flex items-center gap-2">

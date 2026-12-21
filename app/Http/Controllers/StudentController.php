@@ -46,6 +46,10 @@ class StudentController extends Controller
 
     public function show_course(int $id, string $tab)
     {
+        if ($tab === 'certificate' && ! plugin_active('Certification')) {
+            abort(404);
+        }
+
         $user = Auth::user();
         $course = $this->studentService->getEnrolledCourse($id, $user);
         $props = $this->studentService->getEnrolledCourseOverview($id, $tab, $user);
@@ -65,6 +69,10 @@ class StudentController extends Controller
 
     public function show_exam(Request $request, int $id, string $tab)
     {
+        if ($tab === 'certificate' && ! plugin_active('Certification')) {
+            abort(404);
+        }
+
         $user = Auth::user();
         $exam = $this->examEnrollment->getEnrolledExam($id, $user);
         $attempts = $this->examAttempt->getExamAttempts(['exam_id' => $id, 'user_id' => $user->id]);

@@ -1,10 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import ExamCard7 from '@/components/cards/exam-card-3';
 import Tabs from '@/components/tabs';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { moduleAvailable } from '@/lib/plugin';
 import studentExam from '@/routes/student/exam';
 import Layout from '../partials/layout';
 import ExamAttempts from '../tabs-content/exam-attempts';
@@ -14,6 +15,11 @@ import ExamResult from '../tabs-content/exam-result';
 
 const Exam = (props: StudentExamProps) => {
    const { tab, exam, attempt, attempts, bestAttempt } = props;
+   const { pluginStatuses } = usePage<SharedData>().props;
+   const certificationEnabled = moduleAvailable(
+      pluginStatuses,
+      'Certification',
+   );
 
    const tabs = [
       // {
@@ -32,10 +38,14 @@ const Exam = (props: StudentExamProps) => {
          value: 'resources',
          label: 'Resources',
       },
-      {
-         value: 'certificate',
-         label: 'Certificate',
-      },
+      ...(certificationEnabled
+         ? [
+              {
+                 value: 'certificate',
+                 label: 'Certificate',
+              },
+           ]
+         : []),
    ];
 
    const renderContent = () => {
@@ -49,7 +59,7 @@ const Exam = (props: StudentExamProps) => {
          case 'resources':
             return <ExamResources />;
          case 'certificate':
-            return <ExamCertificate />;
+            return certificationEnabled ? <ExamCertificate /> : <></>;
          default:
             return <></>;
       }

@@ -33,9 +33,25 @@ class StudentService extends MediaService
         private ExamResourceService $examResource,
         private ExamEnrollmentService $examEnrollment,
         private ExamAttemptService $examAttempt,
-        private CertificationService $certificate,
         private ProductOrderService $productOrder,
     ) {}
+
+    /**
+     * Certification classes stay autoloadable while the module is off, but
+     * student pages must not load templates unless the module is enabled.
+     */
+    private function certificationService(): ?CertificationService
+    {
+        if (! function_exists('plugin_active') || ! plugin_active('Certification')) {
+            return null;
+        }
+
+        if (! class_exists(CertificationService::class)) {
+            return null;
+        }
+
+        return app(CertificationService::class);
+    }
 
     public function getCartCount(): int
     {
@@ -230,15 +246,17 @@ class StudentService extends MediaService
 
     public function getEnrolledCourseOverview(string $course_id, string $tab, User $user): array
     {
+        $certification = $tab === 'certificate' ? $this->certificationService() : null;
+
         return [
             'modules' => $tab === 'modules' ? $this->getCourseModules($course_id) : null,
             'live_classes' => $tab === 'live_classes' ? $this->getCourseLiveClasses($course_id) : null,
             'assignments' => $tab === 'assignments' ? $this->getCourseAssignments($course_id, $user) : null,
             'quizzes' => $tab === 'quizzes' ? $this->getCourseSectionQuizzes($course_id, $user) : null,
             'resources' => $tab === 'resources' ? $this->getCourseLessonResources($course_id) : null,
-            'certificateTemplate' => $tab === 'certificate' ? $this->certificate->getActiveCertificateTemplate('course') : null,
-            'marksheetTemplate' => $tab === 'certificate' ? $this->certificate->getActiveMarksheetTemplate('course') : null,
-            'studentMarks' => $tab === 'certificate' ? $this->calculateStudentMarks($course_id, $user->id) : null,
+            'certificateTemplate' => $certification?->getActiveCertificateTemplate('course'),
+            'marksheetTemplate' => $certification?->getActiveMarksheetTemplate('course'),
+            'studentMarks' => $tab === 'certificate' && $certification ? $this->calculateStudentMarks($course_id, $user->id) : null,
         ];
     }
 
@@ -339,9 +357,13 @@ class StudentService extends MediaService
         ];
 
         if ($tab === 'certificate') {
-            $data['certificateTemplate'] = $this->certificate->getActiveCertificateTemplate('exam');
-            $data['marksheetTemplate'] = $this->certificate->getActiveMarksheetTemplate('exam');
-            $data['studentMarks'] = $this->examEnrollment->calculateStudentExamMarks($exam_id, $user->id);
+            $certification = $this->certificationService();
+
+            if ($certification) {
+                $data['certificateTemplate'] = $certification->getActiveCertificateTemplate('exam');
+                $data['marksheetTemplate'] = $certification->getActiveMarksheetTemplate('exam');
+                $data['studentMarks'] = $this->examEnrollment->calculateStudentExamMarks($exam_id, $user->id);
+            }
         }
 
         // if ($tab === 'resources') {

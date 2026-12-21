@@ -13,6 +13,7 @@ import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { moduleAvailable } from '@/lib/plugin';
 import courseRoute from '@/routes/course';
 import { show as studentCourseShow } from '@/routes/student/course';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -156,9 +157,20 @@ const ContentList = ({
    courseCompletion,
 }: ContentListProps) => {
    const { props } = usePage<CoursePlayerProps>();
-   const { course, zoomConfig, section, watchHistory, translate, direction } =
-      props;
+   const {
+      course,
+      zoomConfig,
+      section,
+      watchHistory,
+      translate,
+      direction,
+      pluginStatuses,
+   } = props;
    const { button, common } = translate;
+   const certificationEnabled = moduleAvailable(
+      pluginStatuses,
+      'Certification',
+   );
 
    // Get live classes from course data
    const liveClasses = course.live_classes || [];
@@ -260,25 +272,28 @@ const ContentList = ({
                         )}
 
                         {watchHistory.completion_date ? (
-                           <div>
-                              <Link
-                                 href={studentCourseShow({
-                                    id: course.id,
-                                    tab: 'certificate',
-                                 })}
-                              >
-                                 <Button
-                                    className="w-full"
-                                    variant="secondary"
-                                    size="lg"
-                                    disabled={
-                                       courseCompletion.percentage !== '100.00'
-                                    }
+                           certificationEnabled ? (
+                              <div>
+                                 <Link
+                                    href={studentCourseShow({
+                                       id: course.id,
+                                       tab: 'certificate',
+                                    })}
                                  >
-                                    Course Certificate
-                                 </Button>
-                              </Link>
-                           </div>
+                                    <Button
+                                       className="w-full"
+                                       variant="secondary"
+                                       size="lg"
+                                       disabled={
+                                          courseCompletion.percentage !==
+                                          '100.00'
+                                       }
+                                    >
+                                       Course Certificate
+                                    </Button>
+                                 </Link>
+                              </div>
+                           ) : null
                         ) : (
                            <div>
                               {!watchHistory.next_watching_id ? (
