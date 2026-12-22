@@ -18,7 +18,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import {
+   Sheet,
+   SheetContent,
+   SheetHeader,
+   SheetTitle,
+   SheetTrigger,
+} from '@/components/ui/sheet';
 import { TabsContent } from '@/components/ui/tabs';
 import useScreen from '@/hooks/use-screen';
 import LandingLayout from '@/layouts/landing';
@@ -164,10 +170,17 @@ const Layout = ({ children, tab }: { children: ReactNode; tab: string }) => {
 
                               <SheetContent
                                  side="left"
-                                 className="w-[230px] border-border p-0"
+                                 className="flex w-[260px] flex-col gap-0 border-border p-0"
                               >
-                                 <ScrollArea className="h-full w-full">
-                                    <TabLists tabs={tabs} />
+                                 <SheetHeader className="border-b px-4 py-4 pr-12 text-left">
+                                    <SheetTitle className="text-base font-semibold">
+                                       Menu
+                                    </SheetTitle>
+                                 </SheetHeader>
+                                 <ScrollArea className="min-h-0 flex-1">
+                                    <div className="p-4">
+                                       <TabLists tabs={tabs} />
+                                    </div>
                                  </ScrollArea>
                               </SheetContent>
                            </Sheet>

@@ -1,7 +1,6 @@
+import FilterDrawer from '@/components/filter-drawer';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import {
    Tooltip,
    TooltipContent,
@@ -12,7 +11,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { getQueryParams } from '@/lib/route';
 import { courses as categoryCourses } from '@/routes/category';
 import { router, usePage } from '@inertiajs/react';
-import { Grid, List, ListFilter } from 'lucide-react';
+import { Grid, List } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import CourseFilter from './partials/course-filter';
@@ -62,22 +61,9 @@ const Layout = ({ children }: { children: ReactNode }) => {
             <div className="mb-6 flex items-center justify-between">
                <div className="flex items-center gap-2">
                   {isMobile && (
-                     <Sheet open={open} onOpenChange={setOpen}>
-                        <SheetTrigger asChild>
-                           <Button size="icon" variant="outline">
-                              <ListFilter className="h-5 w-5" />
-                           </Button>
-                        </SheetTrigger>
-
-                        <SheetContent
-                           side="left"
-                           className="w-[220px] border-border"
-                        >
-                           <ScrollArea className="h-full p-4">
-                              <CourseFilter setOpen={setOpen} />
-                           </ScrollArea>
-                        </SheetContent>
-                     </Sheet>
+                     <FilterDrawer open={open} onOpenChange={setOpen}>
+                        <CourseFilter setOpen={setOpen} />
+                     </FilterDrawer>
                   )}
 
                   <div>

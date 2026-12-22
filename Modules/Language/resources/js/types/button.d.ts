@@ -61,6 +61,7 @@ interface ButtonLang {
    exam_coupons: string;
    exam_enrollments: string;
    exams: string;
+   filter: string;
    footer: string;
    forget_password: string;
    forum: string;
