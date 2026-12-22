@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import Navbar from './layout/navbar';
 import ContentList from './partials/content-list';
 import ContentSummery from './partials/content-summery';
+import LessonControl from './partials/lesson-control';
 import LessonViewer from './partials/lesson-viewer';
 import QuizViewer from './partials/quiz-viewer';
 
@@ -84,10 +85,14 @@ const Index = (props: CoursePlayerProps) => {
                                  </a>
                               </div>
                            )}
+                        <LessonControl />
                         <ContentSummery />
                      </>
                   ) : (
-                     <QuizViewer quiz={watching as SectionQuiz} />
+                     <>
+                        <QuizViewer quiz={watching as SectionQuiz} />
+                        <LessonControl />
+                     </>
                   )}
 
                   <Footer />

@@ -79,7 +79,9 @@ Route::prefix('dashboard')->group(function () {
         Route::get('plugins', [PluginController::class, 'index'])->name('plugins.index');
         Route::post('plugins', [PluginController::class, 'store'])->name('plugins.store');
         Route::put('plugins/{module}/toggle', [PluginController::class, 'toggle'])->name('plugins.toggle');
-        Route::put('plugins/core/{module}/toggle', [PluginController::class, 'toggleCore'])->name('plugins.core.toggle');
+        // Host Monarx RASP blocks any URL containing "plugins/core", so the
+        // core-module switch lives under plugins/modules instead.
+        Route::put('plugins/modules/{module}/toggle', [PluginController::class, 'toggleCore'])->name('plugins.core.toggle');
         Route::post('plugins/{module}/seeder', [PluginController::class, 'seeder'])->name('plugins.seeder');
 
         // Navbar management routes

@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import DocumentViewer from './document-viewer';
 import EmbedViewer from './embed-viewer';
-import LessonControl from './lesson-control';
 
 interface LessonViewerProps {
    lesson: SectionLesson;
@@ -159,9 +158,7 @@ const LessonViewer = ({ lesson }: LessonViewerProps) => {
    const streamUrl = useLessonVideoUrlRefresh(lesson, videoContainerRef);
 
    return lesson ? (
-      <Card className={cn('group lesson-container relative')}>
-         <LessonControl className="opacity-0 transition-all duration-300 group-hover:opacity-100" />
-
+      <Card className={cn('lesson-container relative')}>
          {lesson.lesson_type === 'video' &&
             lesson.stream_url_type === 'iframe' && (
                <iframe

@@ -223,7 +223,7 @@ toggle.form = toggleForm
 /**
 * @see \App\Http\Controllers\PluginController::toggleCore
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 export const toggleCore = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: toggleCore.url(args, options),
@@ -232,13 +232,13 @@ export const toggleCore = (args: { module: string | number } | [module: string |
 
 toggleCore.definition = {
     methods: ["put"],
-    url: '/dashboard/settings/plugins/core/{module}/toggle',
+    url: '/dashboard/settings/plugins/modules/{module}/toggle',
 } satisfies RouteDefinition<["put"]>
 
 /**
 * @see \App\Http\Controllers\PluginController::toggleCore
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 toggleCore.url = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
@@ -265,7 +265,7 @@ toggleCore.url = (args: { module: string | number } | [module: string | number ]
 /**
 * @see \App\Http\Controllers\PluginController::toggleCore
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 toggleCore.put = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: toggleCore.url(args, options),
@@ -275,7 +275,7 @@ toggleCore.put = (args: { module: string | number } | [module: string | number ]
 /**
 * @see \App\Http\Controllers\PluginController::toggleCore
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 const toggleCoreForm = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: toggleCore.url(args, {
@@ -290,7 +290,7 @@ const toggleCoreForm = (args: { module: string | number } | [module: string | nu
 /**
 * @see \App\Http\Controllers\PluginController::toggleCore
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 toggleCoreForm.put = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: toggleCore.url(args, {

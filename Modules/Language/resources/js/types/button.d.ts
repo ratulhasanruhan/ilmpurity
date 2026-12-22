@@ -108,6 +108,7 @@ interface ButtonLang {
    payout_request: string;
    payouts: string;
    pick_a_date: string;
+   previous: string;
    post_comment: string;
    pricing: string;
    profile: string;

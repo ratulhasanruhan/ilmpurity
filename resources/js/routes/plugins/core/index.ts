@@ -2,7 +2,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 /**
 * @see \App\Http\Controllers\PluginController::toggle
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 export const toggle = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: toggle.url(args, options),
@@ -11,13 +11,13 @@ export const toggle = (args: { module: string | number } | [module: string | num
 
 toggle.definition = {
     methods: ["put"],
-    url: '/dashboard/settings/plugins/core/{module}/toggle',
+    url: '/dashboard/settings/plugins/modules/{module}/toggle',
 } satisfies RouteDefinition<["put"]>
 
 /**
 * @see \App\Http\Controllers\PluginController::toggle
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 toggle.url = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions) => {
     if (typeof args === 'string' || typeof args === 'number') {
@@ -44,7 +44,7 @@ toggle.url = (args: { module: string | number } | [module: string | number ] | s
 /**
 * @see \App\Http\Controllers\PluginController::toggle
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 toggle.put = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
     url: toggle.url(args, options),
@@ -54,7 +54,7 @@ toggle.put = (args: { module: string | number } | [module: string | number ] | s
 /**
 * @see \App\Http\Controllers\PluginController::toggle
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 const toggleForm = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: toggle.url(args, {
@@ -69,7 +69,7 @@ const toggleForm = (args: { module: string | number } | [module: string | number
 /**
 * @see \App\Http\Controllers\PluginController::toggle
 * @see app/Http/Controllers/PluginController.php:62
-* @route '/dashboard/settings/plugins/core/{module}/toggle'
+* @route '/dashboard/settings/plugins/modules/{module}/toggle'
 */
 toggleForm.put = (args: { module: string | number } | [module: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
     action: toggle.url(args, {

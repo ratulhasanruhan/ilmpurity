@@ -13,8 +13,9 @@ import FrontendSystem from '@/frontend/components/frontend-system';
 import PageCreate from '@/frontend/components/page-create';
 
 const Pages = ({ project }: FrontendPagesProps) => {
-   const homePages = project.pages.filter((page) => page.type === 'home');
-   const innerPages = project.pages.filter((page) => page.type === 'inner');
+   const pages = project?.pages ?? [];
+   const homePages = pages.filter((page) => page.type === 'home');
+   const innerPages = pages.filter((page) => page.type === 'inner');
 
    return (
       <>
@@ -27,7 +28,7 @@ const Pages = ({ project }: FrontendPagesProps) => {
             action={
                <div className="flex items-center gap-4">
                   <PageCreate
-                     projectId={project.id as number}
+                     projectId={Number(project?.id)}
                      triggerHandler={
                         <Button className="px-3">
                            <Plus className="h-4 w-4" />
@@ -112,7 +113,7 @@ const Pages = ({ project }: FrontendPagesProps) => {
                                  >
                                     <Link
                                        href={editor({
-                                          project: project.id,
+                                          project: project?.id,
                                           page: page.id,
                                        })}
                                     >
@@ -140,7 +141,7 @@ const Pages = ({ project }: FrontendPagesProps) => {
                         project.
                      </p>
                      <PageCreate
-                        projectId={project.id as number}
+                        projectId={Number(project?.id)}
                         triggerHandler={
                            <Button>
                               <Plus className="h-4 w-4" />
@@ -189,7 +190,7 @@ const Pages = ({ project }: FrontendPagesProps) => {
                                  <Link
                                     onClick={(e) => e.stopPropagation()}
                                     href={editor({
-                                       project: project.id,
+                                       project: project?.id,
                                        page: page.id,
                                     })}
                                  >
@@ -222,7 +223,7 @@ const Pages = ({ project }: FrontendPagesProps) => {
                         project.
                      </p>
                      <PageCreate
-                        projectId={project.id as number}
+                        projectId={Number(project?.id)}
                         triggerHandler={
                            <Button>
                               <Plus className="h-4 w-4" />

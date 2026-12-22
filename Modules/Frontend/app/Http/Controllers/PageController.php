@@ -24,6 +24,22 @@ class PageController extends Controller
     {
         $project = Project::query()->with('pages')->first();
 
+        if (! $project) {
+            $systemFields = app('system')?->fields ?? [];
+
+            $project = Project::query()->create([
+                'type' => 'real',
+                'name' => (string) ($systemFields['name'] ?? 'Website'),
+                'title' => (string) ($systemFields['title'] ?? 'Website'),
+                'description' => (string) ($systemFields['description'] ?? ''),
+                'favicon' => '/favicon.ico',
+                'theme_color' => 'Zinc',
+                'theme_config' => ':root { --background: hsl(0 0% 100%); --foreground: hsl(240 10% 3.9%); }',
+                'user_id' => auth()->id(),
+            ]);
+            $project->load('pages');
+        }
+
         return Inertia::render('Frontend/pages', compact('project'));
     }
 

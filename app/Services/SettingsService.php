@@ -151,6 +151,40 @@ class SettingsService extends MediaService
         }, 5);
     }
 
+    public function ensureMetaPixelSetting(): Setting
+    {
+        return Setting::query()->firstOrCreate(
+            ['type' => 'meta_pixel', 'sub_type' => null],
+            [
+                'title' => 'Meta Pixel Settings',
+                'fields' => [
+                    'pixel_enabled' => false,
+                    'pixel_id' => '',
+                    'capi_enabled' => false,
+                    'access_token' => '',
+                    'test_event_code' => '',
+                ],
+            ],
+        );
+    }
+
+    public function ensureGoogleAnalyticsSetting(): Setting
+    {
+        return Setting::query()->firstOrCreate(
+            ['type' => 'google_analytics', 'sub_type' => null],
+            [
+                'title' => 'Google Analytics Settings',
+                'fields' => [
+                    'analytics_enabled' => false,
+                    'measurement_id' => '',
+                    'mp_enabled' => false,
+                    'api_secret' => '',
+                    'debug_mode' => false,
+                ],
+            ],
+        );
+    }
+
     public function homePagesSelect(array $data, string $id)
     {
         return DB::transaction(function () use ($data, $id) {

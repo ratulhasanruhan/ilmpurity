@@ -317,7 +317,7 @@ class SettingController extends Controller
      */
     public function meta_pixel(Request $request)
     {
-        $metaPixel = $this->settingsService->getSetting(['type' => 'meta_pixel']);
+        $metaPixel = $this->settingsService->ensureMetaPixelSetting();
 
         return Inertia::render('dashboard/settings/meta-pixel', compact('metaPixel'));
     }
@@ -337,7 +337,7 @@ class SettingController extends Controller
      */
     public function google_analytics(Request $request)
     {
-        $googleAnalytics = $this->settingsService->getSetting(['type' => 'google_analytics']);
+        $googleAnalytics = $this->settingsService->ensureGoogleAnalyticsSetting();
 
         return Inertia::render('dashboard/settings/google-analytics', compact('googleAnalytics'));
     }

@@ -20,12 +20,12 @@ const MetaPixel = ({ metaPixel }: Props) => {
    const { props } = usePage<SharedData>();
    const { translate } = props;
    const { settings, input, button } = translate;
-   const fields = metaPixel.fields as MetaPixelFields;
+   const fields = (metaPixel?.fields ?? {}) as MetaPixelFields;
 
    const [pixelEnabled, setPixelEnabled] = useState(
-      fields.pixel_enabled ?? false,
+      Boolean(fields.pixel_enabled),
    );
-   const [capiEnabled, setCapiEnabled] = useState(fields.capi_enabled ?? false);
+   const [capiEnabled, setCapiEnabled] = useState(Boolean(fields.capi_enabled));
 
    return (
       <>
@@ -43,7 +43,7 @@ const MetaPixel = ({ metaPixel }: Props) => {
             <div className="lg:col-span-2">
                <Card className="p-4 sm:p-6">
                   <Form
-                     {...metaPixelUpdate.form(Number(metaPixel.id))}
+                     {...metaPixelUpdate.form(Number(metaPixel?.id))}
                      transform={(formData) => ({
                         ...fields,
                         ...formData,

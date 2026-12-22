@@ -20,13 +20,13 @@ const GoogleAnalytics = ({ googleAnalytics }: Props) => {
    const { props } = usePage<SharedData>();
    const { translate } = props;
    const { settings, input, button } = translate;
-   const fields = googleAnalytics.fields as GoogleAnalyticsFields;
+   const fields = (googleAnalytics?.fields ?? {}) as GoogleAnalyticsFields;
 
    const [analyticsEnabled, setAnalyticsEnabled] = useState(
-      fields.analytics_enabled ?? false,
+      Boolean(fields.analytics_enabled),
    );
-   const [mpEnabled, setMpEnabled] = useState(fields.mp_enabled ?? false);
-   const [debugMode, setDebugMode] = useState(fields.debug_mode ?? false);
+   const [mpEnabled, setMpEnabled] = useState(Boolean(fields.mp_enabled));
+   const [debugMode, setDebugMode] = useState(Boolean(fields.debug_mode));
 
    return (
       <>
@@ -46,7 +46,7 @@ const GoogleAnalytics = ({ googleAnalytics }: Props) => {
             <div className="lg:col-span-2">
                <Card className="p-4 sm:p-6">
                   <Form
-                     {...googleAnalyticsUpdate.form(Number(googleAnalytics.id))}
+                     {...googleAnalyticsUpdate.form(Number(googleAnalytics?.id))}
                      transform={(formData) => ({
                         ...fields,
                         ...formData,

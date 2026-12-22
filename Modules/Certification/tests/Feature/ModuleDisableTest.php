@@ -138,3 +138,16 @@ it('can be switched back on', function () {
 
     expect(Module::isEnabled('Certification'))->toBeTrue();
 });
+
+it('lets an admin switch certification off through the plugins toggle', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $toggleUrl = route('plugins.core.toggle', ['module' => 'Certification']);
+
+    expect($toggleUrl)->not->toContain('plugins/core');
+
+    $this->actingAs($admin)
+        ->put($toggleUrl, ['enabled' => false])
+        ->assertRedirect(route('plugins.index'));
+
+    expect(Module::isEnabled('Certification'))->toBeFalse();
+});

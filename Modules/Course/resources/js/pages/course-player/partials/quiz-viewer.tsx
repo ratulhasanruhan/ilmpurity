@@ -12,8 +12,6 @@ import { store as quizSubmissionStore } from '@/routes/quiz-submissions';
 import { Form, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import LessonControl from './lesson-control';
-
 type QuizAnswer = {
    question_id: string;
    answer: string[];
@@ -131,9 +129,7 @@ const QuizViewer = ({ quiz }: QuizViewerProps) => {
    };
 
    return (
-      <Card className="group relative h-full min-h-[80vh] w-full overflow-hidden rounded-lg">
-         <LessonControl className="opacity-0 transition-all duration-300 group-hover:opacity-100" />
-
+      <Card className="relative h-full min-h-[80vh] w-full overflow-hidden rounded-lg">
          <p className="p-6 text-center text-lg font-bold">{quiz.title}</p>
 
          <Separator />
